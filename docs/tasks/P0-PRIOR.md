@@ -2,15 +2,27 @@
 
 | Field | Value |
 |---|---|
-| Version / date |0.1.0 /22/11/2026 Asia/Saigon |
+| Version / date |0.1.1 /28/11/2026 Asia/Saigon |
 | Owner / implementer | Nguyễn Song Hào Kiệt — Independent Developer /Codex |
 | Authority | Actual Human CONTINUE INTEGRATION & P0 BUSINESS DEVELOPMENT, Priority C, current22/11/2026 conversation; no fabricated receipt/retrospective approval |
-| Workflow / status | New task-specific authorized V1 scope; no V2 history/enrollment/lease asserted; IMPLEMENTED_CANDIDATE /OFFLINE_VERIFIED /INTEGRATION_PENDING /BLOCKED_REVIEW, not Completed |
-| Base / branch | main6bb947c1cf67bcfb3ffc935b3a3fafcafb87f0af /feature/p0-prior-manual-evidence-20261122 |
+| Workflow / status | New task-specific authorized V1 scope; no V2 history/enrollment/lease asserted; RECONCILED_CANDIDATE /EXACT_HEAD_CI_PENDING /FRESH_DUAL_REVIEW_PENDING, not Completed |
+| Base / branch | accepted main `c891ac471d4abf596aedcc8c3aab45a2da8ed401` / `feature/p0-prior-manual-evidence-20261122` |
 | Business objective | A specialist records per-paper manual search evidence, decides stop/continue with incomplete-search warnings, preserves auditable source binding |
 | Budget / activation | USD0; no search engine, provider calls, external fetching, Claims activation or deployment |
 | Dependencies | Existing DocumentStorage/DocumentRegistry/upload validation/hash helper, bounded immutable review snapshots/canonical JSON. No import of unmerged169 or168 policy |
 | Scope / risk | One native offline workflow plus unit/integration/security tests; HIGH data/provenance/decision risk; separate exact-HEAD Security AND Quality required |
+
+## Current authorized recovery — 28/11/2026
+
+Human “MERGE PR169 AND CONTINUE DEPENDENCY ACCEPTANCE”, Sections8–10, explicitly authorizes actual remote-identity/ancestry investigation and legitimate scope-preserving reconciliation against newly accepted main, offline regression, normal commit/push, exact-HEAD CI/security and independent review preparation. Original Priority C implementation authority remains preserved; this prospective recovery does not invent historical approvals.
+
+PR169 accepted merge `c891ac471d4abf596aedcc8c3aab45a2da8ed401`, TREE `a832ee9066cbc15ef24d2a505fd31b46b4460705`, exact-main CI46162546814 SUCCESS and [closeout](https://github.com/nshaokiet/ai-ip-description-generator/pull/169#issuecomment-7242154077) establish the new baseline. Actual remote candidate `fb6dab03660c90b0e054c61e21c800b9c907e76c` is the other merge parent; it preserves stale PR HEAD728ecbdd and accepted PR177 ancestry. The old REST/GraphQL/pull-ref HEAD and BASE discrepancy was directly verified, not assumed resolved. After legitimate reconciliation push, verify actual remote ref, PR REST/GraphQL HEAD/BASE, actual commit/TREE/parents, mergeability and required pull_request CI attribution. Persistent mismatch is an external blocker; no force, recreated PR, platform bypass or meaningless commit.
+
+Original manual_prior_art.py and its tests must remain byte-identical to the prior remote candidate; all accepted confidentiality/bridge/custody/lease/dependency/renderer/snapshot behavior remains unchanged. Resolve documentary conflicts preserving all dated histories. Native data contract1.0.0 and original acceptance criteria below are unchanged. References remain user-recorded/unverified, URLs are never fetched, dossier revision is not the global draft revision, and the assessment is metadata rather than provider/website authorization.
+
+Current review cycle permits Gemini 4 Neon (Medium) and Gemini 4 Argon (Medium), separate actual STRICT READ-ONLY Security/Quality sessions with actual model/profile/session, complete original reports/identical backups/digests and real independent test/probe evidence. Earlier High requests and failed dependency snapshots are dated history. No Computer Use; use copy-ready manual prompts when no direct reviewer connector exists. Reviews NOT_RUN and exact-final-HEAD CI/security PENDING at this checkpoint; final immutable results belong in the PR/evidence receipt. Read complete original reports and compare technical statements to immutable source before summarizing. Keep Draft; no PR170 merge without new applicable exact-candidate Human authorization.
+
+Version0.1.0 ->0.1.1, 28/11/2026, Codex: factual accepted-baseline/metadata/review reconciliation; native contract/runtime/policy unchanged; Breaking change: No. PR172 pending; PR171/173 untouched; architecture/SL-D04/SL-D05/TTL Option A and current roles preserved; precommit/role-reversal runtime not activated. Claims OFF, API USD0, synthetic only, production NOT APPROVED. No MCP state/lease/completion asserted.
 
 ## Minimum data contract, fixed before implementation
 
