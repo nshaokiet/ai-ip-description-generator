@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version / date |0.1.0 /22/11/2026 Asia/Saigon |
+| Version / date |0.1.1 /29/11/2026 Asia/Saigon |
 | Authority | Actual Human NEXT DEVELOPMENT EXECUTION Phase3, current22/11 conversation; task-specific V1 scope |
 | Owner / implementer | Nguyễn Song Hào Kiệt — Independent Developer /Codex |
 | Base / branch | main6bb947c1cf67bcfb3ffc935b3a3fafcafb87f0af /feature/p0-assets-docx-foundation-20261122 |
@@ -19,6 +19,12 @@ Manifest source SHA, original media member and SHA256, relationship IDs and XML 
 AC/tests: actual synthetic DOCX upload with embedded image/table/caption/reference → byte-identical image hash/source binding and deterministic locators; safe bounds/unsafe relationship/member/DTD rejection; authority/source-mutation/TTL/stale registry denial; immutable outputs/no decode/no SDK/network. No output/runtime integration claimed. No overall P0-ASSETS/FIG completion until broader supported formats/fidelity/reviews/integration gates.
 
 Changelog new0.1.0,22/11/2026,Codex: minimum scoped DOCX asset contract recorded before implementation; no existing API/policy breaking change.
+
+## Current recovery — 29/11/2026
+
+Human MERGE PR170 AND RECOVER FINAL DEPENDENCY PR172, Sections8–10, authorizes scope-preserving recovery, tests, commit/push, CI/security and review preparation; no172 merge. Accepted main `01c6d8654d4d061995c7bd6383210ae18e283942` and [PR170 closeout](https://github.com/nshaokiet/ai-ip-description-generator/pull/170#issuecomment-7251243382) establish baseline. Merge parent `5db78daa628f30d079e83b5473f7e878f2035f00` preserves original implementation. Service/tests must remain identical; all accepted dependency behavior preserved. Current exact-HEAD CI/security and fresh dual review PENDING; actual final SHA/TREE/results belong in PR receipt.
+
+Neon Medium and Argon Medium authorized, separate actual read-only Security/Quality sessions, full reports/backups/digests/transcripts and executed tests/probes required; no borrowed PASS or Computer Use. Preserve original scope/limits/native manifest1.0.0 and all historical statements below as dated snapshots. No new runtime/policy/dependency/provider/retention/Claims/production/role change. New exact-candidate Human merge decision required. Task0.1.0 ->0.1.1,29/11/2026,Codex: factual integration baseline only; Breaking changeNo.
 
 ## Actual evidence and remaining scope
 
