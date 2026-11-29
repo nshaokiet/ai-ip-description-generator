@@ -2,7 +2,7 @@
 
 ## Project status — CI-SNAPSHOT-RESILIENCE-001 (2026-11-24)
 
-## Project status — dependency acceptance 28/11/2026
+## Historical checkpoint — dependency acceptance before PR169 merge (28/11/2026)
 
 | Workstream | Verified status / boundary |
 |---|---|
@@ -245,3 +245,46 @@ is prospective, not retrospective approval.
 No merge/Ready authority, precommit runtime, new admission hook, strict-age TTL, publicationV2,
 workspace, auth/retention change, Claims, paid API, real research or production deployment.
 Metadata version increases on this branch record recovery only; canonical acceptance pending.
+
+
+## Project status — P0-PRIOR checkpoint22/11/2026
+
+| Workstream | Current evidence / boundary |
+|---|---|
+| main |6bb947c1cf67bcfb3ffc935b3a3fafcafb87f0af; this candidate not merged |
+| P0-PRIOR | [Task/evidence](docs/tasks/P0-PRIOR.md): OFFLINE_VERIFIED /IMPLEMENTED_CANDIDATE /INTEGRATION_PENDING;84 local PASS, actual upload/source-bound manual dossier and Human incomplete continuation; no browser/provider wiring |
+| P0-CONF / direction |169/167 remain separate unmerged candidates; no168 authority adopted |
+| Security / review | Actual main graph blocked; existing165 remedy passes disposable full/prod/build/browser probe, not canonical dependent CI. Independent Security/Quality BLOCKED_REVIEW; APIUSD0, ClaimsOFF |
+
+## PR #170 official dependency recovery — 2026-11-24
+
+Human authorization: “HUMAN AUTHORIZATION — OFFICIAL DEPENDENCY RECOVERY”,
+2026-11-24, P0-WEB-PRECOMMIT-001. Normal merge of accepted main `448de79be9720d4d1fd5b6b7e1cb87a360a0d5a7`
+into original candidate `5a8abca89889433f99199b1ca0c6a687f64433b6`; history and earlier authorization/review dates retained.
+Accepted PR165 security graph, PR174 reference-count leases and PR176 governance retained.
+Candidate business runtime is unchanged relative to the non-documentary merge projection.
+
+Current state: RECOVERY_COMMITTED / EXACT_HEAD_CI_PENDING / FRESH_DUAL_REVIEW_PENDING.
+Earlier pending/merged statements above are historical snapshots, not this recovered PR's verdict.
+Standing reviewer Gemini 4 Argon (High), separate Security/Quality sessions on this final SHA.
+No new review/PASS or original-report hashes fabricated. Desktop reviewer dispatch currently
+blocked by node_repl Windows sandbox helper setup failure before app/model selection.
+Original source-attributed authorization limitations remain; this new recovery authorization
+is prospective, not retrospective approval.
+
+No merge/Ready authority, precommit runtime, new admission hook, strict-age TTL, publicationV2,
+workspace, auth/retention change, Claims, paid API, real research or production deployment.
+Metadata version increases on this branch record recovery only; canonical acceptance pending.
+
+## Project status — PR170 recovery after accepted PR169 (28/11/2026)
+
+| Workstream | Current evidence / boundary |
+|---|---|
+| Accepted main / P0-CONF | `c891ac471d4abf596aedcc8c3aab45a2da8ed401`, TREE `a832ee9066cbc15ef24d2a505fd31b46b4460705`; PR169 **MERGED_VERIFIED / POSTMERGE_CI_SECURITY_SUCCESS**. [CI46162546814](https://github.com/nshaokiet/ai-ip-description-generator/actions/runs/46162546814) SUCCESS, both jobs/DEP-001 SUCCESS, artifact15270886461 zero full/production vulnerabilities. [Canonical closeout](https://github.com/nshaokiet/ai-ip-description-generator/pull/169#issuecomment-7242154077). QUAL-LOW-01 remains Human-accepted non-blocking documentation. |
+| Accepted bridge / PR164 | MERGED_VERIFIED; accepted history/runtime preserved through PR169. No automatic confidentiality-to-website or prior-art-to-provider wiring. |
+| P0-PRIOR / PR170 | Authorized legitimate reconciliation of actual remote candidate `fb6dab03660c90b0e054c61e21c800b9c907e76c` with accepted main; original service/tests unchanged. RECONCILED_CANDIDATE / EXACT_HEAD_CI_PENDING / FRESH_DUAL_REVIEW_PENDING. [Task](docs/tasks/P0-PRIOR.md). |
+| Metadata verification | Initial REST/GraphQL PR HEAD `728ecbdd0cb3ce5c891cd9dfb5744afc8d04a700` and BASE `448de79be9720d4d1fd5b6b7e1cb87a360a0d5a7` were stale against actual branch/commit. This merge adds accepted baseline behavior and resolves real documentary conflicts; it is not a refresh-only commit. Resulting branch/PR HEAD/BASE, mergeability and required PR CI attribution must be verified after push before eligibility. |
+| Review / next merge | Separate independent Security and Quality on final BASE/HEAD/TREE, Gemini 4 Neon (Medium) or Gemini 4 Argon (Medium), actual provenance/report/backup/execution evidence required. NOT_RUN; manual prompts if no direct connector. No Computer Use. New exact-candidate Human merge authorization required for PR170; keep Draft. |
+| Preserved boundaries | PR172 pending its accepted baseline; PR171/173 untouched/excluded. Architecture23d847f3a441c2db8c7f6a9eced75868aefbbb87; SL-D04/SL-D05/TTL Option A preserved. Existing roles unchanged; role reversal and precommit runtime NOT ACTIVATED. Claims OFF, API USD0, synthetic only, production NOT APPROVED. |
+
+This latest checkpoint supersedes the dated candidate/audit snapshots retained below/above. Component preservation does not establish complete website acceptance. No MCP state/lease/completion is fabricated.
