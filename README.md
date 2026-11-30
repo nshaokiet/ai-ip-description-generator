@@ -288,3 +288,48 @@ Metadata version increases on this branch record recovery only; canonical accept
 | Preserved boundaries | PR172 pending its accepted baseline; PR171/173 untouched/excluded. Architecture23d847f3a441c2db8c7f6a9eced75868aefbbb87; SL-D04/SL-D05/TTL Option A preserved. Existing roles unchanged; role reversal and precommit runtime NOT ACTIVATED. Claims OFF, API USD0, synthetic only, production NOT APPROVED. |
 
 This latest checkpoint supersedes the dated candidate/audit snapshots retained below/above. Component preservation does not establish complete website acceptance. No MCP state/lease/completion is fabricated.
+
+
+## Preserved P0-ASSETS candidate history
+
+## Project status — P0-ASSETS checkpoint22/11/2026
+
+| Workstream | Current evidence / boundary |
+|---|---|
+| main |6bb947c1cf67bcfb3ffc935b3a3fafcafb87f0af; this candidate not merged |
+| P0-ASSETS | [Task/test/review package](docs/tasks/P0-ASSETS.md): native DOCX PNG/JPEG byte/hash/locators and caption/reference/table provenance,51 local PASS; image fidelity/association REVIEW_REQUIRED, PDF extraction/redraw unsupported |
+| P0-PRIOR / P0-OUTPUT / P0-CONF |170/171/169 separate unmerged candidates; this task imports none of them |
+| Gates / funding | Existing main security graph fails; actual independent reviews/integration pending. No168 adoption, paid API, Claims activation, real research or deployment |
+
+
+## PR #172 official dependency recovery — 2026-11-24
+
+Human authorization: “HUMAN AUTHORIZATION — OFFICIAL DEPENDENCY RECOVERY”,
+2026-11-24, P0-WEB-PRECOMMIT-001. Normal merge of accepted main `448de79be9720d4d1fd5b6b7e1cb87a360a0d5a7`
+into original candidate `e6ed73a702e8a9fbf9126ca1a651f2e3e57d57fb`; history and earlier authorization/review dates retained.
+Accepted PR165 security graph, PR174 reference-count leases and PR176 governance retained.
+Candidate business runtime is unchanged relative to the non-documentary merge projection.
+
+Current state: RECOVERY_COMMITTED / EXACT_HEAD_CI_PENDING / FRESH_DUAL_REVIEW_PENDING.
+Earlier pending/merged statements above are historical snapshots, not this recovered PR's verdict.
+Standing reviewer Gemini 4 Argon (High), separate Security/Quality sessions on this final SHA.
+No new review/PASS or original-report hashes fabricated. Desktop reviewer dispatch currently
+blocked by node_repl Windows sandbox helper setup failure before app/model selection.
+Original source-attributed authorization limitations remain; this new recovery authorization
+is prospective, not retrospective approval.
+
+No merge/Ready authority, precommit runtime, new admission hook, strict-age TTL, publicationV2,
+workspace, auth/retention change, Claims, paid API, real research or production deployment.
+Metadata version increases on this branch record recovery only; canonical acceptance pending.
+
+
+## Project status — PR172 final dependency recovery (29/11/2026)
+
+| Workstream | Actual evidence / boundary |
+|---|---|
+| Accepted main / PR170 | `01c6d8654d4d061995c7bd6383210ae18e283942`, TREE `30412a83220df35ea4e18fd9103bd7f36f664f27`; MERGED_VERIFIED / POSTMERGE_CI_SECURITY_SUCCESS; [closeout](https://github.com/nshaokiet/ai-ip-description-generator/pull/170#issuecomment-7251243382), CI46227773172 SUCCESS; artifact15297046511 audit0. |
+| P0-ASSETS / PR172 | Legitimate reconciliation from `5db78daa628f30d079e83b5473f7e878f2035f00`; original runtime/tests unchanged. EXACT_HEAD_CI_PENDING / FRESH_DUAL_REVIEW_PENDING; final immutable results in PR receipt. Keep Draft; no merge authority. |
+| Review | Separate read-only Security/Quality, authorized Neon/Argon Medium, actual reports/provenance/execution required. Manual prompts if no direct connector; no Computer Use. |
+| Boundaries | PR171/173 unchanged; roles/architecture/SL-D04/SL-D05/TTL Option A preserved. No precommit runtime, role reversal, paid API, real paper, Claims or production. Four-component compatibility checklist prepared, NOT EXECUTED until172 merged/postmerge verified. |
+
+Historical snapshots remain history; component byte capture is not scientific fidelity or integrated website acceptance. No MCP state fabricated.
