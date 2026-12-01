@@ -188,3 +188,24 @@ def test_t13_t14_installer_preserves_index_and_environment_verification():
     assert 'sudo install -d -o _apt -g root -m 700' in text
     assert 'set -euo pipefail' in text
     assert 'signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg' in text
+
+
+def test_runner_private_temp_cannot_force_root_download_fallback():
+    text = (HERE / 'install_p2_006_qa.sh').read_text()
+    assert 'mktemp -d /tmp/p2-006-apt.XXXXXX' in text
+    assert '${RUNNER_TEMP:?' not in text
+    assert text.index('sudo -u _apt test -x "$qa_apt"') < text.index('verified_lists="$(python ')
+    assert text.index('sudo -u _apt test -w "$archives/partial"') < text.index('python "$root/tests/backend/p2_006_package_acquisition.py"')
+
+
+def test_unsandboxed_root_warning_is_not_accepted_even_after_complete_download(tmp_path):
+    a = Apt(tmp_path)
+    original = a.run
+    def warned(cmd, **kw):
+        result = original(cmd, **kw)
+        if '--download-only' in cmd and '--print-uris' not in cmd:
+            result.stderr = "W: Download is performed unsandboxed as root as file '/private/partial/test.deb' couldn't be accessed by user '_apt'. - pkgAcquire::Run (13: Permission denied)"
+        return result
+    with pytest.raises(m.AcquisitionError, match='Non-transient'):
+        m.acquire_and_install(a.qa, a.lists, a.cache, a.packages, runner=warned)
+    assert not a.installed()

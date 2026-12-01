@@ -1,4 +1,4 @@
-"""CI-only APT package stage v1.0.0: native resolver/download, verified cache, offline install."""
+"""CI-only APT package stage v1.0.1: native resolver/download, verified cache, offline install."""
 from __future__ import annotations
 
 import hashlib
