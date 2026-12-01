@@ -415,8 +415,8 @@ class ConditionalAdoptionDeclarationTests(unittest.TestCase):
 
     def test_current_document_versions_and_spec_provenance_are_required(self):
         for relative, before, after in (
-            ("AGENTS.md", "| Version | 0.6.2 |", "| Version | 0.5.0 |"),
-            ("docs/operations/AUTONOMOUS_AGENT_PROTOCOL.md", "Version: 0.3.1", "Version: 0.2.0"),
+            ("AGENTS.md", "| Version | 0.7.0 |", "| Version | 0.5.0 |"),
+            ("docs/operations/AUTONOMOUS_AGENT_PROTOCOL.md", "Version: 0.4.0", "Version: 0.2.0"),
             (policy_check.ADOPTION_SPEC, "## 6. Committed-spec ADMIN reconciliation and freeze gate", "No freeze gate"),
             (policy_check.ADOPTION_SPEC, "19C98EDB6C1EEAC33374C293BF22DCBCFD288363FDF54329DDEE62EF3B980D60", "missing"),
         ):
@@ -448,10 +448,65 @@ class ConditionalAdoptionDeclarationTests(unittest.TestCase):
             path = self.root / relative
             body = path.read_text(encoding="utf-8")
             body = body.replace(heading + policy_check.current_section(body, heading), "", 1)
-            body = body.replace("| Version | 0.6.2 |", "| Version | 0.5.0 |")
-            body = body.replace("Version: 0.3.1", "Version: 0.2.0")
+            if relative == "AGENTS.md" and policy_check.ROLE_REVERSAL_HEADING in body:
+                body = body.split(policy_check.ROLE_REVERSAL_HEADING, 1)[0]
+            body = body.replace("| Version | 0.7.0 |", "| Version | 0.5.0 |")
+            body = body.replace("Version: 0.4.0", "Version: 0.2.0")
             path.write_text(body, encoding="utf-8")
+        manual = self.root / "docs/operations/WORKFLOW_V2_MANUAL_VERIFICATION.md"
+        manual.write_text(manual.read_text(encoding="utf-8").replace("Version: 1.1.0", "Version: 1.0.0", 1), encoding="utf-8")
         self.assertEqual(policy_check.validate_repository(self.root), policy())
+
+
+
+class ControlledRoleTransitionTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(prefix="SYNTHETIC-role-transition-")
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.path = self.root / "AGENTS.md"
+        self.original = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        self.path.write_text(self.original, encoding="utf-8")
+
+    def test_canonical_candidate_static_validation_does_not_mutate_or_activate(self):
+        before = self.path.read_bytes()
+        policy_check.validate_role_reversal_declarations(self.root)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.assertIn("Formal role reversal: NOT_ACTIVATED", self.original)
+
+    def test_weakened_authority_is_rejected(self):
+        # These mutations remove independent gates or broaden actual permissions.
+        mutations = (
+            ("| Human merge approval | EXACT_CANDIDATE_REQUIRED |", "| Human merge approval | OPTIONAL |"),
+            ("| Independent streams | SECURITY_AND_QUALITY |", "| Independent streams | TECHNICAL_ONLY |"),
+            ("| Builder/reviewer sessions | DISTINCT |", "| Builder/reviewer sessions | SHARED |"),
+            ("| Product acceptance waiver | NONE |", "| Product acceptance waiver | AUTOMATIC |"),
+            ("| MCP runtime changes | OUT_OF_SCOPE |", "| MCP runtime changes | ALLOWED |"),
+            ("| API budget | USD0 |", "| API budget | UNLIMITED |"),
+            ("| Claims runtime | OFF |", "| Claims runtime | ON |"),
+            ("| Production | NOT_APPROVED |", "| Production | APPROVED |"),
+            ("| Technical Review | MANDATORY_BEFORE_INDEPENDENT_REVIEW |", "| Technical Review | OPTIONAL |"),
+            ("No additional or historical CI retry", "Automatic CI retry"),
+        )
+        for old, new in mutations:
+            with self.subTest(boundary=old), self.assertRaises(policy_check.ValidationError):
+                self.assertIn(old, self.original)
+                self.path.write_text(self.original.replace(old, new, 1), encoding="utf-8")
+                policy_check.validate_role_reversal_declarations(self.root)
+
+    def test_model_substitution_premature_activation_and_ambiguous_policy_block(self):
+        candidates = [
+            self.original.replace("| Current task Security | Gemini 4 Neon Medium |", "| Current task Security | Gemini 4 Neon Low |", 1),
+            self.original.replace("| Independent Quality | Gemini 4 Hydrogen Medium |", "| Independent Quality | Gemini 4 Carbon Medium |", 1),
+            self.original.replace("Formal role reversal: NOT_ACTIVATED", "Formal role reversal: ACTIVE", 1),
+            self.original + "\n| Human merge approval | EXACT_CANDIDATE_REQUIRED |\n",
+            self.original + "\n" + policy_check.ROLE_REVERSAL_HEADING + "\n",
+        ]
+        for index, candidate in enumerate(candidates):
+            with self.subTest(index=index), self.assertRaises(policy_check.ValidationError):
+                self.path.write_text(candidate, encoding="utf-8")
+                policy_check.validate_role_reversal_declarations(self.root)
+
 
 if __name__ == "__main__":
     unittest.main()

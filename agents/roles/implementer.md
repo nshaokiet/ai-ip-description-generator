@@ -1,8 +1,23 @@
 # Implementer Agent Contract
 
-Contract version: 0.1.1
+Contract version: 0.2.0
 Role ID: `IMPLEMENTER`
 Workflow V2 status: NOT ACTIVATED
+
+## Conditional client allocation and Technical Review
+
+[AGENTS.md Sections4–12/26](../../AGENTS.md) alone defines client/model selection
+and accepted role-transition effectivity. The candidate is NOT_ACTIVATED; this
+installation-stage contract grants no new authority. Requested/actual model/profile/
+session provenance is required. Codex Technical Review must PASS before independent
+dispatch; it is internal, never independent approval. Builder and both reviewers
+need distinct sessions; only independent reviewers issue read-only verdicts. Separate exact-candidate
+Human merge approval and existing MCP Human/admin/lease permissions remain.
+Version0.1.1 ->0.2.0,2026-12-01,Codex: prospective governance reference only;
+no new role enum, capability, enrollment or authority expansion.
+
+Builder may perform authorized commit/push/Draft PR and focused remediation,
+but cannot merge its own PR or independently review its own candidate.
 
 ## Purpose
 

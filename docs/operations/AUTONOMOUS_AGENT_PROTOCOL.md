@@ -1,6 +1,6 @@
 # Autonomous Agent Protocol — Project Orchestrator MCP
 
-Version: 0.3.1 | Status: proposed conditional Phase G adoption; pending dual review and accepted merge/postmerge verification | Date: 08/10/2026
+Version: 0.4.0 | Status: GOV-ROLE-REVERSAL-001 candidate; NOT_ACTIVATED pending accepted merge/postmerge | Date: 2026-12-01
 Scope: local task coordination only. APP-003 was historically deferred until
 26/09/2026 and has since been implemented/merged; this protocol does not
 authorize production operation or change task authority.
@@ -9,6 +9,36 @@ Historical version 0.1.1 was a factual P0-008 correction only. Version 0.2.0
 adds Human E-01–E-06 V1/V2 coexistence and external/manual verification, effective
 only after reviewed Phase E merge/verification on main. This pre-1.0 minor is a
 breaking governance change; V1 history, leases, product policy and quota remain.
+
+## Current client allocation and Technical Review
+
+[AGENTS.md Sections4–12/26](../../AGENTS.md) is the canonical allocation/model/
+permission source. New roles are prospective until accepted governance merge/postmerge;
+actual current Human task exceptions remain explicit. Codex authors THIS candidate
+under the Human transition exception; no task enrollment/state/product acceptance follows.
+
+ChatGPT drafts advisory prompts for Human adoption. Codex specifies/assigns, directly
+technically reviews and integrates. Authorized builder owns implementation/lease;
+fresh separate independent reviewers stay read-only. Technical Review is outside
+existing four MCP role enums, not a new tool or independent-review row. Do not
+impersonate HUMAN/ADMIN for assignment/freeze; use actual supported permissions.
+
+Material flow: builder self-tests -> TECHNICAL_REVIEW_PASS -> independent Security
+AND Quality on same immutable candidate -> final actual CI/security reconciliation
+-> exact-candidate Human approval -> Codex normal expected-head merge -> exact-main
+postmerge. CI may overlap Technical Review; independent dispatch cannot precede it.
+TECHNICAL_REVIEW_REVISION_REQUIRED returns focused remediation; changed SHA stales
+applicable gates. TECHNICAL_REVIEW_BLOCKED records actual missing evidence/authority.
+
+If dispatch is unavailable, use Human-transferred copy-ready prompts and actual
+returned candidate/report/model/session evidence. Missing operational tools are
+BLOCKED BY TOOL CAPABILITY, not invented state. No new service, task database,
+identity proof or measured quota-saving claim. Existing registration/admin, lease,
+manual budget and completion contracts stay unchanged.
+
+Version0.3.1 ->0.4.0,2026-12-01,Codex: authorized prospective actor allocation,
+Technical Review and Human merge gate; governance breaking change only. E/F/G,
+manual quota and historical task evidence below remains preserved.
 
 ## Authority and preflight
 
@@ -36,7 +66,8 @@ IMPLEMENTED -> AWAITING_REVIEW -> REVIEW_PASS or REVIEW_CHANGES_REQUIRED
 REVIEW_PASS -> AWAITING_HUMAN_APPROVAL -> MERGED -> COMPLETED
 
 These preserved legacy MCP state names do not require repeated permission for
-operations already covered by AGENTS.md standing delegation. Actual authority,
+routine operations covered by actual task authority. Exact-candidate Human merge
+approval remains mandatory under Section26; state labels grant no merge authority. Actual authority,
 merge eligibility and exceptions come from governance/real evidence, not MCP.
 Use the role-aware flow below for explicitly enrolled V2 tasks.
 
@@ -129,8 +160,8 @@ canonical global activation evidence; report that limitation honestly.
 
 Human task authorization → explicit enrollment → PLANNER assignment → versioned
 spec → Human-authorized freeze → IMPLEMENTER assignment/lease → implementation →
-exact-SHA CI → required independent SECURITY_REVIEWER and/or QUALITY_REVIEWER →
-external verification → merge → post-merge verification/closeout.
+Codex Technical Review → exact-SHA CI → required independent SECURITY_REVIEWER and QUALITY_REVIEWER →
+external verification → exact-candidate Human approval → merge → post-merge verification/closeout.
 
 Planner cannot own implementation/self-freeze; Implementer cannot self-approve;
 reviewers are read-only and verdicts stay stream-specific. Use the
@@ -146,7 +177,8 @@ exact-head CI, canonical independent read-only required PASS reports, fresh corr
 OPEN/mergeable PR/head, confidentiality/scope, stop conditions and platform controls.
 Record provenance/results. Unavailable/failed required evidence blocks merge.
 After merge verify actual main/ancestry and exact main CI. Delegated normal merge
-requires all AGENTS.md gates and is not automatic or an MCP operation.
+requires all AGENTS.md gates AND separate exact-candidate Human approval; it is not
+automatic or an MCP operation.
 
 B3 authoritative_merge_eligible remains false; verifier adapters remain unavailable.
 provisional_ready is not merge permission. RECORDED != VERIFIED; MCP state/model

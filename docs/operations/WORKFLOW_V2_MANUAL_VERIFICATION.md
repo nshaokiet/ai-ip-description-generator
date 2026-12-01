@@ -1,8 +1,17 @@
 # Workflow V2 — Manual / External Authoritative Verification
 
-Version: 1.0.0 | Date: 2026-10-07 | Owner: Human / Product Owner
+Version: 1.1.0 | Date: 2026-12-01 | Owner: Human / Product Owner
 Status: Phase E implementation for independent governance review; effective only after the reviewed Phase E PR merges and its exact merge commit on main is verified.
 Task: GOV-AGENT-001-E | Specification: GOV-AGENT-001 v0.2.1, §§18.1–20, 31 Phase E, 33.
+
+## Current actor/effectivity reference
+
+[AGENTS.md Sections4–12/26](../../AGENTS.md) alone defines prospective clients,
+models and effectivity; current role candidate is NOT_ACTIVATED. Preserve Phase E
+marker and historical E/F/G authority. Technical Review adds no MCP role/tool or
+independent verdict. Require actual TECHNICAL_REVIEW_PASS before independent
+dispatch and separate exact-candidate Human approval before merge. This task grants
+no merge or CI exception. Keep all failed historical CI results.
 
 ## Human decisions and activation boundary
 
@@ -93,6 +102,8 @@ source references/results. An unavailable source is a blocker, not an assumption
 | Human authorization | Actual explicit task/scope authorization; exception decisions resolved; no revoked or conflicting authority; canonical reference |
 | Specification | Committed frozen artifact, exact version/SHA/path; actual Human freeze authorization for that identity |
 | Implementation | Real Git final SHA, correct authorized base, branch/PR/repository; inspect complete diff and file scope |
+| Technical Review | Codex directly inspected exact BASE/HEAD/TREE; TECHNICAL_REVIEW_PASS before independent dispatch; internal gate, never independent PASS |
+| Exact-candidate merge authority | Separate actual Human approval of immutable final candidate; delegation, CI/reviews and MCP readiness alone grant no merge |
 | CI | Actual provider run/check identity and SUCCESS on that exact final SHA for every required check; pending/failing/cancelled/unknown blocks |
 | Review policy | Explicit Human/task-spec required streams; no risk-class shortcut; unclear policy blocks; Phase F pilot always requires both streams |
 | Security, when required | Canonical immutable Security artifact; independent reviewer/session/model attribution, exact spec/base/final SHA, read-only declaration, PASS and no unresolved blocking finding |
@@ -188,3 +199,4 @@ the external/manual procedure above. Existing CI collects the focused tests.
 | Old | New | Date | Author | Change / reason | Breaking change |
 |---|---|---|---|---|---|
 | None | 1.0.0 | 2026-10-07 | Codex | Human E-01–E-06; initial external/manual authority, admission and rollback procedure | Yes — conditional governance activation; no runtime/API change |
+| 1.0.0 | 1.1.0 | 2026-12-01 | Codex | GOV-ROLE-REVERSAL-001 prospective Technical Review, Human merge and canonical effectivity references; E/F/G history unchanged | Yes — prospective governance only |

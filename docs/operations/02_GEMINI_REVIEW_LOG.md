@@ -10,13 +10,13 @@
 | Document title | Gemini Review Log |
 | Project | AI Intellectual Property Description Generator |
 | Project deadline | 02/10/2026 |
-| Version | 0.4.2 |
+| Version | 0.4.3 |
 | Status | Active review log |
 | Owner | Human / Product Owner |
 | Author | ChatGPT/Codex |
 | Reviewer | Gemini 3.1 Pro High + Gemini 3.8 Flash High (historical); Google Antigravity (Advanced Agentic Coding) for REV-P0-006-IMPLEMENTATION, REV-P0-007-SPECIFICATION, REV-P0-007-IMPLEMENTATION and REV-P0-008-SPECIFICATION; Google Antigravity / Gemini 1.5 Pro (Advanced Agentic Coding) for REV-P0-008-IMPLEMENTATION; Gemini 3.1 Pro High for REV-P0-009-IMPLEMENTATION, REV-EVAL-001-SPECIFICATION, REV-EVAL-001-FRAMEWORK-IMPLEMENTATION, REV-EVAL-001-GOLD, REV-P0-010-FINAL-CLOSEOUT, REV-P1-001-IMPLEMENTATION, REV-DEPLOY-001-ROADMAP, REV-P1-002-IMPLEMENTATION, REV-P1-003-IMPLEMENTATION, REV-P1-003-CLOSEOUT, REV-P1-004-IMPLEMENTATION, REV-P1-004-CLOSEOUT, REV-P1-005-IMPLEMENTATION, REV-P1-005-CLOSEOUT, REV-P1-006-IMPLEMENTATION, REV-P1-006-CLOSEOUT, REV-DEPLOY-001-IMPLEMENTATION, REV-DEPLOY-001-REWRITE-REMEDIATION, REV-P2-001-IMPLEMENTATION, REV-P2-000-SPECIFICATION, REV-P2-000-IMPLEMENTATION, REV-P2-000-R2-IMPLEMENTATION, REV-P2-000-R3-IMPLEMENTATION and REV-P2-000-R3-CLOSEOUT |
 | Created date | 18/09/2026 |
-| Last updated | 24/11/2026 — authorized PR164 recovery; prior evidence retained |
+| Last updated | 01/12/2026 — GOV-ROLE-REVERSAL-001 candidate |
 | P2-002 reviewer / task | Gemini 3.1 Pro High / Antigravity read-only; REV-P2-002-SPECIFICATION, REV-P2-002-IMPLEMENTATION and REV-P2-002-CLOSEOUT |
 | P2-004 reviewer / task | Gemini 3.1 Pro High / Antigravity read-only; REV-P2-004-SPECIFICATION, IMPLEMENTATION and CLOSEOUT all CLOSED — PASS / findings NONE; separate final-status reconciliation fixed-SHA review PENDING; Human-supplied external review evidence, not GitHub-native approval |
 | P2-003 reviewer / task | Gemini 3.1 Pro High / Antigravity read-only; REV-P2-003-SPECIFICATION, REV-P2-003-IMPLEMENTATION and REV-P2-003-CLOSEOUT; Human-supplied external review evidence, not GitHub-native approval; implementation and closeout reviews CLOSED — PASS / findings NONE |
@@ -4154,3 +4154,21 @@ is prospective, not retrospective approval.
 No merge/Ready authority, precommit runtime, new admission hook, strict-age TTL, publicationV2,
 workspace, auth/retention change, Claims, paid API, real research or production deployment.
 Metadata version increases on this branch record recovery only; canonical acceptance pending.
+
+## GOV-ROLE-REVERSAL-001 — review request, 2026-12-01
+
+Human authorizes early governance preparation and Codex authorship as a transition
+exception. This entry is a request/status record, not an independent review verdict.
+Requested Security: Gemini 4 Neon Medium; Quality: Gemini 4 Hydrogen Medium. Both fresh
+separate STRICT READ-ONLY sessions must target the exact final candidate after Codex
+Technical Review PASS. Actual reviewer model/profile/session/reports NOT_OBSERVED;
+independent reviews NOT_RUN. Codex self-check is not independent approval.
+
+[Authority/effectivity](../../AGENTS.md); [task](../tasks/GOV-ROLE-REVERSAL-001.md).
+No direct Antigravity dispatch or operational Project Orchestrator tool is exposed in
+this session; copy-ready Human-transferred prompts are the supported fallback. No
+operation, lease, state, verdict or activation is fabricated. Historical model choices
+and original reports stay unchanged; their verdicts do not transfer to this candidate.
+
+Version0.4.2 ->0.4.3,2026-12-01,Codex: append real request/limits only; no independent
+review/acceptance asserted and no breaking log-format change.

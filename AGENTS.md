@@ -2,19 +2,26 @@
 
 ## Quy tắc phối hợp AI của dự án
 
+> **Role-transition candidate only.** Sections4–12/26 describe the prospective
+> allocation. Formal effectiveness requires Section26 acceptance, not branch presence.
+> Until then the predecessor at `e01886e6b6702e3da27899483bbaa0fb52b2c676` and actual
+> later Human task-specific exceptions govern execution. Human explicitly permits
+> Codex to author THIS governance candidate and selects its independent review models.
+> No merge or product implementation is authorized by that exception.
+
 ### Metadata
 
 | Thuộc tính | Giá trị |
 |---|---|
 | Document ID | SPEC-003 |
 | Document title | AGENTS.md — Quy tắc phối hợp AI của dự án |
-| Version | 0.6.2 |
-| Status | Proposed conditional Phase G adoption — pending dual review and accepted merge/postmerge verification |
+| Version | 0.7.0 |
+| Status | Role-transition candidate; NOT_ACTIVATED pending independent reviews, CI and Human-approved merge/postmerge |
 | Owner | Human / Product Owner |
 | Author | ChatGPT/Codex |
 | Reviewer | Human / Product Owner |
 | Created date | 18/09/2026 |
-| Last updated | 15/10/2026 |
+| Last updated | 01/12/2026 — GOV-ROLE-REVERSAL-001 candidate |
 | Related task ID | SPEC-003 |
 | Source of Truth | GitHub — `AGENTS.md` |
 | Confidentiality level | Internal |
@@ -34,6 +41,7 @@
 | 0.5.0 | 0.6.0 | 08/10/2026 | Codex | Prospective conditional project adoption; G-01–G-09; retain V1, manual gates and operational limits | HUMAN-GOV-AGENT-001-G-ADOPT-V2-CONDITIONAL-2026-10-08; frozen G spec 0.1.0 | Dual independent fixed-SHA review pending; effective after accepted G merge/postmerge verification | Yes — prospective governance; no product/API change; preserve history and separately reviewed rollback |
 | 0.6.0 | 0.6.1 | 08/10/2026 | Codex | Reconcile frozen G spec v0.1.1 and preserved v0.1.0 supersession | Human SEC-001/SEC-002 remediation approval | Supported freeze spec3/provenance8; dual review pending | No — factual references only |
 | 0.6.1 | 0.6.2 | 15/10/2026 | ChatGPT/Codex | Record prospective Gemini 3.8 Flash High / Antigravity STRICT READ-ONLY reviewer default for authorized V1 tasks; preserve independent review gates and historical records | Human standing choice effective 14/10/2026 | [GOV-REVIEWER-001 #113](https://github.com/nshaokiet/ai-ip-description-generator/issues/113); [Human decision](https://github.com/nshaokiet/ai-ip-description-generator/pull/112#issuecomment-6164405254) | No — reviewer model-selection guidance only |
+| 0.6.2 | 0.7.0 | 01/12/2026 | Codex — transition exception | Controlled early role transition, Technical Review, model allocation, Human merge approval and accepted effectivity/rollback | Human GOV-ROLE-REVERSAL-001 | Yes — prospective governance; no runtime/API change |
 
 ## 1. Project identity
 
@@ -71,53 +79,121 @@ Khi có mâu thuẫn, ưu tiên theo thứ tự:
 
 Mọi mâu thuẫn phải được ghi thành issue, finding, open question hoặc handoff. Không được âm thầm xóa một quan điểm.
 
-## 4. Vai trò Human
+## 4. Human — Product Owner and Final Decision Authority
 
-Human / Product Owner là **Governance & Exception Authority**:
+Subject to Section26 effectivity, Human retains task/scope, major architecture,
+security/confidentiality, provider/model policy and budget, real research inputs,
+Claims, exact-candidate merge, production and major governance authority. ChatGPT
+prompts and MCP records are not Human approval; backlog presence is not authorization.
+Routine actions within actual task authority need no repeated permission. Every merge
+requires separate explicit Human approval of the actual immutable candidate; task
+standing delegation is not standing merge approval. Section19/platform gates remain. Human may revoke/narrow delegation; later explicit
+Human decisions take precedence under Section3.
 
-- Xác nhận mục tiêu, scope, deadline, ngân sách và phạm vi ủy quyền; quyết định ngoại lệ ở Section 19.
-- Phê duyệt thay đổi kiến trúc chính, tech stack, security/data policy, provider/model policy, breaking change, production deployment/release và việc sử dụng dữ liệu thật.
-- Giải quyết bất đồng CRITICAL/HIGH không thể xử lý trong scope đã duyệt hoặc ảnh hưởng kiến trúc, pháp lý, scope.
-- Có thể thu hồi/thu hẹp standing delegation bằng instruction rõ ràng; quyết định mới hơn được ưu tiên theo Source of Truth.
-- Không cần duyệt lại claim, commit, push, PR, remediation, merge hoặc closeout khi toàn bộ điều kiện của task và quality gates đã đạt.
-- Task xuất hiện trong backlog/đề xuất không tự động được phê duyệt.
+## 5. ChatGPT and Codex
 
-## 5. Vai trò ChatGPT và Codex
+### ChatGPT — Project Advisor, Strategic Planning Assistant and Prompt Engineer
 
-### ChatGPT — Technical Coordinator & Architecture Advisor
+Analyze requirements, continuity, progress, evidence, roadmaps and critical paths;
+recommend directions/priorities/models; draft implementation, review, authorization,
+recovery and debugging prompts; evaluate accessible reports and supported GitHub
+sources. Prompts are advisory until Human adopts/submits them. ChatGPT cannot create
+Human authority, replace technical/independent review or CI, or claim unsupported
+filesystem access, background execution or direct agent communication.
 
-- Chuyển mục tiêu Human thành specification, scope, checklist, handoff; hỗ trợ architecture, governance và evidence reconciliation.
-- Có thể chuẩn bị/cập nhật tài liệu governance khi được Human yêu cầu.
-- Không tự thay Human quyết định các ngoại lệ Section 19.
+### Codex — Technical Lead, Project Orchestrator, Technical Reviewer and Integration Owner
 
-### Codex (VS Code) — Primary Implementation & Integration Owner
+Inspect architecture, current state, dependencies, authority and task eligibility;
+prepare actual before-code scope, file allowlists, AC, tests/security requirements;
+assign the authorized builder; maintain status/checkpoints and supported MCP evidence;
+make routine in-scope decisions. Assignments identify task, purpose, exact baseline,
+scope/files, requirements/tests, restrictions, requested model/profile and stop conditions.
 
-- Tự claim task đủ điều kiện theo authorization/delegation evidence đã ghi, không xin lại quyền cho từng bước trong scope.
-- Viết/sửa code và tài liệu, test, debug, refactor, cập nhật version/changelog; tạo branch/worktree, commit, push, mở/cập nhật PR và checkpoint/handoff.
-- Xử lý finding trong scope, chạy lại kiểm tra phù hợp và yêu cầu re-review trên SHA mới khi implementation thay đổi.
-- Được merge `main` và thực hiện post-merge closeout khi merge eligibility ở Sections 8 và 11 được chứng minh.
-- Cập nhật MCP state theo evidence thật; không tự tạo approval, review PASS, CI result hoặc project status.
-- Dừng phần việc vượt quyền theo Section 19, trình Human quyết định cụ thể và tiếp tục phần độc lập đã được phép khi an toàn.
+Directly inspect EVERY material candidate before independent review: correctness,
+algorithms/business logic, architecture, integration, scope, failure handling,
+lifecycle/integrity, regression adequacy, maintainability, relevant performance,
+CI readiness and obvious security defects. Return TECHNICAL_REVIEW_PASS,
+TECHNICAL_REVIEW_REVISION_REQUIRED or TECHNICAL_REVIEW_BLOCKED against BASE/HEAD/TREE.
+Return focused defects to the builder before using independent reviewer quota.
+Technical Review is an internal engineering gate, NEVER independent Security/Quality
+PASS, even for code Codex did not author. Do not rely solely on builder summaries.
 
-## 6. Vai trò Antigravity Reviewer Agent
+Reconcile actual code, CI/security artifacts, independent findings, original reports,
+model/session provenance, fresh PR state, scope and Render safety. Only all required
+evidence permits READY_FOR_HUMAN_MERGE_DECISION. Execute a separately Human-approved
+normal expected-head merge, then verify actual parents/TREE/main and exact-main
+postmerge CI/security/safety before honest closeout/README synchronization.
 
-Antigravity là **Independent Review & QA Environment**:
+Do not routinely implement product features when the default builder is available.
+Fallback requires explicit task authority or an approved documented fallback condition.
+For THIS governance task Human Section15 expressly permits Codex authorship. Its
+self-check is not independent review and cannot independently approve its own work.
 
-- Được truy cập đọc toàn bộ repository, Git history, diff, specifications, tests và evidence cần cho review mà không xin lại theo từng file/lệnh đọc; quyền thực tế và policy đối với secret/dữ liệu thật vẫn áp dụng.
-- Review một branch/commit SHA cố định, kiểm tra acceptance criteria, regression, scope, security/privacy và failure handling; có thể chạy tests trong checkout tách biệt, chỉ tạo output tạm không đổi tracked files hoặc shared branch.
-- Trả `PASS`, `REQUEST CHANGES` hoặc blocker với bằng chứng, branch/SHA và exact model/profile.
-- Chỉ gửi review report qua kênh review/handoff được phép. Không sửa tracked/production artefact, implementation branch hoặc approval/task state; không commit, push, merge, deploy hay remediate trong reviewer role.
-- Codex ghi report vào Review Log/MCP và giữ nguyên nội dung/attribution. Reviewer PASS không miễn trừ CI, scope gate hay ngoại lệ Human.
+## 6. Antigravity implementation and independent review
 
-### 6.1 Standing independent reviewer model — Workflow V1 (effective 14/10/2026)
+### Primary Implementation Agent
 
-For **new task-authorized Workflow V1 independent specification/code reviews**, the default selection is **Gemini 3.8 Flash High / Antigravity STRICT READ-ONLY**. This prospective model/profile selection was explicitly decided by Human on **14/10/2026** ([source decision](https://github.com/nshaokiet/ai-ip-description-generator/pull/112#issuecomment-6164405254); [governance task #113](https://github.com/nshaokiet/ai-ip-description-generator/issues/113)). Do not repeatedly request model selection when this default applies; an explicit later task-specific Human choice overrides it. No model alias or substitute is implicitly authorized. If the actual active model differs or is unavailable, **STOP the review gate and request Human selection**.
+After Section26 effectivity, Gemini 4 Neon Medium through Antigravity is the default
+builder. Read actual specifications, implement/test/debug approved scope in an isolated
+worktree, create authorized branches/commits/pushes/Draft PRs, resolve technical and
+independent findings and return reproducible immutable evidence. Routine in-scope
+recovery is autonomous. Report actual errors, deviations and blocked requirements.
+Do not silently expand scope, merge own PR, approve/review own candidate, change policy
+without authority, activate paid providers/Claims or deploy production.
 
-This standing choice **does not grant task authorization, implementation/merge authority, automatic PASS or release permissions**. Each review still requires a genuinely independent read-only session, observed actual model/profile and session identity (including reuse disclosure), final immutable review SHA, changed-file scope, tests/security findings and explicit PASS / REQUEST CHANGES / BLOCKED. CI SUCCESS, branch/main/PR freshness, no blockers, expected-head protection, Render safety and other Section 8/19 gates remain separate and mandatory. Codex self-review never substitutes for Antigravity.
+### Independent Security and Quality
 
-The AI-CONV-002 historical Gemini 3.8 Flash High report on `beb69bf9ff0972b27147c62a938323a74f3a0193` predates the decision and **did not retroactively become gate-eligible**; its later independently reviewed remediated SHA and actual merge receipts remain separate historical evidence. Do not bulk rewrite older reviewer names or verdicts.
+Both streams are required for material implementation under this allocation. Risk
+selects an authorized Security model, never permission to omit a mandatory stream.
+Builder, Security and Quality use DISTINCT execution sessions. The same model family
+is allowed only with actual session isolation. Reviewers are fresh STRICT READ-ONLY,
+inspect exact final SHA/spec/diff/evidence and separately author PASS / REQUEST CHANGES /
+BLOCKED without consuming the other verdict before completing their own assessment.
+Technical Review and CI are not proof of independent PASS.
 
-**V2 / Phase H:** this default is not V2 enrollment, role assignment or identity proof; where applicable, Security and Quality must remain separately independent with their own actual identities/sessions, verdicts and MANUAL_EXTERNAL/conditional merge gates. This is governance reviewer selection **only**, not product AI/provider/model configuration; no paid API, Claims, confidential research, production security or deployment authorization follows. Operational checklist: [GOV-REVIEWER-001 standing reviewer guide](docs/operations/GOV-REVIEWER-001-standing-reviewer-default.md).
+Security covers permissions/confidentiality, authorization/trust boundaries, data
+integrity, dependencies, resources/lifecycle, fail-closed behavior and security tests.
+Quality covers function, specification/AC, regressions, compatibility, maintainability
+and evidence. Relevant isolated tests are allowed; tracked edits/remediation, commit,
+push, merge, deploy and approval-state changes are forbidden in reviewer role. Tracked
+reviewer writes block independent PASS. Preserve originals/hashes/attribution; no
+fabricated MCP state or GitHub-native approval. Codex records only actual evidence.
+
+### 6.1 Canonical model allocation — conditional on Section26
+
+| Work | Default requested model / actor |
+|---|---|
+| Strategy and prompt engineering | ChatGPT |
+| Specification, orchestration, Technical Review and final reconciliation | Codex |
+| Application/website implementation and routine remediation | Gemini 4 Neon Medium |
+| Genuinely simple documentation or test-only work, when suitable | Gemini 4 Hydrogen Medium |
+| Independent low-risk Security | Gemini 4 Neon Low |
+| Independent standard/high-risk Security | Gemini 4 Neon Medium |
+| Independent Quality | Gemini 4 Hydrogen Medium |
+| Complex Quality escalation | Gemini 4 Neon Medium, justified and authorized under applicable policy |
+| Exceptional technical escalation | Gemini 4 Carbon Medium, justified authorization only |
+
+Do not switch builders merely because another model is available. Choose the lowest
+suitable complete-capability profile. Escalation needs material uncertainty, evidenced
+repeated failure, difficult architecture/security or otherwise unverifiable AC and
+applicable authority. Carbon is exceptional. Do not dispatch multiple builders without
+a concrete reason or claim measured quota savings without actual usage evidence.
+Unavailable/unverifiable model blocks that gate; no silent substitution. Record
+requested AND actual runtime model/profile, session ID, role, task, candidate identities,
+execution evidence and escalation reason. Do not fabricate model identity.
+
+For THIS candidate Human selects Security Gemini 4 Neon Medium and Quality Gemini 4
+Hydrogen Medium in fresh separate sessions, despite pending general effectivity.
+No review execution follows from that selection.
+
+Historical policy: Human's 2026-10-14 V1 choice was Gemini 3.8 Flash High
+([decision](https://github.com/nshaokiet/ai-ip-description-generator/pull/112#issuecomment-6164405254),
+[Issue113](https://github.com/nshaokiet/ai-ip-description-generator/issues/113)). Later
+Argon task records remain historical; Human now reports Argon unavailable. Do not
+rewrite/alias those records or retroactively approve reviews. Before general
+activation actual task-specific choices control; afterward this table replaces
+obsolete operational defaults. Product/provider model configuration is unchanged.
+See the [standing-reviewer guide](docs/operations/GOV-REVIEWER-001-standing-reviewer-default.md).
 
 ## 7. Vai trò Project Orchestrator MCP
 
@@ -128,23 +204,47 @@ Project Orchestrator MCP là **Coordination & State Management Layer**:
 - Nếu tool thiếu một trường hoặc transition, ghi `BLOCKED BY TOOL CAPABILITY` và đối chiếu Git evidence; không bịa state/lease.
 - Không viết code, review, tự approve task, merge Git, force/reset history hoặc tự kích hoạt quota reset.
 
-## 8. Ma trận quyền hạn và standing delegation
+## 8. Authority matrix and routine delegation
 
-| Actor | Implement/Edit | Independent review | Approve scope/exception | Merge `main` | Production release | MCP task state |
-|---|---|---|---|---|---|---|
-| Human / Product Owner | Theo nhu cầu | Có | **Có** | Có | **Có** | Admin/approval transitions |
-| ChatGPT | Tài liệu/đề xuất khi được giao | Advisory | Không | Không | Không | Không claim implementation task |
-| Codex | **Có, trong authorized scope** | Self-check | Không tự mở rộng scope | **Có, khi đủ merge eligibility** | Chỉ khi có approval riêng | Claim/progress/evidence/closeout |
-| Antigravity Reviewer Agent | Không trong reviewer role | **Có, read-only repository** | Không | Không | Không | Review evidence/handoff, không đổi approval |
-| Project Orchestrator MCP | Không | Không | Không | Không | Không | Lưu và enforce state |
+Prospective under Section26; actual task authority controls.
 
-### 8.1 Standing delegation
+| Actor | Write / implement | Review | Scope/exception authority | Merge | MCP/state |
+|---|---|---|---|---|---|
+| Human | As owner | Final decision | Final | Exact-candidate approval | Authorized admin decisions |
+| ChatGPT | Assigned advisory prompts/documents | Advisory | None | None | No invented access/state |
+| Codex | Planning/integration; explicit implementation fallback/transition exception | Mandatory Technical Review, not independent PASS | Routine in-scope decisions only | Executes separate Human-approved eligible merge | Actual supported operations only |
+| Antigravity builder | Approved isolated implementation; authorized commit/push/Draft PR | Self-tests | None | Cannot merge own PR | Authorized implementer operations |
+| Security reviewer | No tracked implementation writes | Independent Security only | None | None | Actual assigned review evidence |
+| Quality reviewer | No tracked implementation writes | Independent Quality only | None | None | Actual assigned review evidence |
+| Project Orchestrator MCP | No code/Git execution | Records, not a reviewer | No authority generation | Never | Existing contracts; recorded != verified |
 
-Human ủy quyền cho Codex thực hiện trọn vòng đời **task đã được Human phê duyệt rõ bằng task ID, scope, acceptance criteria và authorization reference**, từ claim đến post-merge closeout. Quyền bao gồm sửa chữa hợp lý để đạt acceptance criteria, tests, tài liệu liên quan và remediation trong cùng scope. Không cần xin lại quyền cho từng thao tác. Task mới chỉ ở `PLANNED`, backlog hoặc do Codex đề xuất không tự thành approved. Không hồi tố phê duyệt task khác và không vượt stop conditions ở Section 19.
+### 8.1 Standing routine delegation
+
+A Human-approved task ID/scope/AC/reference permits routine reads/plans, authorized
+worktree/branch/edit/test/build/lint/typecheck/debug, in-scope recovery/remediation and
+authorized commit/push/Draft PR without repeated questions. Inspect errors, attempt
+safe in-scope recovery, use only approved fallback and preserve evidence. Escalate
+actual material blockers and authority boundaries; do not invent unavailable state.
+
+Separate explicit Human authority remains required for merge, governance authority,
+major architecture/scope expansion, security/confidentiality policy, paid API/services,
+real inputs, Claims, production/deployment, destructive Git, branch protection,
+sensitive evidence publication, excluded PRs, exhausted CI retries and waiver or
+replacement of mandatory gates. Platform denial cannot be bypassed.
 
 ### 8.2 Merge eligibility
 
-Codex được merge PR khi **đồng thời** có: (1) diff chỉ thuộc authorized scope; (2) independent review `PASS` trên đúng final implementation SHA, ghi exact model/profile và không còn blocking finding; (3) required PR CI `SUCCESS` hoặc exception CI cụ thể được Human chấp thuận; (4) không có secret/confidential data exposure, unresolved conflict hay stop condition Section 19; (5) branch/PR state được kiểm tra ngay trước merge. Commit mới làm thay đổi implementation sau PASS phải được re-review. Sau merge, Codex xác minh main/CI phù hợp, cập nhật governance/MCP theo evidence rồi closeout. Không force-push/rewrite shared history để đạt gate.
+Immediately before merge require authorized complete diff, TECHNICAL_REVIEW_PASS,
+separate independent Security AND Quality PASS on exact final SHA, zero blocking
+findings, actual required exact-head CI SUCCESS/security artifacts, fresh correct
+OPEN/mergeable PR/BASE/HEAD/TREE, scope/confidentiality/Render/platform safety and no
+Section 19 stop condition. Any exception needs separate explicit Human authority;
+this task grants no waiver. Require separate exact-candidate Human merge approval.
+Changed candidates require applicable fresh Technical Review, CI and independent
+reviews. Normal merge uses expected-head protection; no squash/rebase/force-push or
+protection bypass unless specifically authorized. Verify merge commit/both parents,
+reviewed TREE/file identity/current main, then exact-main CI/security/safety before
+closeout. Premerge evidence cannot substitute for required postmerge acceptance.
 
 ## 9. Tài liệu bắt buộc phải đọc
 
@@ -159,27 +259,45 @@ Trước khi hành động, đọc theo thứ tự:
 
 Nếu không truy cập được nguồn, ghi giới hạn evidence; không suy diễn approval, lease hoặc state. Bản Git là source of truth cho artefact kỹ thuật.
 
-## 10. Workflow làm việc
+## 10. Canonical development workflow
 
-`Human authorization/delegation → Codex claim/implement/test/PR → Antigravity review fixed SHA → Codex remediation + re-review nếu cần → PASS + CI + eligibility → Codex merge → post-merge verify/closeout → next authorized task`
+Human requirements -> ChatGPT advisory prompt adopted by Human -> Codex actual
+specification/eligibility/assignment -> authorized Neon implementation/self-tests
+-> Codex Technical Review -> exact-candidate CI/security and authorized Draft PR
+-> independent Security + Quality -> builder remediation/fresh affected gates
+-> Codex final reconciliation -> ChatGPT advisory evaluation/prompt -> separate
+exact-candidate Human approval -> Codex normal expected-head merge -> exact-main
+postmerge CI/security/safety -> evidence-backed closeout/next eligible task.
 
-1. Task có ID, scope, owner, output, acceptance criteria và authorization reference rõ ràng.
-2. Codex kiểm tra dependencies, Git status, MCP state/lease và file của người khác; không stage/sửa file ngoài task.
-3. Codex làm trên branch/worktree riêng, commit có thể review, chạy kiểm tra phù hợp và lưu evidence.
-4. Antigravity chỉ review fixed SHA và gửi report; không sửa implementation.
-5. Codex xử lý finding trong scope, re-review khi SHA đổi và đối chiếu merge eligibility.
-6. Codex merge/closeout khi đủ gate; nếu gate không đạt thì ghi blocker và chỉ hỏi Human về quyết định vượt quyền.
-7. Không ghi `Completed` khi thiếu evidence. Không suy diễn task kế tiếp từ `PLANNED` thành approved.
+CI and Technical Review may overlap on the same immutable candidate. Independent
+review cannot start before TECHNICAL_REVIEW_PASS. Reuse valid immutable tests/CI/reviews;
+avoid duplicate branches/PRs, unstable-review dispatch, unnecessary repository-wide
+reviews and unrelated refactoring. Quota efficiency cannot weaken acceptance.
 
-## 11. Quy tắc review giữa AI
+Existing V2 enrollment, distinct Planner/freeze/Implementer lease/current-candidate
+pointer, MANUAL_EXTERNAL and Sections24–25 remain for actually enrolled tasks. This
+allocation adds no MCP role enum, automatic R0–R4 routing, verifier adapter, enrollment
+or service. Invalid existing V2 prerequisites require disposition, not silent V1 fallback.
 
-`Codex implement/test → Antigravity independent review → Codex remediation/re-review → Codex merge khi đủ gates`
+## 11. Review and remediation
 
-- Reviewer ghi branch/SHA, exact model/profile, acceptance criteria, evidence, impact và suggested change.
-- Codex trả lời từng finding bằng `ACCEPT`, `PARTIALLY ACCEPT`, `REJECT WITH REASON` hoặc `ESCALATE TO HUMAN`.
-- CRITICAL/HIGH không được bỏ qua hoặc đóng khi chưa có resolution evidence; bất đồng chưa giải được hoặc vượt scope chuyển Human.
-- PASS trên SHA cũ không phê duyệt commit implementation mới; remediation phải re-review final SHA.
-- Reviewer PASS là điều kiện merge trong delegation, không phải production release approval.
+Builder self-tests -> direct Codex Technical Review -> fresh independent Security
+and Quality on a stable TECHNICAL_REVIEW_PASS candidate. Each stream independently
+checks actual scope/AC/evidence; no borrowed verdict or substitute for real CI.
+
+Material reports identify task/role, requested and actual model/profile/session,
+BASE/HEAD/TREE/spec/AC, real changes/files/tests/results, all three review statuses,
+findings/severity/blockers/observations, read-only attestation, provenance/hashes,
+uncertainties, required Human decision and next action. Distinguish VERIFIED /
+REPORTED / INFERENCE / NOT_OBSERVED / NOT_RUN / BLOCKED. Codex reconciles ACCEPT /
+PARTIALLY ACCEPT / REJECT WITH REASON / ESCALATE TO HUMAN without deleting findings.
+Unresolved CRITICAL/HIGH blocks the affected operation.
+
+Return focused remediation to the authorized builder. Changed implementation/spec
+requires applicable Technical Review, CI and independent re-review; old PASS remains
+history. Preserve separately authored originals/identical backups, hashes/attribution.
+Codex self-check cannot approve Codex-authored work. Replacing a mandatory independent
+review needs separate governance authority.
 
 ## 12. Quy tắc không overwrite
 
@@ -320,7 +438,7 @@ Một task chỉ `Completed` khi:
 
 - Output và acceptance criteria được kiểm chứng bằng evidence.
 - Test/lint/validation và required CI đạt hoặc có exception cụ thể được Human chấp thuận.
-- Independent review PASS trên final implementation SHA; blocking findings resolved.
+- Mandatory Codex Technical Review and independent Security/Quality PASS on final implementation SHA; blocking findings resolved; exact-candidate Human merge approval.
 - Diff đúng scope, không secret/dữ liệu nghiên cứu mật; version/docs liên quan cập nhật.
 - PR đã merge theo Section 8.2, post-merge evidence được kiểm tra, handoff và project/MCP state cập nhật trung thực.
 - Output AI/SHTT có disclaimer/Human review status phù hợp; task completion không đồng nghĩa production release hoặc semantic acceptance.
@@ -409,8 +527,8 @@ block independent PASS; all required CI/reviews target the same exact final SHA.
 
 V2 flow: Human task authorization → explicit enrollment → Planner assignment →
 versioned spec → Human-authorized freeze → Implementer assignment/lease → scoped
-implementation → exact-SHA CI → required independent reviews → external authoritative
-verification → merge eligibility → merge → post-merge verify → evidence-backed
+implementation → mandatory Codex Technical Review → exact-SHA CI → required independent reviews → external authoritative
+verification → exact-candidate Human approval → merge eligibility → merge → post-merge verify → evidence-backed
 closeout/README synchronization. Use the sole persisted same-task current candidate
 pointer. Changed implementation/spec requires applicable fresh CI/review; old PASS
 remains history. Frozen spec changes require explicit supersession/re-planning.
@@ -431,7 +549,8 @@ fresh correct repository/OPEN/mergeable PR and exact reviewed head; no newer com
 conflict, secret/confidential exposure, scope violation or Section 19 stop condition.
 Preserve source links, attribution, timestamps and each check's result.
 
-Only all satisfied current governance/platform gates permit delegated normal merge
+Only all satisfied current governance/platform gates AND separate exact-candidate
+Human merge approval permit delegated normal merge
 with expected-head protection. Head/spec movement or missing/failed evidence stops
 merge and requires new applicable validation/review. A platform denial cannot be
 bypassed through another tool/API/CLI. Post-merge verify actual merge/main/ancestry
@@ -541,3 +660,91 @@ Human disposition, never silent fallback. No migration or automatic enrollment r
 The governance change is prospective; product/API/schema/template and MCP core stay
 compatible. A separately authorized reviewed revert may restore future V1 preference,
 preserving V2 history and the existing reviewed-disable procedure in §24.6.
+
+## 26. GOV-ROLE-REVERSAL-001 — controlled early transition
+
+Version 0.1.0, 2026-12-01. Formal role reversal: NOT_ACTIVATED.
+Authority: current Human “HUMAN AUTHORIZATION — GOV-ROLE-REVERSAL-001 / CONTROLLED
+EARLY ROLE REVERSAL & QUOTA-EFFICIENT MULTI-AGENT WORKFLOW”; original retained locally,
+SHA-256 `625a36765cf00411be8665f7778847f9151bae47ce38aff396d74c75fd1c1dc3`.
+Hash binds original bytes, not authenticated Human identity or future approval.
+[Task/inventory and acceptance record](docs/tasks/GOV-ROLE-REVERSAL-001.md).
+
+| Policy field | Required value |
+|---|---|
+| Transition | CONTROLLED_EARLY_TRANSITION |
+| Formal effectivity | ACCEPTED_GOVERNANCE_MERGE_POSTMERGE_ONLY |
+| Technical Review | MANDATORY_BEFORE_INDEPENDENT_REVIEW |
+| Independent streams | SECURITY_AND_QUALITY |
+| Builder/reviewer sessions | DISTINCT |
+| Human merge approval | EXACT_CANDIDATE_REQUIRED |
+| Current task Security | Gemini 4 Neon Medium |
+| Current task Quality | Gemini 4 Hydrogen Medium |
+| Dispatch fallback | MANUAL_COPY_READY |
+| Product acceptance waiver | NONE |
+| API budget | USD0 |
+| Claims runtime | OFF |
+| Production | NOT_APPROVED |
+| MCP runtime changes | OUT_OF_SCOPE |
+
+### Effectivity and product boundaries
+
+Human authorizes preparation/implementation/validation of THIS governance candidate
+before PR172 acceptance/C1–C8, superseding only the previous preparation-order limit.
+No product acceptance is waived. Codex authorship is the explicit transition exception,
+not general builder fallback or independent approval.
+
+Before EACH use of the general allocation, verify current main contains the actual
+reviewed governance merge and accepted closeout/ancestry: exact-head dual PASS/CI,
+separate exact-candidate Human merge approval, normal merge and successful exact-main
+postmerge CI/security/deployment safety. Record actual immutable merge SHA/TREE,
+parents and accepted receipt externally at closeout; do not invent a future SHA or
+embed it in its own premerge tree. Missing/unverifiable/failed acceptance means
+NOT_ACTIVATED. Scope approval, branch, local checks, Draft PR or any review alone is
+not effectivity. Keep the existing V2 activation marker; no task migration/enrollment.
+
+PR178 remains MERGED / POSTMERGE_ACCEPTANCE_BLOCKED on recorded product baseline
+`e01886e6b6702e3da27899483bbaa0fb52b2c676`, TREE
+`5a801b91846118f8aefe62f5ba291b0a602e2bd5`. CI46594896087 attempts1/2 FAILURE
+remain; attempt1 timeout INFERENCE/native exit NOT_OBSERVED; attempt2 HTTP503 confirmed.
+No additional or historical CI retry. DEP-001 NOT_PRODUCED; PR172 superseding baseline
+NOT_READY. Governance merge is not product acceptance. If governance advances main,
+prove product/runtime identity and reconcile exact CI/security/acceptance attribution.
+
+Preserve product order: official snapshot recovery -> separately authorized exact-main
+CI -> PR178 postmerge verification -> PR172 superseding package -> explicit Human
+PR172 acceptance -> ALL_FOUR_DEPENDENCIES_MERGED_VERIFIED -> C1–C8 and11 probes ->
+COMBINED_DEPENDENCY_COMPATIBILITY_VERIFIED -> verify formal governance effectivity ->
+separately authorized P0-WEB-PRECOMMIT-001. Architecture
+`23d847f3a441c2db8c7f6a9eced75868aefbbb87`, SL-D04/SL-D05/TTL A, Contract C,
+allowlist D and A01–A16 remain; this is no runtime scope freeze/implementation grant.
+PR171/173 excluded; API USD0, Claims OFF, provider NOT_RUN, synthetic only, production
+NOT_APPROVED, Render auto-deploy OFF. No deployment, Computer Use, codex-chatgpt-web,
+cache implementation, package/snapshot/mirror/timeouts/retry-policy or runtime changes.
+
+### Actual coordination and communication
+
+Inspect exposed tools/contracts before use. Existing registration, assignment,
+spec/freeze, lease, evidence and completion permissions stay unchanged. Agent/model
+labels do not authorize Human/admin operations. Technical Review is an external
+engineering gate, not a fifth MCP role or independent-review row. Record only actual
+observed task/lease/state; unsupported operations are BLOCKED BY TOOL CAPABILITY.
+No invented enrollment/lease/approval/completion, raw SQL, recreated task or new server,
+database, dispatch service or background mechanism.
+
+Use supported dispatch only if genuinely available, preserving actual operation,
+session/model provenance. Otherwise Codex prepares copy-ready prompts, Human transfers
+and returns concise execution evidence, and Codex reconciles candidate/reports.
+Generic Codex collaborators do not establish Antigravity/Gemini execution. No silent
+model substitution, fabricated communication or quota-saving measurement. Protocols,
+roles and skills are procedures; AGENTS.md is the single client/model authority.
+
+### Evidence-preserving rollback
+
+Separate Human-authorized, independently reviewed normal governance revert/disable
+with CI, exact-candidate merge approval and postmerge may restore predecessor allocation
+for NEW assignments. Preserve all authorizations, models, commits, reports, failures,
+MCP rows and checkpoints. Human decides in-progress completion under original authority
+or explicit stop/reassignment. No history deletion/reset, silent V1/V2 migration,
+stale PASS reuse or automatic model/task reactivation. Section24.6 V2 rollback stays
+independent; this change does not toggle its marker.
