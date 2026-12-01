@@ -17,11 +17,12 @@ EOF
 # Every retry receives fresh lists; partial or unsigned indexes must fail closed.
 chmod 755 "$qa_apt"
 verified_lists="$(python "$root/tests/backend/p2_006_snapshot_index.py" "$qa_apt" "$snapshot")"
-options=(-o "Dir::Etc::sourcelist=$qa_apt/sources.list" -o 'Dir::Etc::sourceparts=-'
-         -o "Dir::State::lists=$verified_lists" -o 'Acquire::Check-Valid-Until=false')
 # Expired historical metadata is expected; archive signature/hash checks stay enabled.
 mapfile -t packages < <(python -c 'import json,sys; d=json.load(open(sys.argv[1])); print("\n".join(k+"="+v for k,v in d["packages"].items()))' "$definition")
-sudo apt-get "${options[@]}" install -y --no-install-recommends --allow-downgrades "${packages[@]}"
+archives="$(mktemp -d "$qa_apt/archives.XXXXXX")"
+chmod 755 "$archives"
+sudo install -d -o _apt -g root -m 700 "$archives/partial"
+python "$root/tests/backend/p2_006_package_acquisition.py" "$qa_apt" "$verified_lists" "$archives" "${packages[@]}"
 python "$root/tests/backend/verify_p2_006_qa_environment.py"
 mkdir -p "$HOME/.local/share/fonts"
 cp "$root/backend/app/services/assets/fonts/"*.ttf "$HOME/.local/share/fonts/"

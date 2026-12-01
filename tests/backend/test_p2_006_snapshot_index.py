@@ -158,8 +158,8 @@ def test_installer_keeps_exact_pins_and_does_not_install_on_retry_failure():
     assert 'test "$(dpkg --print-architecture)" = "amd64"' in text
     assert "signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg" in text
     assert 'verified_lists="$(python ' in text
-    assert text.index('verified_lists="$(python ') < text.index('sudo apt-get "${options[@]}" install')
-    assert '--no-install-recommends --allow-downgrades "${packages[@]}"' in text
+    assert text.index('verified_lists="$(python ') < text.index('python "$root/tests/backend/p2_006_package_acquisition.py"')
+    assert '"$archives" "${packages[@]}"' in text
     assert "verify_p2_006_qa_environment.py" in text
     assert "snapshot.ubuntu.com" in text
     assert "continue-on-error" not in text

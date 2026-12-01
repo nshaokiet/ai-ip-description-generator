@@ -1,5 +1,13 @@
 <p align="center">
 
+## Project status — CI-PACKAGE-DOWNLOAD-RESILIENCE-001 (2026-12-01)
+
+| Workstream | Evidence / boundary |
+|---|---|
+| CI-PACKAGE-DOWNLOAD-RESILIENCE-001 | [Human-authorized scoped remediation](docs/tasks/CI-PACKAGE-DOWNLOAD-RESILIENCE-001.md): staged native APT package acquisition, bounded transient retries, verified isolated cache and no-download install. Candidate/local validation; exact-head CI and independent Security/Quality pending. Draft PR only; Human merge decision required. |
+| PR172 | Merged at dd2762da; historical CI46375452103 attempts1/2 FAILURE remain preserved. Manual representative package integrity PASS does not close postmerge acceptance. Later superseding-baseline acceptance requires explicit Human decision. |
+| Restrictions | No pin/snapshot/mirror/CI gate/runtime/AGENTS change, old-run retry, paid API, role activation or production. |
+
 ## Project status — CI-SNAPSHOT-RESILIENCE-001 (2026-11-24)
 
 ## Historical checkpoint — dependency acceptance before PR169 merge (28/11/2026)
