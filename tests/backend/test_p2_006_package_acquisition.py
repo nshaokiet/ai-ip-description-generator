@@ -209,3 +209,116 @@ def test_unsandboxed_root_warning_is_not_accepted_even_after_complete_download(t
     with pytest.raises(m.AcquisitionError, match='Non-transient'):
         m.acquire_and_install(a.qa, a.lists, a.cache, a.packages, runner=warned)
     assert not a.installed()
+
+
+# CI-ACQUISITION-DIAGNOSTICS-001: no real APT, timeout process or network.
+def diagnostic_records(captured):
+    return [json.loads(line.split(" ", 1)[1]) for line in captured.err.splitlines()
+            if line.startswith("P2-006_ACQUISITION_DIAGNOSTIC ")]
+
+
+def test_diagnostic_success_timing_limits_and_install_scope(tmp_path, capsys):
+    a = Apt(tmp_path); ticks = [0.0]; original = a.run
+    def run(cmd, **kw):
+        ticks[0] += 1.25 if "--print-uris" in cmd else 3 if "--no-download" in cmd else 2.5
+        return original(cmd, **kw)
+    m.acquire_and_install(a.qa, a.lists, a.cache, a.packages, runner=run,
+                          clock=lambda: ticks[0], sleeper=lambda _: None)
+    captured = capsys.readouterr(); records = diagnostic_records(captured)
+    ends = [r for r in records if r["event"] == "command_end"]
+    assert captured.out == "" and a.installed() == 1
+    assert [r["stage"] for r in ends] == ["plan", "download", "offline_install"]
+    assert [r["effective_attempt_limit_seconds"] for r in ends] == [30, 150, 120]
+    assert [r["term_deadline_seconds"] for r in ends] == [25, 145, 115]
+    assert [r["command_elapsed_seconds"] for r in ends] == [1.25, 2.5, 3]
+    assert ends[1]["remaining_acquisition_budget_seconds"] == 476.25
+    assert ends[2]["installation_outside_acquisition_budget"] is True
+    assert all(r["wrapper_returncode"] == 0 and r["native_apt_exit_code"] == "NOT_OBSERVED" for r in ends)
+    assert records[-1]["disposition"] == "COMPLETED"
+    cache = [r for r in records if r["event"] == "cache_summary"]
+    assert cache[0]["last_verified_complete_package_count"] == 0
+    assert cache[-1]["last_verified_complete_package_count"] == 2
+    assert cache[-1]["remaining_unverified_package_count"] == 0
+    assert cache[-1]["last_verified_complete_bytes"] == sum(len(b) for b in a.contents.values())
+
+
+@pytest.mark.parametrize("code,indicator,signal,shell_signal", [
+    (100, "NOT_OBSERVED", None, None), (124, "EXIT_124_TIMEOUT_STATUS", None, None),
+    (137, "EXIT_137_KILL_INDICATOR", None, 9), (143, "NOT_OBSERVED", None, 15),
+    (-15, "NOT_OBSERVED", 15, None),
+])
+def test_diagnostic_nonzero_wrapper_status_never_native_or_new_retry(tmp_path, capsys, code, indicator, signal, shell_signal):
+    a = Apt(tmp_path); original = a.run
+    def run(cmd, **kw):
+        if "--print-uris" in cmd: return original(cmd, **kw)
+        a.calls.append((cmd, kw))
+        return subprocess.CompletedProcess(cmd, code, "", "unrecognized problem")
+    with pytest.raises(m.AcquisitionError, match="Non-transient"):
+        m.acquire_and_install(a.qa, a.lists, a.cache, a.packages, runner=run)
+    records = diagnostic_records(capsys.readouterr())
+    end = [r for r in records if r["stage"] == "download" and r["event"] == "command_end"][0]
+    assert end["wrapper_returncode"] == code and end["native_apt_exit_code"] == "NOT_OBSERVED"
+    assert end["gnu_timeout_indicator"] == indicator
+    assert end["wrapper_signal"] == signal and end["shell_signal_indicator"] == shell_signal
+    assert any(r["retry_classification"] == "NON_TRANSIENT_OR_MIXED" for r in records)
+    assert len(a.calls) == 2 and a.installed() == 0
+
+
+@pytest.mark.parametrize("stage", ["plan", "download", "offline_install"])
+def test_diagnostic_python_timeout_has_no_fabricated_code_or_secret(tmp_path, capsys, stage):
+    a = Apt(tmp_path); original = a.run
+    def run(cmd, **kw):
+        actual = "plan" if "--print-uris" in cmd else "offline_install" if "--no-download" in cmd else "download"
+        if actual == stage:
+            a.calls.append((cmd, kw))
+            raise subprocess.TimeoutExpired(["/private/SECRET_COMMAND"], kw["timeout"])
+        return original(cmd, **kw)
+    with pytest.raises(subprocess.TimeoutExpired):
+        m.acquire_and_install(a.qa, a.lists, a.cache, a.packages, runner=run)
+    records = diagnostic_records(capsys.readouterr()); timed = [r for r in records if r.get("python_timeout_expired")]
+    assert len(timed) == 1 and timed[0]["stage"] == stage
+    assert timed[0]["wrapper_returncode"] is None and timed[0]["native_apt_exit_code"] == "NOT_OBSERVED"
+    assert records[-1]["disposition"] == "FAIL_CLOSED"
+    assert "SECRET" not in json.dumps(records) and "/private" not in json.dumps(records)
+    assert a.installed() == (1 if stage == "offline_install" else 0)
+
+
+def test_diagnostic_exhaustion_preserves_exact_attempts_backoff_and_limits(tmp_path, capsys):
+    a = Apt(tmp_path); a.failures = [a.transient()] * 3; delays = []
+    with pytest.raises(m.AcquisitionError, match="exhausted"):
+        m.acquire_and_install(a.qa, a.lists, a.cache, a.packages, runner=a.run, sleeper=delays.append)
+    records = diagnostic_records(capsys.readouterr())
+    decisions = [r for r in records if r["event"] == "decision"]
+    assert [r["disposition"] for r in decisions] == ["RETRY", "RETRY", "RETRY_EXHAUSTED"]
+    assert all(r["wrapper_returncode"] == 100 and r["retry_classification"] == "TRANSIENT_ONLY" for r in decisions)
+    assert delays == [2, 5] and [kw["timeout"] for _, kw in a.calls] == [30, 150, 150, 150]
+    assert records[-1]["disposition"] == "FAIL_CLOSED" and a.installed() == 0
+
+
+def test_diagnostic_integrity_rejection_and_install_failure_remain_fail_closed(tmp_path, capsys):
+    a = Apt(tmp_path); a.on_download = lambda obj: (obj.cache / next(iter(obj.contents))).write_bytes(b"bad")
+    with pytest.raises(m.AcquisitionError, match="mismatch"): a.execute()
+    records = diagnostic_records(capsys.readouterr())
+    assert records[-1]["disposition"] == "FAIL_CLOSED" and len(a.calls) == 2 and not a.installed()
+
+
+def test_diagnostic_python_entrypoint_exit_and_command_redaction(monkeypatch, capsys):
+    monkeypatch.setattr(m.sys, "argv", ["helper", "qa", "lists", "cache", "pin=1"])
+    def timeout(*a, **kw): raise subprocess.TimeoutExpired(["/private/SECRET"], 150)
+    monkeypatch.setattr(m, "acquire_and_install", timeout)
+    assert m.main() == 1
+    captured = capsys.readouterr(); assert "SECRET" not in captured.err and "/private" not in captured.err
+    assert diagnostic_records(captured)[-1]["python_wrapper_exit_code"] == 1
+    monkeypatch.setattr(m, "acquire_and_install", lambda *a, **kw: None)
+    assert m.main() == 0
+    assert diagnostic_records(capsys.readouterr())[-1]["python_wrapper_exit_code"] == 0
+
+
+def test_diagnostic_install_nonzero_is_reported_and_never_retried(tmp_path, capsys):
+    a = Apt(tmp_path); a.install_code = 100
+    with pytest.raises(m.AcquisitionError, match="Offline installation failed"): a.execute()
+    records = diagnostic_records(capsys.readouterr())
+    install = [r for r in records if r["stage"] == "offline_install" and r["event"] == "command_end"]
+    assert len(install) == 1 and install[0]["wrapper_returncode"] == 100
+    assert install[0]["retry_classification"] == "INSTALL_NOT_RETRIED"
+    assert records[-1]["disposition"] == "FAIL_CLOSED" and a.installed() == 1

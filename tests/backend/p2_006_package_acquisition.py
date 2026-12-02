@@ -1,4 +1,4 @@
-"""CI-only APT package stage v1.0.1: native resolver/download, verified cache, offline install."""
+"""CI-only APT package stage v1.0.2: native resolver/download, verified cache, offline install."""
 from __future__ import annotations
 
 import hashlib
@@ -21,6 +21,83 @@ SUMMARY = "E: Unable to fetch some archives, maybe run apt-get update or try wit
 
 class AcquisitionError(RuntimeError):
     pass
+
+
+
+class _AcquisitionDiagnostics:
+    """Numeric/enum-only stderr observations; never commands, output or environment."""
+    def __init__(self, clock, helper, gnu_timeout=False):
+        self.clock, self.helper, self.gnu_timeout = clock, helper, gnu_timeout
+        self.started = clock()
+        self.deadline = None
+        self.stage, self.attempt, self.limit = "validation", 0, None
+        self.command_elapsed = None
+        self.classification = "NOT_EVALUATED"
+        self.plan_count = self.plan_bytes = None
+        self.verified_count = self.verified_bytes = None
+
+    def emit(self, event, disposition, *, returncode=None, python_timeout=False,
+             error_type=None, now=None):
+        now = self.clock() if now is None else now
+        indicator = "NOT_APPLICABLE" if not self.gnu_timeout else "NOT_OBSERVED"
+        if self.gnu_timeout and returncode in (124, 137):
+            indicator = "EXIT_124_TIMEOUT_STATUS" if returncode == 124 else "EXIT_137_KILL_INDICATOR"
+        record = {
+            "schema": 1, "helper": self.helper, "stage": self.stage,
+            "attempt": self.attempt, "event": event, "disposition": disposition,
+            "elapsed_seconds": round(now - self.started, 6),
+            "command_elapsed_seconds": self.command_elapsed,
+            "effective_attempt_limit_seconds": self.limit,
+            "term_deadline_seconds": self.limit - 5 if self.gnu_timeout and self.limit else None,
+            "kill_grace_seconds": 5 if self.gnu_timeout else None,
+            "transport_timeout_seconds": 30,
+            "remaining_acquisition_budget_seconds": round(self.deadline - now, 6)
+                if self.deadline is not None else None,
+            "installation_outside_acquisition_budget": self.stage == "offline_install",
+            "wrapper_returncode": returncode, "native_apt_exit_code": "NOT_OBSERVED",
+            "gnu_timeout_indicator": indicator,
+            "wrapper_signal": -returncode if returncode is not None and returncode < 0 else None,
+            "shell_signal_indicator": returncode - 128 if returncode in (137, 143) else None,
+            "python_timeout_expired": python_timeout, "exception_type": error_type,
+            "retry_classification": self.classification,
+            "planned_package_count": self.plan_count, "planned_bytes": self.plan_bytes,
+            "last_verified_complete_package_count": self.verified_count,
+            "last_verified_complete_bytes": self.verified_bytes,
+            "remaining_unverified_package_count": self.plan_count - self.verified_count
+                if self.plan_count is not None and self.verified_count is not None else None,
+            "remaining_unverified_bytes": self.plan_bytes - self.verified_bytes
+                if self.plan_bytes is not None and self.verified_bytes is not None else None,
+
+        }
+        print("P2-006_ACQUISITION_DIAGNOSTIC " + json.dumps(record, sort_keys=True),
+              file=sys.stderr, flush=True)
+
+    def invoke(self, runner, args, **kwargs):
+        self.limit = kwargs.get("timeout")
+        self.command_elapsed = None
+        start = self.clock()
+        self.emit("command_start", "RUNNING", now=start)
+        try:
+            result = runner(args, **kwargs)
+        except Exception as exc:
+            end = self.clock()
+            self.command_elapsed = round(end - start, 6)
+            self.emit("command_end", "EXCEPTION", now=end,
+                      python_timeout=isinstance(exc, subprocess.TimeoutExpired),
+                      error_type=type(exc).__name__)
+            raise
+        end = self.clock()
+        self.command_elapsed = round(end - start, 6)
+        self.emit("command_end", "RETURNED", returncode=result.returncode, now=end)
+        return result
+
+
+def _python_exit(helper, code, started):
+    print("P2-006_ACQUISITION_DIAGNOSTIC " + json.dumps({
+        "schema": 1, "helper": helper, "stage": "python_wrapper", "event": "exit",
+        "python_wrapper_exit_code": code, "native_apt_exit_code": "NOT_OBSERVED",
+        "elapsed_seconds": round(time.monotonic() - started, 6),
+    }, sort_keys=True), file=sys.stderr, flush=True)
 
 
 def package_plan(output: str) -> dict[str, tuple[str, int, str]]:
@@ -90,6 +167,17 @@ def transient_only(diagnostics: str, plan) -> bool:
 
 def acquire_and_install(qa: Path, lists: Path, cache: Path, packages: list[str], *,
                         runner=subprocess.run, clock=time.monotonic, sleeper=time.sleep) -> None:
+    observer = _AcquisitionDiagnostics(clock, "package", gnu_timeout=True)
+    try:
+        _acquire_and_install(qa, lists, cache, packages, runner=runner, clock=clock,
+                             sleeper=sleeper, observer=observer)
+    except Exception as exc:
+        observer.emit("helper_end", "FAIL_CLOSED", error_type=type(exc).__name__)
+        raise
+    observer.emit("helper_end", "COMPLETED")
+
+
+def _acquire_and_install(qa, lists, cache, packages, *, runner, clock, sleeper, observer):
     qa, lists, cache = qa.resolve(), lists.absolute(), cache.absolute()
     expected_sources = "".join(
         f"deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://snapshot.ubuntu.com/ubuntu/{SNAPSHOT} {suite} main universe\n"
@@ -112,13 +200,17 @@ def acquire_and_install(qa: Path, lists: Path, cache: Path, packages: list[str],
             "-o", "Acquire::http::Timeout=30", "-o", "Acquire::https::Timeout=30"]
     request = ["install", "-y", "--no-install-recommends", "--allow-downgrades", *packages]
     deadline = clock() + BUDGET_SECONDS
+    observer.deadline = deadline
 
     def bounded(extra, limit):
+        observer.stage = "plan" if "--print-uris" in extra else "offline_install" if "--no-download" in extra else "download"
+        if observer.stage != "download":
+            observer.attempt = 1
         if limit <= 5:
             raise AcquisitionError("Insufficient time to terminate APT safely")
         # GNU timeout runs as root and terminates APT's process group, including
         # acquire workers. Killing only Python's sudo child can leave APT alive.
-        return runner(["sudo", "timeout", "--signal=TERM", "--kill-after=5s",
+        return observer.invoke(runner, ["sudo", "timeout", "--signal=TERM", "--kill-after=5s",
                        f"{limit - 5:g}s", *base, *extra, *request],
                       text=True, capture_output=True, check=False, timeout=limit,
                       env={**os.environ, "LC_ALL": "C"})
@@ -126,9 +218,11 @@ def acquire_and_install(qa: Path, lists: Path, cache: Path, packages: list[str],
     def run(extra, timeout):
         remaining = deadline - clock()
         if remaining <= 0:
+            observer.emit("decision", "BUDGET_EXHAUSTED")
             raise AcquisitionError("Package acquisition time budget exhausted")
         result = bounded(extra, min(timeout, remaining))
         if clock() >= deadline:
+            observer.emit("decision", "BUDGET_EXHAUSTED", returncode=result.returncode)
             raise AcquisitionError("Package acquisition time budget exhausted")
         return result
 
@@ -137,17 +231,40 @@ def acquire_and_install(qa: Path, lists: Path, cache: Path, packages: list[str],
         print(resolved.stdout + resolved.stderr, file=sys.stderr)
         raise AcquisitionError("APT plan resolution failed")
     plan = package_plan(resolved.stdout)
+    observer.plan_count = len(plan)
+    observer.plan_bytes = sum(item[1] for item in plan.values())
+    observer.emit("plan_summary", "RESOLVED", returncode=resolved.returncode)
+
+    def verified_cache_metrics():
+        # Called only after the existing integrity check; partial files are not counted.
+        complete = [item for name, item in plan.items() if (cache / name).is_file()]
+        observer.verified_count = len(complete)
+        observer.verified_bytes = sum(item[1] for item in complete)
+        observer.emit("cache_summary", "INTEGRITY_CHECKED_COMPLETE_FILES_ONLY")
+
     for attempt in range(3):
+        observer.stage, observer.attempt = "download", attempt + 1
+        observer.limit, observer.command_elapsed = None, None
+        observer.classification = "NOT_EVALUATED"
         check_cache(cache, plan, complete=False)
+        verified_cache_metrics()
         result = run(["--download-only"], ATTEMPT_SECONDS)
         diagnostic = result.stdout + "\n" + result.stderr
         print(f"[P2-006 package acquisition {attempt + 1}/3]\n{diagnostic}", file=sys.stderr)
         check_cache(cache, plan, complete=False)  # Bad completed files never survive as trusted cache.
+        verified_cache_metrics()
         if result.returncode == 0 and not any(line.startswith(("E:", "W:")) for line in diagnostic.splitlines()):
             check_cache(cache, plan, complete=True)
+            observer.classification = "SUCCESS_VERIFIED_CACHE"
+            observer.emit("decision", "ACQUIRED", returncode=result.returncode)
             break
         if not transient_only(diagnostic, plan):
+            observer.classification = "NON_TRANSIENT_OR_MIXED"
+            observer.emit("decision", "FAIL_CLOSED", returncode=result.returncode)
             raise AcquisitionError("Non-transient or mixed package acquisition failure")
+        observer.classification = "TRANSIENT_ONLY"
+        observer.emit("decision", "RETRY_EXHAUSTED" if attempt == 2 else "RETRY",
+                      returncode=result.returncode)
         if attempt == 2:
             raise AcquisitionError("Package acquisition exhausted 3 attempts")
         delay = BACKOFF[attempt]
@@ -156,15 +273,25 @@ def acquire_and_install(qa: Path, lists: Path, cache: Path, packages: list[str],
         sleeper(delay)
     check_cache(cache, plan, complete=True)
     # Native APT may install only already acquired archives; never retry dpkg/install errors.
+    observer.classification = "INSTALL_NOT_RETRIED"
     installed = bounded(["--no-download"], 120)
     print(installed.stdout + installed.stderr, file=sys.stderr)
     if installed.returncode:
         raise AcquisitionError("Offline installation failed; not retried")
 
 
-if __name__ == "__main__":
+def main() -> int:
+    started = time.monotonic()
     try:
         acquire_and_install(Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4:])
     except (AcquisitionError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
-        print(f"P2-006 package stage FAILURE: {exc}", file=sys.stderr)
-        raise SystemExit(1)
+        detail = "Python subprocess.TimeoutExpired (command withheld)" if isinstance(exc, subprocess.TimeoutExpired) else str(exc)
+        print(f"P2-006 package stage FAILURE: {detail}", file=sys.stderr)
+        _python_exit("package", 1, started)
+        return 1
+    _python_exit("package", 0, started)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
