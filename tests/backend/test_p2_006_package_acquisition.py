@@ -1,4 +1,4 @@
-"""T01–T15: offline controlled APT responses; no network/sudo/dpkg executed."""
+"""T01â€“T15: offline controlled APT responses; no network/sudo/dpkg executed."""
 import hashlib
 import importlib.util
 import json
@@ -11,6 +11,13 @@ HERE = Path(__file__).parent
 spec = importlib.util.spec_from_file_location("package_acquisition", HERE / "p2_006_package_acquisition.py")
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
+
+
+@pytest.fixture(autouse=True)
+def isolated_local_timing_context(monkeypatch):
+    # Unit fake runners remain independent of the actual host CI job clock.
+    for name in ("GITHUB_ACTIONS", "GITHUB_RUN_ID", "GITHUB_JOB", "RUNNER_OS"):
+        monkeypatch.delenv(name, raising=False)
 
 
 class Apt:
@@ -31,7 +38,7 @@ class Apt:
         self.calls.append((cmd, kwargs))
         assert cmd[:4] == ["sudo", "timeout", "--signal=TERM", "--kill-after=5s"]
         assert cmd[5] == "apt-get"
-        assert float(cmd[4][:-1]) + 5 == kwargs["timeout"]
+        assert float(cmd[4][:-1]) + 5 == pytest.approx(kwargs["timeout"], abs=1e-9)
         assert "Dir::Etc::sourceparts=-" in cmd and "Acquire::ForceHash=sha256" in cmd
         assert "Acquire::Retries=0" in cmd and "Acquire::https::Timeout=30" in cmd
         assert cmd[-len(self.packages):] == self.packages
@@ -40,7 +47,7 @@ class Apt:
         if "--no-download" in cmd:
             m.check_cache(self.cache, m.package_plan(self.plan), complete=True)
             return subprocess.CompletedProcess(cmd, self.install_code, "", "")
-        assert "--download-only" in cmd and kwargs["timeout"] <= 150
+        assert "--download-only" in cmd and kwargs["timeout"] <= 300
         if self.on_download:
             self.on_download(self)
         if self.failures:
@@ -167,7 +174,7 @@ def test_t15_backoff_and_attempt_timeouts(tmp_path):
     delays = []
     m.acquire_and_install(a.qa, a.lists, a.cache, a.packages, runner=a.run, sleeper=delays.append)
     assert delays == [2, 5]
-    assert [kw['timeout'] for _, kw in a.calls] == [30, 150, 150, 150, 120]
+    assert [kw['timeout'] for _, kw in a.calls] == [30, 300, 300, 300, 120]
 
 
 @pytest.mark.parametrize('kind', ['sources', 'cache', 'lists'])
@@ -228,8 +235,8 @@ def test_diagnostic_success_timing_limits_and_install_scope(tmp_path, capsys):
     ends = [r for r in records if r["event"] == "command_end"]
     assert captured.out == "" and a.installed() == 1
     assert [r["stage"] for r in ends] == ["plan", "download", "offline_install"]
-    assert [r["effective_attempt_limit_seconds"] for r in ends] == [30, 150, 120]
-    assert [r["term_deadline_seconds"] for r in ends] == [25, 145, 115]
+    assert [r["effective_attempt_limit_seconds"] for r in ends] == [30, 300, 120]
+    assert [r["term_deadline_seconds"] for r in ends] == [25, 295, 115]
     assert [r["command_elapsed_seconds"] for r in ends] == [1.25, 2.5, 3]
     assert ends[1]["remaining_acquisition_budget_seconds"] == 476.25
     assert ends[2]["installation_outside_acquisition_budget"] is True
@@ -291,7 +298,7 @@ def test_diagnostic_exhaustion_preserves_exact_attempts_backoff_and_limits(tmp_p
     decisions = [r for r in records if r["event"] == "decision"]
     assert [r["disposition"] for r in decisions] == ["RETRY", "RETRY", "RETRY_EXHAUSTED"]
     assert all(r["wrapper_returncode"] == 100 and r["retry_classification"] == "TRANSIENT_ONLY" for r in decisions)
-    assert delays == [2, 5] and [kw["timeout"] for _, kw in a.calls] == [30, 150, 150, 150]
+    assert delays == [2, 5] and [kw["timeout"] for _, kw in a.calls] == [30, 300, 300, 300]
     assert records[-1]["disposition"] == "FAIL_CLOSED" and a.installed() == 0
 
 
@@ -322,3 +329,171 @@ def test_diagnostic_install_nonzero_is_reported_and_never_retried(tmp_path, caps
     assert len(install) == 1 and install[0]["wrapper_returncode"] == 100
     assert install[0]["retry_classification"] == "INSTALL_NOT_RETRIED"
     assert records[-1]["disposition"] == "FAIL_CLOSED" and a.installed() == 1
+
+
+# Controlled PR180 budget experiment: deterministic offline job/kernel timing.
+CI_CONTEXT = {"GITHUB_ACTIONS": "true", "GITHUB_JOB": "build-and-test", "RUNNER_OS": "Linux"}
+
+
+def fake_proc(tmp_path, monkeypatch):
+    proc = tmp_path / "proc"; proc.mkdir()
+    def write(pid, parent, started, name="process ) with spaces"):
+        folder = proc / str(pid); folder.mkdir(exist_ok=True)
+        fields = ["0"] * 20
+        fields[0], fields[1], fields[19] = "S", str(parent), str(started)
+        (folder / "stat").write_text(f"{pid} ({name}) " + " ".join(fields))
+    write(400, 399, 95000); write(399, 398, 93000); write(398, 1, 10000)
+    names = {400: "python", 399: "bash", 398: "Runner.Worker"}
+    monkeypatch.setattr(m.os, "readlink", lambda path: "/trusted/bin/" + names[int(Path(path).parent.name)])
+    return proc, write, names
+
+
+def test_ci_clock_covers_prior_setup_from_worker_start(tmp_path, monkeypatch):
+    proc, _, _ = fake_proc(tmp_path, monkeypatch)
+    budget = m._ci_job_budget(environ=CI_CONTEXT, proc=proc, pid=400, ticks=100, job_clock=lambda:1000.)
+    #900s before helper entry are counted, including one conservative clock tick.
+    assert budget.remaining() == pytest.approx(899.99)
+    assert budget.available() == pytest.approx(319.99)
+    assert budget.diagnostics()["ci_timing_source"] == "RUNNER_WORKER_KERNEL_START"
+
+
+@pytest.mark.parametrize("context", [
+    {"GITHUB_JOB":"build-and-test"},
+    {**CI_CONTEXT,"GITHUB_ACTIONS":"false"},
+    {**CI_CONTEXT,"GITHUB_JOB":"different"},
+    {**CI_CONTEXT,"RUNNER_OS":"Windows"},
+    {k:v for k,v in CI_CONTEXT.items() if k != "RUNNER_OS"},
+])
+def test_ci_context_missing_or_inconsistent_fails_closed(context):
+    with pytest.raises(m.AcquisitionError, match="timing context"):
+        m._ci_job_budget(environ=context)
+
+
+def test_local_timing_remains_supported():
+    assert m._ci_job_budget(environ={}) is None
+
+
+@pytest.mark.parametrize("bad", ["missing", "truncated", "wrong_pid", "nonnumeric", "zero_start",
+    "cycle", "no_worker", "future", "younger_parent", "zero_ticks", "nan_clock"])
+def test_ci_kernel_timing_missing_malformed_or_inconsistent_is_rejected(tmp_path, monkeypatch, bad):
+    proc, write, names = fake_proc(tmp_path, monkeypatch)
+    ticks, now = 100, 1000.
+    if bad == "missing": (proc / "400/stat").unlink()
+    elif bad == "truncated": (proc / "400/stat").write_text("400 (python) S 399")
+    elif bad == "wrong_pid": (proc / "400/stat").write_text((proc / "400/stat").read_text().replace("400 (", "401 (",1))
+    elif bad == "nonnumeric": write(400,399,"bad")
+    elif bad == "zero_start": write(400,399,0)
+    elif bad == "cycle": write(399,400,93000)
+    elif bad == "no_worker": names[398]="unrelated"
+    elif bad == "future": now=50.
+    elif bad == "younger_parent": write(398,1,94000)
+    elif bad == "zero_ticks": ticks=0
+    elif bad == "nan_clock": now=float("nan")
+    with pytest.raises(m.AcquisitionError):
+        m._ci_job_budget(environ=CI_CONTEXT,proc=proc,pid=400,ticks=ticks,job_clock=lambda:now)
+
+
+def test_ci_timing_read_failure_never_runs_apt(tmp_path, monkeypatch, capsys):
+    a=Apt(tmp_path)
+    def denied(): raise m.AcquisitionError("Missing or malformed CI job timing source")
+    monkeypatch.setattr(m,"_ci_job_budget",denied)
+    with pytest.raises(m.AcquisitionError): a.execute()
+    assert not a.calls
+    assert diagnostic_records(capsys.readouterr())[-1]["disposition"] == "FAIL_CLOSED"
+
+
+def test_job_cap_precedes_300_and_preserves_install_downstream_safety(tmp_path, monkeypatch, capsys):
+    a=Apt(tmp_path);ticks=[1000.];original=a.run
+    budget=m._CIJobBudget(0.,lambda:ticks[0]);monkeypatch.setattr(m,"_ci_job_budget",lambda:budget)
+    def run(cmd,**kw):
+        ticks[0]+=10 if "--print-uris" in cmd else 60 if "--no-download" in cmd else 20
+        return original(cmd,**kw)
+    m.acquire_and_install(a.qa,a.lists,a.cache,a.packages,runner=run,clock=lambda:ticks[0])
+    assert [kw['timeout'] for _,kw in a.calls] == [30,210,120]
+    assert float(a.calls[1][0][4][:-1]) == 205
+    records=diagnostic_records(capsys.readouterr())
+    start=next(r for r in records if r['stage']=='download' and r['event']=='command_start')
+    assert start['ci_job_elapsed_seconds']==1010
+    assert start['remaining_ci_job_budget_seconds']==790
+    assert start['installation_reserve_seconds']==120 and start['downstream_reserve_seconds']==400
+    assert start['ci_safety_margin_seconds']==60 and records[-1]['remaining_ci_job_budget_seconds']==710
+    assert a.installed()==1
+
+
+def test_full_300_limit_in_ci_when_all_budgets_allow(tmp_path,monkeypatch,capsys):
+    a=Apt(tmp_path);budget=m._CIJobBudget(0.,lambda:800.)
+    monkeypatch.setattr(m,"_ci_job_budget",lambda:budget);a.execute()
+    assert a.calls[1][1]['timeout']==300 and float(a.calls[1][0][4][:-1])==295
+    assert a.calls[2][1]['timeout']==120
+    assert diagnostic_records(capsys.readouterr())[-1]['remaining_ci_job_budget_seconds']==1000
+
+
+def test_acquisition_clock_caps_retry_below_300(tmp_path):
+    a=Apt(tmp_path);a.failures=[a.transient()];ticks=[0.];original=a.run
+    def run(cmd,**kw):
+        result=original(cmd,**kw)
+        ticks[0]+=20 if '--print-uris' in cmd else 280 if result.returncode else 0
+        return result
+    delays=[]
+    def sleep(delay):delays.append(delay);ticks[0]+=delay
+    m.acquire_and_install(a.qa,a.lists,a.cache,a.packages,runner=run,clock=lambda:ticks[0],sleeper=sleep)
+    assert [kw['timeout'] for _,kw in a.calls]==[30,300,178,120]
+    assert delays==[2] and a.installed()==1
+
+
+def test_ci_retry_and_backoff_recalculate_remaining_job_budget(tmp_path,monkeypatch):
+    a=Apt(tmp_path);a.failures=[a.transient()];ticks=[800.];original=a.run
+    monkeypatch.setattr(m,"_ci_job_budget",lambda:m._CIJobBudget(0.,lambda:ticks[0]))
+    def run(cmd,**kw):
+        result=original(cmd,**kw)
+        ticks[0]+=1 if '--print-uris' in cmd else 200 if result.returncode else 0
+        return result
+    delays=[]
+    def sleep(delay):delays.append(delay);ticks[0]+=delay
+    m.acquire_and_install(a.qa,a.lists,a.cache,a.packages,runner=run,clock=lambda:ticks[0],sleeper=sleep)
+    assert [kw['timeout'] for _,kw in a.calls]==[30,300,217,120]
+    assert delays==[2] and a.installed()==1
+
+
+@pytest.mark.parametrize('elapsed',[1215.,1216.,1801.])
+def test_insufficient_ci_reserve_fails_before_plan(tmp_path,monkeypatch,capsys,elapsed):
+    a=Apt(tmp_path);monkeypatch.setattr(m,"_ci_job_budget",lambda:m._CIJobBudget(0.,lambda:elapsed))
+    with pytest.raises(m.AcquisitionError,match='CI job budget'):a.execute()
+    assert not a.calls and not a.installed()
+    assert any(r['disposition']=='CI_BUDGET_EXHAUSTED' for r in diagnostic_records(capsys.readouterr()))
+
+
+def test_ci_retry_backoff_cannot_consume_safe_termination_reserve(tmp_path,monkeypatch):
+    a=Apt(tmp_path);a.failures=[a.transient()];ticks=[1200.];original=a.run;delays=[]
+    monkeypatch.setattr(m,"_ci_job_budget",lambda:m._CIJobBudget(0.,lambda:ticks[0]))
+    def run(cmd,**kw):
+        result=original(cmd,**kw)
+        if '--print-uris' not in cmd:ticks[0]+=14
+        return result
+    with pytest.raises(m.AcquisitionError,match='retry backoff'):
+        m.acquire_and_install(a.qa,a.lists,a.cache,a.packages,runner=run,clock=lambda:ticks[0],sleeper=delays.append)
+    assert len(a.calls)==2 and not delays and not a.installed()
+
+
+def test_job_clock_rollback_fails_closed_without_secret_data(tmp_path,monkeypatch,capsys):
+    a=Apt(tmp_path);ticks=[900.];original=a.run
+    monkeypatch.setattr(m,"_ci_job_budget",lambda:m._CIJobBudget(0.,lambda:ticks[0]))
+    def run(cmd,**kw):ticks[0]-=1;return original(cmd,**kw)
+    with pytest.raises(m.AcquisitionError,match='CI job clock'):
+        m.acquire_and_install(a.qa,a.lists,a.cache,a.packages,runner=run)
+    assert len(a.calls)==1 and not a.installed()
+    records=diagnostic_records(capsys.readouterr())
+    assert records[-1]['ci_timing_source']=='INVALID_CLOCK'
+    assert '/trusted' not in json.dumps(records)
+
+
+def test_offline_install_guard_preserves_downstream_after_acquisition(tmp_path,monkeypatch):
+    a=Apt(tmp_path);ticks=[1000.];original=a.run
+    monkeypatch.setattr(m,"_ci_job_budget",lambda:m._CIJobBudget(0.,lambda:ticks[0]))
+    def run(cmd,**kw):
+        result=original(cmd,**kw)
+        if '--download-only' in cmd and '--print-uris' not in cmd:ticks[0]=1335.
+        return result
+    with pytest.raises(m.AcquisitionError,match='installation/downstream reserve'):
+        m.acquire_and_install(a.qa,a.lists,a.cache,a.packages,runner=run)
+    assert len(a.calls)==2 and not a.installed()

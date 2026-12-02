@@ -1,8 +1,9 @@
-"""CI-only APT package stage v1.0.2: native resolver/download, verified cache, offline install."""
+"""CI-only APT package stage v1.1.0: native resolver/download, verified cache, offline install."""
 from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -15,13 +16,85 @@ from urllib.parse import unquote, urlsplit
 SNAPSHOT = "20261009T000000Z"
 BACKOFF = (2, 5)
 BUDGET_SECONDS = 480
-ATTEMPT_SECONDS = 150
+ATTEMPT_SECONDS = 300
+INSTALL_SECONDS = 120
+CI_JOB_SECONDS = 1800
+DOWNSTREAM_RESERVE_SECONDS = 400
+CI_SAFETY_SECONDS = 60
 SUMMARY = "E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?"
 
 
 class AcquisitionError(RuntimeError):
     pass
 
+
+class _CIJobBudget:
+    """Kernel-derived job clock; local acquisition keeps its existing independent clock."""
+    def __init__(self, started, clock):
+        self.started, self.clock, self.last = started, clock, started
+        self.remaining()  # Reject future/nonfinite origins before invoking APT.
+
+    def remaining(self):
+        now = self.clock()
+        if not math.isfinite(now) or not math.isfinite(self.started) or self.started < 0 or now < self.last:
+            raise AcquisitionError("Invalid CI job clock")
+        self.last = now
+        return CI_JOB_SECONDS - (now - self.started)
+
+    def available(self, *, installation=False):
+        return self.remaining() - DOWNSTREAM_RESERVE_SECONDS - CI_SAFETY_SECONDS - (
+            0 if installation else INSTALL_SECONDS)
+
+    def diagnostics(self):
+        remaining = self.remaining()
+        return {
+            "ci_timing_source": "RUNNER_WORKER_KERNEL_START",
+            "ci_job_elapsed_seconds": round(CI_JOB_SECONDS - remaining, 6),
+            "remaining_ci_job_budget_seconds": round(remaining, 6),
+            "ci_job_cap_seconds": CI_JOB_SECONDS,
+            "installation_reserve_seconds": INSTALL_SECONDS,
+            "downstream_reserve_seconds": DOWNSTREAM_RESERVE_SECONDS,
+            "ci_safety_margin_seconds": CI_SAFETY_SECONDS,
+            "ci_available_acquisition_seconds": round(remaining - INSTALL_SECONDS -
+                DOWNSTREAM_RESERVE_SECONDS - CI_SAFETY_SECONDS, 6),
+        }
+
+
+def _ci_job_budget(*, environ=None, proc=Path("/proc"), pid=None, ticks=None, job_clock=None):
+    """A per-job Runner.Worker ancestor predates setup; no wall-clock/env timestamp."""
+    env = os.environ if environ is None else environ
+    if "GITHUB_ACTIONS" not in env and not any(env.get(k) for k in ("GITHUB_RUN_ID", "GITHUB_JOB")):
+        return None  # Supported local/offline invocation, not an alternate CI path.
+    if (env.get("GITHUB_ACTIONS") != "true" or env.get("GITHUB_JOB") != "build-and-test"
+            or env.get("RUNNER_OS") != "Linux"):
+        raise AcquisitionError("Missing or inconsistent GitHub CI timing context")
+    try:
+        pid = os.getpid() if pid is None else pid
+        ticks = os.sysconf("SC_CLK_TCK") if ticks is None else ticks
+        if not isinstance(ticks, int) or ticks <= 0:
+            raise ValueError
+        if job_clock is None:
+            job_clock = lambda: time.clock_gettime(time.CLOCK_BOOTTIME)
+        seen = set()
+        child_started = None
+        for _ in range(64):
+            if not isinstance(pid, int) or pid <= 1 or pid in seen:
+                raise ValueError
+            seen.add(pid)
+            head, separator, tail = (proc / str(pid) / "stat").read_text().rpartition(")")
+            fields = tail.split()
+            if not separator or not head.startswith(f"{pid} (") or len(fields) < 20:
+                raise ValueError
+            parent, started = int(fields[1]), int(fields[19])  # stat fields4 and22
+            if parent < 0 or started <= 0 or (child_started is not None and started > child_started):
+                raise ValueError
+            if Path(os.readlink(proc / str(pid) / "exe")).name == "Runner.Worker":
+                # One extra clock tick conservatively covers start-time quantization.
+                return _CIJobBudget((started - 1) / ticks, job_clock)
+            child_started, pid = started, parent
+    except (OSError, ValueError, TypeError, AttributeError, IndexError):
+        raise AcquisitionError("Missing or malformed CI job timing source") from None
+    raise AcquisitionError("Missing per-job CI worker timing source")
 
 
 class _AcquisitionDiagnostics:
@@ -30,6 +103,8 @@ class _AcquisitionDiagnostics:
         self.clock, self.helper, self.gnu_timeout = clock, helper, gnu_timeout
         self.started = clock()
         self.deadline = None
+        self.ci_budget = None
+        self.ci_timing_source = "NOT_OBSERVED"
         self.stage, self.attempt, self.limit = "validation", 0, None
         self.command_elapsed = None
         self.classification = "NOT_EVALUATED"
@@ -69,6 +144,12 @@ class _AcquisitionDiagnostics:
                 if self.plan_bytes is not None and self.verified_bytes is not None else None,
 
         }
+        record["ci_timing_source"] = self.ci_timing_source
+        if self.ci_budget is not None:
+            try:
+                record.update(self.ci_budget.diagnostics())
+            except AcquisitionError:
+                record["ci_timing_source"] = "INVALID_CLOCK"
         print("P2-006_ACQUISITION_DIAGNOSTIC " + json.dumps(record, sort_keys=True),
               file=sys.stderr, flush=True)
 
@@ -169,6 +250,12 @@ def acquire_and_install(qa: Path, lists: Path, cache: Path, packages: list[str],
                         runner=subprocess.run, clock=time.monotonic, sleeper=time.sleep) -> None:
     observer = _AcquisitionDiagnostics(clock, "package", gnu_timeout=True)
     try:
+        observer.stage = "ci_timing"
+        observer.ci_budget = _ci_job_budget()
+        observer.ci_timing_source = "LOCAL_NOT_CONFIGURED"
+        if observer.ci_budget is not None:
+            observer.emit("decision", "CI_JOB_CLOCK_VERIFIED")
+        observer.stage = "validation"
         _acquire_and_install(qa, lists, cache, packages, runner=runner, clock=clock,
                              sleeper=sleeper, observer=observer)
     except Exception as exc:
@@ -206,12 +293,18 @@ def _acquire_and_install(qa, lists, cache, packages, *, runner, clock, sleeper, 
         observer.stage = "plan" if "--print-uris" in extra else "offline_install" if "--no-download" in extra else "download"
         if observer.stage != "download":
             observer.attempt = 1
+        if observer.ci_budget is not None:
+            limit = min(limit, observer.ci_budget.available(
+                installation=observer.stage == "offline_install"))
+            if limit <= 5:
+                observer.emit("decision", "CI_BUDGET_EXHAUSTED")
+                raise AcquisitionError("Insufficient CI job budget preserving downstream reserve")
         if limit <= 5:
             raise AcquisitionError("Insufficient time to terminate APT safely")
         # GNU timeout runs as root and terminates APT's process group, including
         # acquire workers. Killing only Python's sudo child can leave APT alive.
         return observer.invoke(runner, ["sudo", "timeout", "--signal=TERM", "--kill-after=5s",
-                       f"{limit - 5:g}s", *base, *extra, *request],
+                       f"{limit - 5}s", *base, *extra, *request],
                       text=True, capture_output=True, check=False, timeout=limit,
                       env={**os.environ, "LC_ALL": "C"})
 
@@ -224,6 +317,10 @@ def _acquire_and_install(qa, lists, cache, packages, *, runner, clock, sleeper, 
         if clock() >= deadline:
             observer.emit("decision", "BUDGET_EXHAUSTED", returncode=result.returncode)
             raise AcquisitionError("Package acquisition time budget exhausted")
+        if observer.ci_budget is not None and observer.ci_budget.available() < 0:
+            print(result.stdout + result.stderr, file=sys.stderr)
+            observer.emit("decision", "CI_BUDGET_EXHAUSTED", returncode=result.returncode)
+            raise AcquisitionError("CI job budget exhausted preserving installation/downstream reserve")
         return result
 
     resolved = run(["--print-uris", "--download-only"], 30)
@@ -270,12 +367,21 @@ def _acquire_and_install(qa, lists, cache, packages, *, runner, clock, sleeper, 
         delay = BACKOFF[attempt]
         if clock() + delay >= deadline:
             raise AcquisitionError("Package acquisition time budget exhausted")
+        if observer.ci_budget is not None and observer.ci_budget.available() <= delay + 5:
+            observer.emit("decision", "CI_BUDGET_EXHAUSTED")
+            raise AcquisitionError("Insufficient CI job budget for retry backoff")
         sleeper(delay)
     check_cache(cache, plan, complete=True)
     # Native APT may install only already acquired archives; never retry dpkg/install errors.
+    if clock() >= deadline:
+        observer.emit("decision", "BUDGET_EXHAUSTED")
+        raise AcquisitionError("Package acquisition time budget exhausted")
     observer.classification = "INSTALL_NOT_RETRIED"
-    installed = bounded(["--no-download"], 120)
+    installed = bounded(["--no-download"], INSTALL_SECONDS)
     print(installed.stdout + installed.stderr, file=sys.stderr)
+    if observer.ci_budget is not None and observer.ci_budget.available(installation=True) < 0:
+        observer.emit("decision", "CI_BUDGET_EXHAUSTED", returncode=installed.returncode)
+        raise AcquisitionError("CI job budget exhausted preserving downstream reserve")
     if installed.returncode:
         raise AcquisitionError("Offline installation failed; not retried")
 
