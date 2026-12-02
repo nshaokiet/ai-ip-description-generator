@@ -2,6 +2,7 @@
 import hashlib
 import importlib.util
 import json
+import re
 from pathlib import Path
 import subprocess
 
@@ -352,8 +353,8 @@ def test_ci_clock_covers_prior_setup_from_worker_start(tmp_path, monkeypatch):
     proc, _, _ = fake_proc(tmp_path, monkeypatch)
     budget = m._ci_job_budget(environ=CI_CONTEXT, proc=proc, pid=400, ticks=100, job_clock=lambda:1000.)
     #900s before helper entry are counted, including one conservative clock tick.
-    assert budget.remaining() == pytest.approx(899.99)
-    assert budget.available() == pytest.approx(319.99)
+    assert budget.remaining() == pytest.approx(1499.99)
+    assert budget.available() == pytest.approx(919.99)
     assert budget.diagnostics()["ci_timing_source"] == "RUNNER_WORKER_KERNEL_START"
 
 
@@ -403,7 +404,7 @@ def test_ci_timing_read_failure_never_runs_apt(tmp_path, monkeypatch, capsys):
 
 
 def test_job_cap_precedes_300_and_preserves_install_downstream_safety(tmp_path, monkeypatch, capsys):
-    a=Apt(tmp_path);ticks=[1000.];original=a.run
+    a=Apt(tmp_path);ticks=[1600.];original=a.run
     budget=m._CIJobBudget(0.,lambda:ticks[0]);monkeypatch.setattr(m,"_ci_job_budget",lambda:budget)
     def run(cmd,**kw):
         ticks[0]+=10 if "--print-uris" in cmd else 60 if "--no-download" in cmd else 20
@@ -413,7 +414,7 @@ def test_job_cap_precedes_300_and_preserves_install_downstream_safety(tmp_path, 
     assert float(a.calls[1][0][4][:-1]) == 205
     records=diagnostic_records(capsys.readouterr())
     start=next(r for r in records if r['stage']=='download' and r['event']=='command_start')
-    assert start['ci_job_elapsed_seconds']==1010
+    assert start['ci_job_elapsed_seconds']==1610
     assert start['remaining_ci_job_budget_seconds']==790
     assert start['installation_reserve_seconds']==120 and start['downstream_reserve_seconds']==400
     assert start['ci_safety_margin_seconds']==60 and records[-1]['remaining_ci_job_budget_seconds']==710
@@ -421,7 +422,7 @@ def test_job_cap_precedes_300_and_preserves_install_downstream_safety(tmp_path, 
 
 
 def test_full_300_limit_in_ci_when_all_budgets_allow(tmp_path,monkeypatch,capsys):
-    a=Apt(tmp_path);budget=m._CIJobBudget(0.,lambda:800.)
+    a=Apt(tmp_path);budget=m._CIJobBudget(0.,lambda:1400.)
     monkeypatch.setattr(m,"_ci_job_budget",lambda:budget);a.execute()
     assert a.calls[1][1]['timeout']==300 and float(a.calls[1][0][4][:-1])==295
     assert a.calls[2][1]['timeout']==120
@@ -442,7 +443,7 @@ def test_acquisition_clock_caps_retry_below_300(tmp_path):
 
 
 def test_ci_retry_and_backoff_recalculate_remaining_job_budget(tmp_path,monkeypatch):
-    a=Apt(tmp_path);a.failures=[a.transient()];ticks=[800.];original=a.run
+    a=Apt(tmp_path);a.failures=[a.transient()];ticks=[1400.];original=a.run
     monkeypatch.setattr(m,"_ci_job_budget",lambda:m._CIJobBudget(0.,lambda:ticks[0]))
     def run(cmd,**kw):
         result=original(cmd,**kw)
@@ -455,7 +456,7 @@ def test_ci_retry_and_backoff_recalculate_remaining_job_budget(tmp_path,monkeypa
     assert delays==[2] and a.installed()==1
 
 
-@pytest.mark.parametrize('elapsed',[1215.,1216.,1801.])
+@pytest.mark.parametrize('elapsed',[1815.,1816.,2401.])
 def test_insufficient_ci_reserve_fails_before_plan(tmp_path,monkeypatch,capsys,elapsed):
     a=Apt(tmp_path);monkeypatch.setattr(m,"_ci_job_budget",lambda:m._CIJobBudget(0.,lambda:elapsed))
     with pytest.raises(m.AcquisitionError,match='CI job budget'):a.execute()
@@ -464,7 +465,7 @@ def test_insufficient_ci_reserve_fails_before_plan(tmp_path,monkeypatch,capsys,e
 
 
 def test_ci_retry_backoff_cannot_consume_safe_termination_reserve(tmp_path,monkeypatch):
-    a=Apt(tmp_path);a.failures=[a.transient()];ticks=[1200.];original=a.run;delays=[]
+    a=Apt(tmp_path);a.failures=[a.transient()];ticks=[1800.];original=a.run;delays=[]
     monkeypatch.setattr(m,"_ci_job_budget",lambda:m._CIJobBudget(0.,lambda:ticks[0]))
     def run(cmd,**kw):
         result=original(cmd,**kw)
@@ -488,12 +489,47 @@ def test_job_clock_rollback_fails_closed_without_secret_data(tmp_path,monkeypatc
 
 
 def test_offline_install_guard_preserves_downstream_after_acquisition(tmp_path,monkeypatch):
-    a=Apt(tmp_path);ticks=[1000.];original=a.run
+    a=Apt(tmp_path);ticks=[1600.];original=a.run
     monkeypatch.setattr(m,"_ci_job_budget",lambda:m._CIJobBudget(0.,lambda:ticks[0]))
     def run(cmd,**kw):
         result=original(cmd,**kw)
-        if '--download-only' in cmd and '--print-uris' not in cmd:ticks[0]=1335.
+        if '--download-only' in cmd and '--print-uris' not in cmd:ticks[0]=1935.
         return result
     with pytest.raises(m.AcquisitionError,match='installation/downstream reserve'):
         m.acquire_and_install(a.qa,a.lists,a.cache,a.packages,runner=run)
     assert len(a.calls)==2 and not a.installed()
+
+
+# Final authorized40min alignment: mandatory backend regression prevents drift.
+def test_workflow_job_timeout_and_helper_budget_are_aligned():
+    text=(HERE.parents[1]/'.github/workflows/ci.yml').read_text(encoding='utf-8')
+    build=text.split('  build-and-test:\n',1)[1]
+    matches=re.findall(r'^    timeout-minutes: (\d+)$',build,re.M)
+    assert matches==['40'] and int(matches[0])*60==m.CI_JOB_SECONDS==2400
+    mcp=text.split('  mcp-tests:\n',1)[1].split('  build-and-test:\n',1)[0]
+    assert re.findall(r'^    timeout-minutes: (\d+)$',mcp,re.M)==['15']
+    assert (m.ATTEMPT_SECONDS,m.BUDGET_SECONDS,m.INSTALL_SECONDS,
+            m.DOWNSTREAM_RESERVE_SECONDS,m.CI_SAFETY_SECONDS,m.BACKOFF)==(300,480,120,400,60,(2,5))
+
+
+def test_previously_observed_prefix_now_allows_full300(tmp_path,monkeypatch,capsys):
+    a=Apt(tmp_path);budget=m._CIJobBudget(0.,lambda:1127.614905)
+    monkeypatch.setattr(m,'_ci_job_budget',lambda:budget);a.execute()
+    assert budget.available()==pytest.approx(692.385095)
+    assert a.calls[1][1]['timeout']==300 and float(a.calls[1][0][4][:-1])==295
+    records=diagnostic_records(capsys.readouterr())
+    assert records[-1]['ci_job_cap_seconds']==2400
+    assert records[-1]['remaining_ci_job_budget_seconds']==pytest.approx(1272.385095)
+
+
+def test_exit124_is_not_retried_even_with_recognized_http503_text(tmp_path,capsys):
+    a=Apt(tmp_path);original=a.run
+    def run(cmd,**kw):
+        if '--print-uris' in cmd:return original(cmd,**kw)
+        a.calls.append((cmd,kw))
+        return subprocess.CompletedProcess(cmd,124,'',a.transient(503))
+    with pytest.raises(m.AcquisitionError,match='Non-transient'):
+        m.acquire_and_install(a.qa,a.lists,a.cache,a.packages,runner=run,sleeper=lambda _:pytest.fail('timeout retried'))
+    assert len(a.calls)==2 and not a.installed()
+    records=diagnostic_records(capsys.readouterr())
+    assert any(r.get('wrapper_returncode')==124 and r['disposition']=='FAIL_CLOSED' for r in records)

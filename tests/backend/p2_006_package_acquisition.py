@@ -18,7 +18,7 @@ BACKOFF = (2, 5)
 BUDGET_SECONDS = 480
 ATTEMPT_SECONDS = 300
 INSTALL_SECONDS = 120
-CI_JOB_SECONDS = 1800
+CI_JOB_SECONDS = 2400
 DOWNSTREAM_RESERVE_SECONDS = 400
 CI_SAFETY_SECONDS = 60
 SUMMARY = "E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?"
@@ -355,7 +355,7 @@ def _acquire_and_install(qa, lists, cache, packages, *, runner, clock, sleeper, 
             observer.classification = "SUCCESS_VERIFIED_CACHE"
             observer.emit("decision", "ACQUIRED", returncode=result.returncode)
             break
-        if not transient_only(diagnostic, plan):
+        if result.returncode == 124 or not transient_only(diagnostic, plan):
             observer.classification = "NON_TRANSIENT_OR_MIXED"
             observer.emit("decision", "FAIL_CLOSED", returncode=result.returncode)
             raise AcquisitionError("Non-transient or mixed package acquisition failure")
