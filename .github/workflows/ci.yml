@@ -58,7 +58,44 @@ jobs:
           npm test
           echo "MCP test suite PASS"
 
+  apt-bootstrap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      digest: ${{ steps.upload.outputs.artifact-digest }}
+      bundle: ${{ steps.seed.outputs.bundle_sha256 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Restore exact dependency cache read-only
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ${{ runner.temp }}/apt-producer
+          key: p2-006-v1-ubuntu24.04-amd64-20261009T000000Z-${{ hashFiles('tests/backend/p2_006_qa_environment.json', 'tests/backend/p2_006_apt_bundle.py') }}
+      - name: Produce complete authenticated dependency bundle
+        id: seed
+        env:
+          P2_BUNDLE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 tests/backend/p2_006_apt_bundle.py produce "$RUNNER_TEMP/apt-producer"
+      - name: Publish verified same-run dependency artifact
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: p2-006-apt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/apt-producer/bundle.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
   build-and-test:
+    needs: apt-bootstrap
+    if: ${{ always() }}
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -67,6 +104,20 @@ jobs:
       RUN_OPENAI_DRAFT_LIVE_TESTS: "0"
 
     steps:
+      - name: Producer and artifact must succeed
+        env:
+          PRODUCER_RESULT: ${{ needs.apt-bootstrap.result }}
+          ARTIFACT_ID: ${{ needs.apt-bootstrap.outputs.artifact }}
+          ARTIFACT_DIGEST: ${{ needs.apt-bootstrap.outputs.digest }}
+          BUNDLE_DIGEST: ${{ needs.apt-bootstrap.outputs.bundle }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$PRODUCER_RESULT" = success
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$ARTIFACT_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$BUNDLE_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -96,7 +147,18 @@ jobs:
       - name: Run offline backend regression
         run: python -m pytest tests -q -p no:cacheprovider
 
+      - name: Verify exact same-run dependency artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          P2_BUNDLE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          ARTIFACT_ID: ${{ needs.apt-bootstrap.outputs.artifact }}
+          ARTIFACT_DIGEST: ${{ needs.apt-bootstrap.outputs.digest }}
+          BUNDLE_DIGEST: ${{ needs.apt-bootstrap.outputs.bundle }}
+        run: python tests/backend/p2_006_apt_bundle.py artifact "$ARTIFACT_ID" "$ARTIFACT_DIGEST" "$BUNDLE_DIGEST" "$RUNNER_TEMP/apt-consumer"
+
       - name: Install offline document layout QA tools
+        env:
+          P2_006_APT_BUNDLE: ${{ runner.temp }}/apt-consumer/bundle.tar.gz
         run: |
           bash tests/backend/install_p2_006_qa.sh
 

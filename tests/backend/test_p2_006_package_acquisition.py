@@ -506,7 +506,7 @@ def test_workflow_job_timeout_and_helper_budget_are_aligned():
     build=text.split('  build-and-test:\n',1)[1]
     matches=re.findall(r'^    timeout-minutes: (\d+)$',build,re.M)
     assert matches==['40'] and int(matches[0])*60==m.CI_JOB_SECONDS==2400
-    mcp=text.split('  mcp-tests:\n',1)[1].split('  build-and-test:\n',1)[0]
+    mcp=text.split('  mcp-tests:\n',1)[1].split('  apt-bootstrap:\n',1)[0]
     assert re.findall(r'^    timeout-minutes: (\d+)$',mcp,re.M)==['15']
     assert (m.ATTEMPT_SECONDS,m.BUDGET_SECONDS,m.INSTALL_SECONDS,
             m.DOWNSTREAM_RESERVE_SECONDS,m.CI_SAFETY_SECONDS,m.BACKOFF)==(300,480,120,400,60,(2,5))
@@ -533,3 +533,24 @@ def test_exit124_is_not_retried_even_with_recognized_http503_text(tmp_path,capsy
     assert len(a.calls)==2 and not a.installed()
     records=diagnostic_records(capsys.readouterr())
     assert any(r.get('wrapper_returncode')==124 and r['disposition']=='FAIL_CLOSED' for r in records)
+
+
+def test_verified_consumer_plan_never_downloads_or_reresolves(tmp_path,capsys):
+    a=Apt(tmp_path);plan=m.package_plan(a.plan)
+    for name,data in a.contents.items():(a.cache/name).write_bytes(data)
+    m.acquire_and_install(a.qa,a.lists,a.cache,a.packages,runner=a.run,verified_plan=plan)
+    assert len(a.calls)==1 and a.installed()==1 and '--no-download' in a.calls[0][0]
+    assert any(r['disposition']=='RESTORE_COMPLETE_NO_NETWORK' for r in diagnostic_records(capsys.readouterr()))
+
+
+def test_verified_consumer_missing_archive_does_not_fetch(tmp_path):
+    a=Apt(tmp_path)
+    with pytest.raises(m.AcquisitionError,match='Incomplete'):
+        m.acquire_and_install(a.qa,a.lists,a.cache,a.packages,runner=a.run,verified_plan=m.package_plan(a.plan))
+    assert not a.calls
+
+
+def test_seed_kernel_budget_profile_is_separate_from_acceptance(tmp_path,monkeypatch):
+    budget=m._CIJobBudget(0.,lambda:1000.,2700)
+    assert budget.remaining()==1700 and budget.diagnostics()['ci_job_cap_seconds']==2700
+    assert m.CI_JOB_SECONDS==2400

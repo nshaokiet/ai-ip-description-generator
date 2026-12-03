@@ -1,0 +1,431 @@
+"""Authenticated APT bootstrap v1: bounded seed and offline same-run restore."""
+from __future__ import annotations
+import gzip
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+import p2_006_package_acquisition as normal
+
+SCHEMA = 1
+SEED_JOB_SECONDS = 2700
+SEED_SECONDS = 2100
+MAX_ARCHIVE = 256 * 1024**2
+MAX_EXPANDED = 1024 * 1024**2
+REPOSITORY = "nshaokiet/ai-ip-description-generator"
+SUITES = ("noble", "noble-updates", "noble-security")
+COMPONENTS = ("main", "universe")
+ANCHORS = {
+ "noble": "cdb2f31d809f589719a53c6ad15f255b27569c4059542ada282aaa21b8e164b0",
+ "noble-updates": "20c19c7b4265ac3fd6cfa3ef5b9a5bda93d0309655c87a42b23daa0c756bb570",
+ "noble-security": "802ae17a727fdaf3e561fe0d7620dd62ee6bd560299872a1a4b9a35199423294",
+}
+KEYRING = "/usr/share/keyrings/ubuntu-archive-keyring.gpg"
+DEFINITION = Path(__file__).with_name("p2_006_qa_environment.json")
+NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_+.:~%\-]*\.deb\Z")
+HEX = re.compile(r"[a-f0-9]{64}\Z")
+
+class BundleError(RuntimeError): pass
+
+def require(ok, message):
+    if not ok: raise BundleError(message)
+
+def digest(path):
+    h = hashlib.sha256()
+    with Path(path).open("rb") as f:
+        for block in iter(lambda: f.read(1024*1024), b""): h.update(block)
+    return h.hexdigest()
+
+def emit(stage, **fields):
+    print("P2-006_BUNDLE " + json.dumps({"schema": SCHEMA, "stage": stage, **fields}, sort_keys=True), flush=True)
+
+def unique(pairs):
+    d = {}
+    for k, v in pairs:
+        require(k not in d, "Duplicate JSON key")
+        d[k] = v
+    return d
+
+def read_json(path):
+    require(Path(path).stat().st_size <= 1024*1024, "Oversized JSON")
+    return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique,
+                      parse_constant=lambda _: (_ for _ in ()).throw(BundleError("Nonfinite JSON")))
+
+def tree(root):
+    root = Path(root)
+    require(not root.is_symlink() and root.is_dir(), "Unsafe root")
+    result = set()
+    total = 0
+    for p in root.rglob("*"):
+        s = p.lstat()
+        require(not stat.S_ISLNK(s.st_mode), "Symlink rejected")
+        if stat.S_ISDIR(s.st_mode):
+            require(p.relative_to(root).as_posix() in ("meta", "archives"), "Unexpected directory")
+        else:
+            require(stat.S_ISREG(s.st_mode) and s.st_nlink == 1, "Unsafe filesystem object")
+            total += s.st_size
+            require(total <= MAX_EXPANDED, "Expanded bundle too large")
+            result.add(p.relative_to(root).as_posix())
+    return result
+
+def signature(path):
+    r = subprocess.run(["gpgv", "--keyring", KEYRING, str(path)], capture_output=True, timeout=30)
+    require(r.returncode == 0, "Ubuntu signature rejected")
+
+def release(path, suite, *, anchors=ANCHORS, verifier=signature):
+    require(not Path(path).is_symlink() and Path(path).is_file() and Path(path).stat().st_nlink==1,"Unsafe signed metadata")
+    require(digest(path) == anchors[suite], "Wrong snapshot metadata")
+    verifier(path)
+    text = Path(path).read_text(encoding="utf-8")
+    require(re.search(r"^Suite: " + re.escape(suite) + r"$", text, re.M), "Wrong suite")
+    require(re.search(r"^Codename: noble$", text, re.M), "Wrong codename")
+    section = re.search(r"^SHA256:\n((?: [0-9a-f]{64}\s+\d+\s+[^\n]+\n)+)", text, re.M)
+    require(section is not None, "Missing authenticated SHA256 section")
+    entries = {}
+    for line in section[1].splitlines():
+        h, size, name = line.split()
+        require(name not in entries, "Duplicate signed index")
+        entries[name] = (int(size), h)
+    return entries
+
+def records(stream, expected):
+    h = hashlib.sha256(); count = 0; fields = {}
+    while True:
+        line = stream.readline(128*1024+1)
+        if not line: break
+        count += len(line); h.update(line)
+        require(len(line) <= 128*1024 and count <= expected[0] <= MAX_EXPANDED, "Index bounds exceeded")
+        if line == b"\n":
+            if fields: yield fields
+            fields = {}
+        elif not line.startswith((b" ", b"\t")):
+            key, sep, value = line.decode("utf-8").rstrip("\n").partition(": ")
+            require(sep and key not in fields, "Malformed package record")
+            fields[key] = value
+    if fields: yield fields
+    require((count, h.hexdigest()) == expected, "Authenticated index hash/size mismatch")
+
+def manifest(root):
+    m = read_json(Path(root)/"manifest.json")
+    require(type(m.get("schema")) is int,"Invalid schema type")
+    require(set(m) == {"schema", "snapshot", "ubuntu", "architecture", "definition_sha256", "archives"}, "Unexpected manifest")
+    require((m["schema"],m["snapshot"],m["ubuntu"],m["architecture"],m["definition_sha256"]) ==
+            (SCHEMA,normal.SNAPSHOT,"24.04","amd64",digest(DEFINITION)), "Stale manifest/pins/platform")
+    require(isinstance(m["archives"],dict) and 0 < len(m["archives"]) <= 1024, "Invalid closure")
+    lines = []
+    for name, item in m["archives"].items():
+        require(isinstance(name,str) and NAME.fullmatch(name) and isinstance(item,list) and len(item)==3, "Invalid archive record")
+        url,size,h = item
+        require(type(size) is int and 0 < size <= MAX_ARCHIVE and isinstance(h,str) and HEX.fullmatch(h), "Invalid archive identity")
+        lines.append(f"'{url}' {name} {size} SHA256:{h}")
+    normal.package_plan("\n".join(lines)) # Preserve existing exact-origin validation.
+    return m
+
+def verify(root, *, anchors=ANCHORS, verifier=signature, lists=None):
+    root = Path(root); actual = tree(root); m = manifest(root)
+    expected = {"manifest.json"} | {"archives/"+n for n in m["archives"]}
+    targets = {}
+    for name,(url,size,h) in m["archives"].items():
+        targets.setdefault(url,[]).append((name,size,h))
+    authenticated = {}
+    if lists is not None:
+        require(not Path(lists).exists(), "Require fresh lists")
+        Path(lists).mkdir(mode=0o755)
+    for suite in SUITES:
+        rel = f"meta/{suite}.InRelease"; expected.add(rel)
+        signed = release(root/rel,suite,anchors=anchors,verifier=verifier)
+        if lists is not None:
+            shutil.copyfile(root/rel,Path(lists)/f"snapshot.ubuntu.com_ubuntu_{normal.SNAPSHOT}_dists_{suite}_InRelease")
+        for component in COMPONENTS:
+            rel = f"meta/{suite}-{component}.Packages.gz"; expected.add(rel)
+            require(f"{component}/binary-amd64/Packages" in signed, "Missing component")
+            dest = None
+            if lists is not None:
+                dest = (Path(lists)/f"snapshot.ubuntu.com_ubuntu_{normal.SNAPSHOT}_dists_{suite}_{component}_binary-amd64_Packages").open("wb")
+            try:
+                with gzip.open(root/rel,"rb") as stream:
+                    class Tee:
+                        def readline(self,n):
+                            b=stream.readline(n)
+                            if dest is not None: dest.write(b)
+                            return b
+                    for rec in records(Tee(), signed[f"{component}/binary-amd64/Packages"]):
+                        filename=rec.get("Filename","")
+                        url=f"https://snapshot.ubuntu.com/ubuntu/{normal.SNAPSHOT}/"+filename
+                        if url not in targets: continue
+                        require(filename.startswith("pool/"+component+"/") and rec.get("Architecture") in ("amd64","all"), "Wrong package architecture/source")
+                        require(re.fullmatch(r"[a-z0-9][a-z0-9+.-]*",rec.get("Package","")) and rec.get("Version"), "Missing package identity")
+                        for name,size,h in targets[url]:
+                            require(rec.get("Size")==str(size) and rec.get("SHA256")==h, "Package index identity mismatch")
+                            identity=(rec["Package"],rec["Version"],rec["Architecture"])
+                            alias=urllib.parse.unquote(name).removesuffix(".deb").split("_")
+                            require(tuple(alias)==identity,"Wrong package version/architecture alias")
+                            pins=read_json(DEFINITION)["packages"]
+                            require(rec["Package"] not in pins or rec["Version"]==pins[rec["Package"]],"Wrong pinned package version")
+                            require(name not in authenticated or authenticated[name]==identity,"Ambiguous package metadata")
+                            authenticated[name]=identity
+            finally:
+                if dest is not None: dest.close()
+    require(actual == expected, "Unauthorized or missing bundle files")
+    require(set(authenticated) == set(m["archives"]), "Missing authenticated archive metadata")
+    for name,(_,size,h) in m["archives"].items():
+        f=root/"archives"/name
+        require(f.stat().st_size==size and digest(f)==h,"Archive integrity rejected")
+    emit("verified", archives=len(authenticated), bytes=sum(v[1] for v in m["archives"].values()))
+    return m
+
+def unpack(bundle, target):
+    bundle=Path(bundle);target=Path(target)
+    require(bundle.is_file() and not bundle.is_symlink() and bundle.stat().st_nlink==1 and bundle.stat().st_size<=MAX_ARCHIVE,"Unsafe bundle")
+    require(not target.exists(),"Fresh extraction directory required")
+    target.mkdir(mode=0o700);seen=set();total=0
+    with tarfile.open(bundle,"r:gz") as tar:
+        for member in tar:
+            name=member.name
+            require(member.isfile() and name not in seen and (name=="manifest.json" or re.fullmatch(r"meta/(?:noble(?:-updates|-security)?)(?:\.InRelease|-(?:main|universe)\.Packages\.gz)",name) or (name.startswith("archives/") and NAME.fullmatch(name[9:]))),"Unsafe tar member")
+            total+=member.size;require(0<=member.size<=MAX_EXPANDED and total<=MAX_EXPANDED,"Tar expansion exceeded")
+            seen.add(name);dest=target/name;dest.parent.mkdir(exist_ok=True)
+            src=tar.extractfile(member);require(src is not None,"Missing tar stream")
+            with dest.open("xb") as out:shutil.copyfileobj(src,out)
+    return target
+
+def definition_packages():
+    d=read_json(DEFINITION)
+    require((d["snapshot"],d["ubuntu"],d["architecture"])==(normal.SNAPSHOT,"24.04","amd64"),"Changed definition")
+    return [f"{k}={v}" for k,v in d["packages"].items()]
+
+def sources(qa):
+    qa=Path(qa);qa.chmod(0o755)
+    (qa/"sources.list").write_text("".join(f"deb [signed-by={KEYRING}] https://snapshot.ubuntu.com/ubuntu/{normal.SNAPSHOT} {s} main universe\n" for s in SUITES))
+
+def apt_args(qa,lists,cache,extra,*,empty=False):
+    base=["apt-get","-o",f"Dir::Etc::sourcelist={qa/'sources.list'}","-o","Dir::Etc::sourceparts=-","-o",f"Dir::State::lists={lists}","-o",f"Dir::Cache::archives={cache}","-o","Acquire::Check-Valid-Until=false","-o","Acquire::ForceHash=sha256","-o","Acquire::Retries=0","-o","Acquire::http::Timeout=30","-o","Acquire::https::Timeout=30"]
+    if empty:base += ["-o","Dir::State::status=/dev/null"]
+    return base+extra+["install","-y","--no-install-recommends","--allow-downgrades",*definition_packages()]
+
+def command(args,limit,*,root=False,stage="command",stdout=None):
+    require(limit>5,"Insufficient command budget")
+    start=time.monotonic()
+    r=subprocess.run((["sudo"] if root else [])+["timeout","--signal=TERM","--kill-after=5s",f"{limit-5}s",*args],text=True,stdout=stdout or subprocess.PIPE,stderr=subprocess.PIPE,timeout=limit,env={**os.environ,"LC_ALL":"C"})
+    emit(stage,wrapper_returncode=r.returncode,native_apt_exit_code="NOT_OBSERVED",elapsed_seconds=round(time.monotonic()-start,6),effective_limit=limit)
+    if stage=="seed_download" and r.stdout:print(r.stdout)
+    if r.stderr:print(r.stderr,file=sys.stderr)
+    return r
+
+def resolve(qa,lists,cache,*,empty=False,limit=30):
+    r=command(apt_args(qa,lists,cache,["--print-uris","--download-only"],empty=empty),limit,root=True,stage="plan")
+    require(r.returncode==0 and not any(x.startswith(("E:","W:")) for x in (r.stdout+r.stderr).splitlines()),"Native plan rejected")
+    return normal.package_plan(r.stdout)
+
+
+def progress(root,plan):
+    root=Path(root);total=0;complete=0;partial=0
+    for name,(_,size,h) in plan.items():
+        for suffix in ("", ".part"):
+            path=root/(name+suffix)
+            if not path.exists() and not path.is_symlink():continue
+            st=path.lstat();require(stat.S_ISREG(st.st_mode) and st.st_nlink==1 and st.st_size<=size,"Unsafe seed staging file")
+            if not suffix:
+                require(st.st_size==size and digest(path)==h,"Seed archive integrity failed")
+                total+=size;complete+=1
+            else:partial+=st.st_size
+    require({x.name for x in root.iterdir()} <= set(plan)|{n+".part" for n in plan},"Unexpected seed staging object")
+    return complete,total,partial
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):return None
+
+def fetch(plan,root):
+    """Child process: finite outer timeout; unverified partials never published."""
+    plan=normal.package_plan("\n".join(f"'{u}' {n} {z} SHA256:{h}" for n,(u,z,h) in plan.items()))
+    root=Path(root);progress(root,plan)
+    for name,(url,size,h) in plan.items():
+        final=root/name;part=root/(name+".part")
+        if final.exists():continue
+        offset=part.stat().st_size if part.exists() else 0
+        if offset==size:
+            require(digest(part)==h,"Full staged archive hash mismatch");part.rename(final);continue
+        headers={"Accept-Encoding":"identity"}
+        if offset:headers["Range"]=f"bytes={offset}-"
+        try:
+            response=urllib.request.build_opener(NoRedirect).open(urllib.request.Request(url,headers=headers),timeout=30)
+        except urllib.error.HTTPError as exc:
+            emit("seed_http",status=exc.code)
+            return 75 if exc.code in (500,502,503,504) else 65
+        except (urllib.error.URLError,TimeoutError,OSError):return 65
+        with response:
+            require(response.geturl()==url and response.headers.get("Content-Encoding","identity")=="identity","Unexpected transport identity")
+            if response.status==206:
+                match=re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)",response.headers.get("Content-Range",""))
+                require(match and tuple(map(int,match.groups()))==(offset,size-1,size),"Invalid resume range")
+                mode="ab" if offset else "wb"
+            elif response.status==200:
+                require(not response.headers.get("Content-Range"),"Unexpected range header")
+                offset=0;mode="wb" # Restart only unverified partial if origin ignores Range.
+            else:raise BundleError("Unexpected HTTP status")
+            require(response.headers.get("Content-Length")==str(size-offset),"Transport size identity rejected")
+            with part.open(mode) as out:
+                count=offset
+                while True:
+                    block=response.read1(64*1024)
+                    if not block:break
+                    count+=len(block);require(count<=size,"Oversized archive response");out.write(block);out.flush()
+            require(count==size and digest(part)==h,"Complete archive hash/size mismatch")
+            part.rename(final)
+    return 0
+
+class SeedBudget:
+    def __init__(self,clock=time.monotonic,job=None):
+        self.clock=clock;self.deadline=clock()+SEED_SECONDS
+        self.job=job if job is not None else normal._ci_job_budget(expected_job="apt-bootstrap",job_seconds=SEED_JOB_SECONDS)
+        require(self.job is not None,"Seed requires verified CI job timing")
+    def limit(self,maximum=300):
+        value=min(maximum,self.deadline-self.clock(),self.job.remaining()-600)
+        require(value>5,"Seed acquisition budget exhausted")
+        return value
+
+def populate_metadata(qa,lists,root):
+    (root/"meta").mkdir();(root/"archives").mkdir()
+    for suite in SUITES:
+        src=lists/f"snapshot.ubuntu.com_ubuntu_{normal.SNAPSHOT}_dists_{suite}_InRelease"
+        signed=release(src,suite);shutil.copyfile(src,root/"meta"/f"{suite}.InRelease")
+        for comp in COMPONENTS:
+            base=lists/f"snapshot.ubuntu.com_ubuntu_{normal.SNAPSHOT}_dists_{suite}_{comp}_binary-amd64_Packages"
+            candidates=[Path(str(base)+x) for x in ("",".lz4",".xz",".gz",".bz2") if Path(str(base)+x).is_file()]
+            require(len(candidates)==1 and not candidates[0].is_symlink(),"Missing or ambiguous native index")
+            raw=qa/f"{suite}-{comp}.plain"
+            with raw.open("w") as out:
+                r=subprocess.run(["/usr/lib/apt/apt-helper","cat-file",str(candidates[0])],stdout=out,stderr=subprocess.PIPE,timeout=60)
+            require(r.returncode==0 and (raw.stat().st_size,digest(raw))==signed[f"{comp}/binary-amd64/Packages"],"Transformed index mismatch")
+            with raw.open("rb") as src,gzip.open(root/"meta"/f"{suite}-{comp}.Packages.gz","wb",compresslevel=1) as dst:shutil.copyfileobj(src,dst)
+            raw.unlink()
+
+def install(bundle,*,seed=False):
+    # APT owns 0700 partial directories; cleanup may defer to ephemeral runner disposal.
+    with tempfile.TemporaryDirectory(prefix="p2-006-restore.",dir="/tmp",ignore_cleanup_errors=True) as tmp:
+        qa=Path(tmp);sources(qa);root=unpack(bundle,qa/"bundle");lists=qa/"lists"
+        m=verify(root,lists=lists);cache=qa/"archives";cache.mkdir(mode=0o755)
+        subprocess.run(["sudo","install","-d","-o","_apt","-g","root","-m","700",str(cache/"partial")],check=True,timeout=10)
+        plan=resolve(qa,lists,cache)
+        for name,identity in plan.items():
+            require(name in m["archives"] and tuple(m["archives"][name])==identity,"Missing required consumer archive;no delta allowed")
+            shutil.copyfile(root/"archives"/name,cache/name)
+        normal.check_cache(cache,plan,complete=True)
+        if seed:
+            result=command(apt_args(qa,lists,cache,["--no-download"]),120,root=True,stage="seed_offline_install")
+            require(result.returncode==0,"Seed offline installation failed")
+            subprocess.run([sys.executable,str(Path(__file__).with_name("verify_p2_006_qa_environment.py"))],check=True,timeout=30)
+        else:
+            normal.acquire_and_install(qa,lists,cache,definition_packages(),verified_plan=plan)
+        emit("offline_install_verified",required_archives=len(plan),seed=seed)
+
+def context():
+    repo=os.environ.get("GITHUB_REPOSITORY");run=os.environ.get("GITHUB_RUN_ID","");attempt=os.environ.get("GITHUB_RUN_ATTEMPT","")
+    head=os.environ.get("P2_BUNDLE_HEAD","")
+    require(repo==REPOSITORY and run.isdecimal() and int(run)>0 and attempt.isdecimal() and int(attempt)>0 and re.fullmatch(r"[0-9a-f]{40}",head),"Invalid producer context")
+    actual=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+    require(actual==head,"Candidate checkout mismatch")
+    return repo,int(run),int(attempt),head
+
+def produce(out):
+    context();out=Path(out);out.mkdir(exist_ok=True);bundle=out/"bundle.tar.gz"
+    require(not out.is_symlink() and {x.name for x in out.iterdir()} <= {"bundle.tar.gz"},"Unsafe cache contents")
+    if bundle.exists():
+        with tempfile.TemporaryDirectory(prefix="p2-006-cache.",dir="/tmp") as t:verify(unpack(bundle,Path(t)/"data"))
+        emit("cache",disposition="HIT_VERIFIED")
+    else:
+        emit("cache",disposition="MISS_SEED")
+        budget=SeedBudget()
+        with tempfile.TemporaryDirectory(prefix="p2-006-seed.",dir="/tmp",ignore_cleanup_errors=True) as t:
+            qa=Path(t);sources(qa)
+            r=command([sys.executable,str(Path(__file__).with_name("p2_006_snapshot_index.py")),str(qa),normal.SNAPSHOT],budget.limit(),stage="seed_indexes")
+            require(r.returncode==0,"Seed indexes incomplete")
+            lists=Path(r.stdout.strip());require(lists.parent==qa and lists.is_dir(),"Invalid index handoff")
+            root=qa/"data";root.mkdir();populate_metadata(qa,lists,root)
+            native_cache=qa/"resolver-cache";native_cache.mkdir();(native_cache/"partial").mkdir()
+            plan=resolve(qa,lists,native_cache,empty=True,limit=budget.limit(30))
+            m={"schema":SCHEMA,"snapshot":normal.SNAPSHOT,"ubuntu":"24.04","architecture":"amd64","definition_sha256":digest(DEFINITION),"archives":plan}
+            (root/"manifest.json").write_text(json.dumps(m,sort_keys=True));planfile=qa/"plan.json";planfile.write_text(json.dumps(plan))
+            staging=qa/"staging";staging.mkdir();last=(0,0,0);zero=0
+            for iteration in range(8):
+                r=command([sys.executable,__file__,"fetch",str(planfile),str(staging)],budget.limit(),stage="seed_download")
+                current=progress(staging,plan)
+                emit("seed_progress",pass_number=iteration+1,verified_count=current[0],verified_bytes=current[1],unverified_partial_bytes=current[2],remaining_seconds=round(budget.deadline-time.monotonic(),6))
+                require(r.returncode in (0,75,124),"Seed permanent/integrity/transport rejection")
+                if current[0]==len(plan):break
+                zero=zero+1 if sum(current[1:])<=sum(last[1:]) else 0
+                require(zero<2,"Seed stalled twice");last=current
+                require(budget.limit()>15,"Insufficient seed backoff budget");time.sleep(10)
+            else:raise BundleError("Seed pass budget exhausted")
+            budget.limit() # Include all acquisition/control work in global accounting.
+            for name in plan:shutil.copyfile(staging/name,root/"archives"/name)
+            verify(root)
+            with tarfile.open(bundle,"w:gz",compresslevel=1) as tar:
+                for rel in sorted(tree(root)):tar.add(root/rel,arcname=rel,recursive=False)
+            require(bundle.stat().st_size<=MAX_ARCHIVE,"Bundle artifact size cap exceeded")
+    install(bundle,seed=True)
+    require(normal._ci_job_budget(expected_job="apt-bootstrap",job_seconds=SEED_JOB_SECONDS).remaining()>60,"Seed publication reserve exhausted")
+    h=digest(bundle)
+    with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write(f"bundle_sha256={h}\n")
+    emit("seed_ready",bundle_bytes=bundle.stat().st_size,bundle_sha256=h)
+
+
+def download_artifact(artifact_id, expected_digest, inner_digest, out, *, opener=None):
+    repo,run,attempt,head=context()
+    require(str(artifact_id).isdecimal() and int(artifact_id)>0 and HEX.fullmatch(expected_digest) and HEX.fullmatch(inner_digest),"Invalid artifact binding")
+    token=os.environ.get("GH_TOKEN","");require(token,"Read-only Actions token required")
+    api=f"https://api.github.com/repos/{repo}/actions/artifacts/{artifact_id}"
+    client=opener or urllib.request.build_opener(NoRedirect)
+    headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}
+    with client.open(urllib.request.Request(api,headers=headers),timeout=30) as response:
+        raw=response.read(1024*1024+1);require(len(raw)<=1024*1024,"Oversized artifact metadata");meta=json.loads(raw,object_pairs_hook=unique)
+    require(meta.get("id")==int(artifact_id) and not meta.get("expired") and meta.get("digest")=="sha256:"+expected_digest,"Artifact identity/digest mismatch")
+    require(meta.get("workflow_run",{}).get("id")==run and meta["workflow_run"].get("head_sha")==head,"Wrong artifact producer")
+    require(meta.get("name")==f"p2-006-apt-{run}-{attempt}" and 0<meta.get("size_in_bytes",0)<=MAX_ARCHIVE+1024*1024,"Wrong artifact envelope")
+    try:
+        client.open(urllib.request.Request(api+"/zip",headers=headers),timeout=30)
+        raise BundleError("Expected signed artifact redirect")
+    except urllib.error.HTTPError as redirect:
+        require(redirect.code==302,"Artifact download rejected")
+        url=redirect.headers.get("Location","")
+    parsed=urllib.parse.urlsplit(url)
+    require(parsed.scheme=="https" and not parsed.username and not parsed.password and parsed.port in (None,443) and (parsed.hostname or "").endswith((".blob.core.windows.net",".actions.githubusercontent.com")),"Untrusted artifact redirect")
+    # New unauthenticated request:never forward GitHub Authorization to blob storage.
+    with client.open(urllib.request.Request(url),timeout=30) as response:
+        data=response.read(MAX_ARCHIVE+1024*1024+1)
+    require(len(data)<=MAX_ARCHIVE+1024*1024 and hashlib.sha256(data).hexdigest()==expected_digest,"Artifact ZIP digest mismatch")
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        infos=z.infolist();require(len(infos)==1 and infos[0].filename=="bundle.tar.gz" and 0<infos[0].file_size<=MAX_ARCHIVE and not stat.S_ISLNK(infos[0].external_attr>>16),"Unsafe artifact ZIP")
+        require(z.testzip() is None,"Artifact CRC mismatch");content=z.read(infos[0])
+    require(hashlib.sha256(content).hexdigest()==inner_digest,"Inner bundle digest mismatch")
+    out=Path(out);out.mkdir(exist_ok=True);require(not out.is_symlink() and not any(out.iterdir()),"Fresh artifact output required")
+    (out/"bundle.tar.gz").write_bytes(content)
+    emit("artifact_verified",artifact_id=int(artifact_id),producer_run=run,producer_attempt=attempt,bytes=len(data),sha256=expected_digest)
+
+def main():
+    try:
+        mode=sys.argv[1]
+        if mode=="produce":produce(Path(sys.argv[2]))
+        elif mode=="install":install(Path(sys.argv[2]))
+        elif mode=="fetch":return fetch(read_json(Path(sys.argv[2])),Path(sys.argv[3]))
+        elif mode=="artifact":download_artifact(*sys.argv[2:])
+        else:raise BundleError("Invalid bundle operation")
+        return 0
+    except (BundleError,normal.AcquisitionError,OSError,ValueError,KeyError,subprocess.SubprocessError,tarfile.TarError,zipfile.BadZipFile,EOFError,TypeError) as exc:
+        emit("failure",disposition="FAIL_CLOSED",error_type=type(exc).__name__,reason=str(exc) if isinstance(exc,BundleError) else "DETAIL_WITHHELD")
+        return 65
+
+if __name__=="__main__":raise SystemExit(main())

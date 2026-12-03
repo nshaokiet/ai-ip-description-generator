@@ -30,7 +30,8 @@ class AcquisitionError(RuntimeError):
 
 class _CIJobBudget:
     """Kernel-derived job clock; local acquisition keeps its existing independent clock."""
-    def __init__(self, started, clock):
+    def __init__(self, started, clock, job_seconds=CI_JOB_SECONDS):
+        self.job_seconds = job_seconds
         self.started, self.clock, self.last = started, clock, started
         self.remaining()  # Reject future/nonfinite origins before invoking APT.
 
@@ -39,7 +40,7 @@ class _CIJobBudget:
         if not math.isfinite(now) or not math.isfinite(self.started) or self.started < 0 or now < self.last:
             raise AcquisitionError("Invalid CI job clock")
         self.last = now
-        return CI_JOB_SECONDS - (now - self.started)
+        return self.job_seconds - (now - self.started)
 
     def available(self, *, installation=False):
         return self.remaining() - DOWNSTREAM_RESERVE_SECONDS - CI_SAFETY_SECONDS - (
@@ -49,9 +50,9 @@ class _CIJobBudget:
         remaining = self.remaining()
         return {
             "ci_timing_source": "RUNNER_WORKER_KERNEL_START",
-            "ci_job_elapsed_seconds": round(CI_JOB_SECONDS - remaining, 6),
+            "ci_job_elapsed_seconds": round(self.job_seconds - remaining, 6),
             "remaining_ci_job_budget_seconds": round(remaining, 6),
-            "ci_job_cap_seconds": CI_JOB_SECONDS,
+            "ci_job_cap_seconds": self.job_seconds,
             "installation_reserve_seconds": INSTALL_SECONDS,
             "downstream_reserve_seconds": DOWNSTREAM_RESERVE_SECONDS,
             "ci_safety_margin_seconds": CI_SAFETY_SECONDS,
@@ -60,12 +61,13 @@ class _CIJobBudget:
         }
 
 
-def _ci_job_budget(*, environ=None, proc=Path("/proc"), pid=None, ticks=None, job_clock=None):
+def _ci_job_budget(*, environ=None, proc=Path("/proc"), pid=None, ticks=None, job_clock=None,
+                   expected_job="build-and-test", job_seconds=CI_JOB_SECONDS):
     """A per-job Runner.Worker ancestor predates setup; no wall-clock/env timestamp."""
     env = os.environ if environ is None else environ
     if "GITHUB_ACTIONS" not in env and not any(env.get(k) for k in ("GITHUB_RUN_ID", "GITHUB_JOB")):
         return None  # Supported local/offline invocation, not an alternate CI path.
-    if (env.get("GITHUB_ACTIONS") != "true" or env.get("GITHUB_JOB") != "build-and-test"
+    if (env.get("GITHUB_ACTIONS") != "true" or env.get("GITHUB_JOB") != expected_job
             or env.get("RUNNER_OS") != "Linux"):
         raise AcquisitionError("Missing or inconsistent GitHub CI timing context")
     try:
@@ -90,7 +92,7 @@ def _ci_job_budget(*, environ=None, proc=Path("/proc"), pid=None, ticks=None, jo
                 raise ValueError
             if Path(os.readlink(proc / str(pid) / "exe")).name == "Runner.Worker":
                 # One extra clock tick conservatively covers start-time quantization.
-                return _CIJobBudget((started - 1) / ticks, job_clock)
+                return _CIJobBudget((started - 1) / ticks, job_clock, job_seconds)
             child_started, pid = started, parent
     except (OSError, ValueError, TypeError, AttributeError, IndexError):
         raise AcquisitionError("Missing or malformed CI job timing source") from None
@@ -247,7 +249,7 @@ def transient_only(diagnostics: str, plan) -> bool:
 
 
 def acquire_and_install(qa: Path, lists: Path, cache: Path, packages: list[str], *,
-                        runner=subprocess.run, clock=time.monotonic, sleeper=time.sleep) -> None:
+                        runner=subprocess.run, clock=time.monotonic, sleeper=time.sleep, verified_plan=None) -> None:
     observer = _AcquisitionDiagnostics(clock, "package", gnu_timeout=True)
     try:
         observer.stage = "ci_timing"
@@ -257,14 +259,14 @@ def acquire_and_install(qa: Path, lists: Path, cache: Path, packages: list[str],
             observer.emit("decision", "CI_JOB_CLOCK_VERIFIED")
         observer.stage = "validation"
         _acquire_and_install(qa, lists, cache, packages, runner=runner, clock=clock,
-                             sleeper=sleeper, observer=observer)
+                             sleeper=sleeper, observer=observer, verified_plan=verified_plan)
     except Exception as exc:
         observer.emit("helper_end", "FAIL_CLOSED", error_type=type(exc).__name__)
         raise
     observer.emit("helper_end", "COMPLETED")
 
 
-def _acquire_and_install(qa, lists, cache, packages, *, runner, clock, sleeper, observer):
+def _acquire_and_install(qa, lists, cache, packages, *, runner, clock, sleeper, observer, verified_plan=None):
     qa, lists, cache = qa.resolve(), lists.absolute(), cache.absolute()
     expected_sources = "".join(
         f"deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://snapshot.ubuntu.com/ubuntu/{SNAPSHOT} {suite} main universe\n"
@@ -272,7 +274,7 @@ def _acquire_and_install(qa, lists, cache, packages, *, runner, clock, sleeper, 
     if ((qa / "sources.list").is_symlink() or (qa / "sources.list").read_text() != expected_sources
             or lists.is_symlink() or lists.parent != qa or not lists.is_dir()
             or cache.is_symlink() or cache.parent != qa or not cache.is_dir()
-            or set(p.name for p in cache.iterdir()) != {"partial"}
+            or (verified_plan is None and set(p.name for p in cache.iterdir()) != {"partial"})
             or (cache / "partial").is_symlink() or not (cache / "partial").is_dir()):
         raise AcquisitionError("Require isolated fresh cache and pinned source/index paths")
     definition = json.loads(Path(__file__).with_name("p2_006_qa_environment.json").read_text())
@@ -323,11 +325,21 @@ def _acquire_and_install(qa, lists, cache, packages, *, runner, clock, sleeper, 
             raise AcquisitionError("CI job budget exhausted preserving installation/downstream reserve")
         return result
 
-    resolved = run(["--print-uris", "--download-only"], 30)
-    if resolved.returncode or any(line.startswith(("E:", "W:")) for line in (resolved.stdout + resolved.stderr).splitlines()):
-        print(resolved.stdout + resolved.stderr, file=sys.stderr)
-        raise AcquisitionError("APT plan resolution failed")
-    plan = package_plan(resolved.stdout)
+    if verified_plan is None:
+        resolved = run(["--print-uris", "--download-only"], 30)
+        if resolved.returncode or any(line.startswith(("E:", "W:")) for line in (resolved.stdout + resolved.stderr).splitlines()):
+            print(resolved.stdout + resolved.stderr, file=sys.stderr)
+            raise AcquisitionError("APT plan resolution failed")
+        plan = package_plan(resolved.stdout)
+    else:
+        # Caller resolved the actual native consumer plan BEFORE populating the cache.
+        # APT omits cached files from --print-uris; do not resolve again against it.
+        serialized = "\n".join(f"'{u}' {n} {z} SHA256:{h}" for n,(u,z,h) in verified_plan.items())
+        plan = package_plan(serialized)
+        if plan != verified_plan:
+            raise AcquisitionError("Invalid verified consumer plan")
+        resolved = subprocess.CompletedProcess([], 0, "", "")
+        observer.stage, observer.attempt = "plan", 1
     observer.plan_count = len(plan)
     observer.plan_bytes = sum(item[1] for item in plan.values())
     observer.emit("plan_summary", "RESOLVED", returncode=resolved.returncode)
@@ -339,7 +351,11 @@ def _acquire_and_install(qa, lists, cache, packages, *, runner, clock, sleeper, 
         observer.verified_bytes = sum(item[1] for item in complete)
         observer.emit("cache_summary", "INTEGRITY_CHECKED_COMPLETE_FILES_ONLY")
 
-    for attempt in range(3):
+    if verified_plan is not None:
+        check_cache(cache, plan, complete=True)
+        verified_cache_metrics()
+        observer.emit("decision", "RESTORE_COMPLETE_NO_NETWORK")
+    for attempt in (range(3) if verified_plan is None else range(0)):
         observer.stage, observer.attempt = "download", attempt + 1
         observer.limit, observer.command_elapsed = None, None
         observer.classification = "NOT_EVALUATED"

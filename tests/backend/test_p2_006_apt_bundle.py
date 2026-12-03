@@ -1,0 +1,290 @@
+"""Synthetic offline adversarial fixtures;no Ubuntu packages or network acquired."""
+import gzip
+import hashlib
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tarfile
+import zipfile
+import pytest
+HERE=Path(__file__).parent
+sys.path.insert(0,str(HERE))
+import p2_006_apt_bundle as b
+
+@pytest.fixture(autouse=True)
+def isolated_linux_temp_on_windows(tmp_path, monkeypatch):
+    # Keep the production Ubuntu /tmp contract; isolate Linux-path fixtures on Windows.
+    if os.name == "nt":
+        original = b.tempfile.TemporaryDirectory
+        def temporary_directory(*args, **kwargs):
+            if kwargs.get("dir") == "/tmp":
+                kwargs["dir"] = tmp_path
+            return original(*args, **kwargs)
+        monkeypatch.setattr(b.tempfile, "TemporaryDirectory", temporary_directory)
+
+@pytest.fixture
+def bundle(tmp_path):
+    root=tmp_path/"data";root.mkdir();(root/"meta").mkdir();(root/"archives").mkdir()
+    name="fixture_1_amd64.deb";data=b"synthetic-not-a-real-deb";h=hashlib.sha256(data).hexdigest()
+    url=f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/f/fixture/{name}"
+    plan={name:[url,len(data),h]};anchors={}
+    record=f"Package: fixture\nVersion: 1\nArchitecture: amd64\nFilename: pool/main/f/fixture/{name}\nSize: {len(data)}\nSHA256: {h}\n\n".encode()
+    for suite in b.SUITES:
+        release=f"Suite: {suite}\nCodename: noble\nSHA256:\n"
+        for comp in b.COMPONENTS:
+            raw=record if comp=="main" else b""
+            (root/"meta"/f"{suite}-{comp}.Packages.gz").write_bytes(gzip.compress(raw))
+            release+=f" {hashlib.sha256(raw).hexdigest()} {len(raw)} {comp}/binary-amd64/Packages\n"
+        f=root/"meta"/f"{suite}.InRelease";f.write_text(release);anchors[suite]=b.digest(f)
+    (root/"archives"/name).write_bytes(data)
+    m={"schema":1,"snapshot":b.normal.SNAPSHOT,"ubuntu":"24.04","architecture":"amd64","definition_sha256":b.digest(b.DEFINITION),"archives":plan}
+    (root/"manifest.json").write_text(json.dumps(m))
+    return root,anchors,m
+
+def verify(fixture,**kw):
+    root,anchors,_=fixture
+    return b.verify(root,anchors=anchors,verifier=lambda _:None,**kw)
+
+def test_complete_authenticated_synthetic_bundle(bundle,tmp_path):
+    m=verify(bundle,lists=tmp_path/"lists")
+    assert len(m['archives'])==1 and len(list((tmp_path/"lists").iterdir()))==9
+
+@pytest.mark.parametrize('kind',['signature','snapshot','pins','schema','platform','index','archive','missing','extra','partial','arch_alias','version_alias','metadata'])
+def test_tamper_and_mismatch_fail_closed(bundle,kind):
+    root,anchors,m=bundle
+    if kind=='signature':
+        with pytest.raises(b.BundleError):b.verify(root,anchors=anchors,verifier=lambda _:b.require(False,'bad signature'))
+        return
+    if kind=='snapshot':m['snapshot']='20261010T000000Z'
+    elif kind=='pins':m['definition_sha256']='0'*64
+    elif kind=='schema':m['schema']=2
+    elif kind=='platform':m['architecture']='arm64'
+    elif kind=='index':(root/'meta/noble-main.Packages.gz').write_bytes(gzip.compress(b'changed\n'))
+    elif kind=='archive':next((root/'archives').iterdir()).write_bytes(b'bad')
+    elif kind=='missing':next((root/'archives').iterdir()).unlink()
+    elif kind=='extra':(root/'archives/extra_1_amd64.deb').write_bytes(b'extra')
+    elif kind=='partial':(root/'archives/fixture_1_amd64.deb.part').write_bytes(b'partial')
+    elif kind in ('arch_alias','version_alias'):
+        old=next(iter(m['archives']));new=old.replace('amd64','arm64') if kind=='arch_alias' else old.replace('_1_','_2_')
+        m['archives'][new]=m['archives'].pop(old);(root/'archives'/old).rename(root/'archives'/new)
+    elif kind=='metadata':(root/'meta/noble.InRelease').write_text('wrong snapshot signed elsewhere')
+    (root/'manifest.json').write_text(json.dumps(m))
+    with pytest.raises((b.BundleError,OSError,ValueError)):verify(bundle)
+
+def test_unknown_origin_and_traversal_plan_rejected(bundle):
+    root,_,m=bundle;m['archives'][next(iter(m['archives']))][0]='https://evil.invalid/file.deb'
+    (root/'manifest.json').write_text(json.dumps(m))
+    with pytest.raises(b.normal.AcquisitionError):verify(bundle)
+
+@pytest.mark.parametrize('member_type',[tarfile.SYMTYPE,tarfile.LNKTYPE,tarfile.FIFOTYPE,tarfile.CHRTYPE])
+def test_unsafe_tar_objects_rejected(tmp_path,member_type):
+    f=tmp_path/'bundle.tar.gz'
+    with tarfile.open(f,'w:gz') as t:
+        info=tarfile.TarInfo('archives/test_1_amd64.deb');info.type=member_type;info.linkname='outside';t.addfile(info)
+    with pytest.raises(b.BundleError):b.unpack(f,tmp_path/'out')
+
+@pytest.mark.parametrize('name',['../outside','/absolute','meta/../escape','archives/a/b.deb','unexpected'])
+def test_tar_path_rejection(tmp_path,name):
+    f=tmp_path/'bundle.tar.gz'
+    with tarfile.open(f,'w:gz') as t:
+        x=tarfile.TarInfo(name);x.size=1;t.addfile(x,io.BytesIO(b'x'))
+    with pytest.raises(b.BundleError):b.unpack(f,tmp_path/'out')
+
+def test_valid_roundtrip_and_duplicate_rejection(bundle,tmp_path):
+    root,anchors,_=bundle;f=tmp_path/'bundle.tar.gz'
+    with tarfile.open(f,'w:gz') as t:
+        for rel in sorted(b.tree(root)):t.add(root/rel,arcname=rel,recursive=False)
+    extracted=b.unpack(f,tmp_path/'out');b.verify(extracted,anchors=anchors,verifier=lambda _:None)
+    with tarfile.open(tmp_path/'duplicate.tar.gz','w:gz') as t:
+        for _ in range(2):t.add(root/'manifest.json',arcname='manifest.json')
+    with pytest.raises(b.BundleError):b.unpack(tmp_path/'duplicate.tar.gz',tmp_path/'dup')
+
+def test_partial_progress_is_not_complete_and_corrupt_full_rejected(bundle,tmp_path):
+    _,_,m=bundle;root=tmp_path/'staging';root.mkdir();name=next(iter(m['archives']))
+    (root/(name+'.part')).write_bytes(b'partial');assert b.progress(root,m['archives'])==(0,0,7)
+    (root/name).write_bytes(b'corrupt')
+    with pytest.raises(b.BundleError):b.progress(root,m['archives'])
+
+def test_seed_budget_total_and_job_reserve():
+    ticks=[0.]
+    class Job:
+        def remaining(self):return 2700-ticks[0]
+    budget=b.SeedBudget(clock=lambda:ticks[0],job=Job());assert budget.limit()==300
+    ticks[0]=2000;assert budget.limit()==100
+    ticks[0]=2096
+    with pytest.raises(b.BundleError):budget.limit()
+
+def test_workflow_requires_acceptance_and_no_cache_publication():
+    s=(HERE.parents[1]/'.github/workflows/ci.yml').read_text()
+    assert '  apt-bootstrap:' in s and 'timeout-minutes: 45' in s
+    assert 'needs: apt-bootstrap' in s and 'if: ${{ always() }}' in s
+    assert 'Producer and artifact must succeed' in s and 'actions/cache/save' not in s
+    assert 'restore-keys:' not in s and 'pull_request_target' not in s
+    assert 'actions: read' in s and 'timeout-minutes: 40' in s
+    assert "artifact_id=" not in s # IDs travel only via needs outputs/arguments.
+    for gate in ['Run offline backend regression','Reproduce both public patent reference measurements','Verify DEP-001 full and production security graphs','Run synthetic browser E2E','Verify isolated fixed UIUX-003 compatibility without changing PR 104','Run Render synthetic demo browser E2E']:
+        assert gate in s
+
+def test_artifact_rejects_wrong_id_before_network(monkeypatch,tmp_path):
+    monkeypatch.setattr(b,'context',lambda:(b.REPOSITORY,42,1,'a'*40))
+    with pytest.raises(b.BundleError):b.download_artifact('latest','0'*64,'0'*64,tmp_path)
+
+def test_artifact_metadata_identity_and_zip_digest(monkeypatch,tmp_path):
+    monkeypatch.setattr(b,'context',lambda:(b.REPOSITORY,42,1,'a'*40));monkeypatch.setenv('GH_TOKEN','SYNTHETIC_NOT_A_TOKEN')
+    class Response(io.BytesIO):
+        def __enter__(self):return self
+        def __exit__(self,*a):self.close()
+    class Client:
+        def open(self,request,timeout):
+            return Response(json.dumps({'id':7,'expired':False,'digest':'sha256:'+'f'*64,'workflow_run':{'id':999,'head_sha':'b'*40}}).encode())
+    with pytest.raises(b.BundleError):b.download_artifact('7','f'*64,'e'*64,tmp_path,opener=Client())
+
+def test_transport_partial_range_and_http200_restart(bundle,tmp_path,monkeypatch):
+    _,_,m=bundle;name=next(iter(m['archives']));data=b'synthetic-not-a-real-deb';root=tmp_path/'fetch';root.mkdir();(root/(name+'.part')).write_bytes(data[:5])
+    class Response(io.BytesIO):
+        status=206
+        headers={'Content-Range':f'bytes 5-{len(data)-1}/{len(data)}','Content-Length':str(len(data)-5)}
+        def __enter__(self):return self
+        def __exit__(self,*a):self.close()
+        def geturl(self):return m['archives'][name][0]
+        def read1(self,n):return self.read(n)
+    class Client:
+        def open(self,request,timeout):assert request.headers['Range']=='bytes=5-';return Response(data[5:])
+    monkeypatch.setattr(b.urllib.request,'build_opener',lambda *a:Client())
+    assert b.fetch(m['archives'],root)==0 and (root/name).read_bytes()==data
+
+
+@pytest.mark.parametrize('bad',['digest','run','head','name','inner'])
+def test_full_artifact_binding_failures_and_valid_transfer(tmp_path,monkeypatch,bad):
+    monkeypatch.setattr(b,'context',lambda:(b.REPOSITORY,42,1,'a'*40));monkeypatch.setenv('GH_TOKEN','SYNTHETIC_ONLY')
+    content=b'fake-bundle-for-transport-only';buf=io.BytesIO()
+    with zipfile.ZipFile(buf,'w') as z:z.writestr('bundle.tar.gz',content)
+    blob=buf.getvalue();h=hashlib.sha256(blob).hexdigest();inner=hashlib.sha256(content).hexdigest()
+    meta={'id':7,'expired':False,'digest':'sha256:'+h,'size_in_bytes':len(blob),'name':'p2-006-apt-42-1','workflow_run':{'id':42,'head_sha':'a'*40}}
+    if bad=='run':meta['workflow_run']['id']=43
+    if bad=='head':meta['workflow_run']['head_sha']='b'*40
+    if bad=='name':meta['name']='latest'
+    class Response(io.BytesIO):
+        def __enter__(self):return self
+        def __exit__(self,*a):self.close()
+    class Client:
+        def __init__(self):self.calls=0
+        def open(self,req,timeout):
+            self.calls+=1
+            if self.calls==1:return Response(json.dumps(meta).encode())
+            if self.calls==2:raise b.urllib.error.HTTPError(req.full_url,302,'',{'Location':'https://test.blob.core.windows.net/object'},None)
+            assert 'Authorization' not in req.headers
+            return Response(blob+b'changed' if bad=='digest' else blob)
+    with pytest.raises(b.BundleError):b.download_artifact('7',h,'0'*64 if bad=='inner' else inner,tmp_path/'out',opener=Client())
+    # Valid transport independently checks ZIP bytes/CRC and inner bytes.
+    bad='none';meta['workflow_run']={'id':42,'head_sha':'a'*40};meta['name']='p2-006-apt-42-1'
+    b.download_artifact('7',h,inner,tmp_path/'valid',opener=Client())
+    assert (tmp_path/'valid/bundle.tar.gz').read_bytes()==content
+
+
+def test_corrupt_cache_does_not_reseed(tmp_path,monkeypatch):
+    out=tmp_path/'cache';out.mkdir();(out/'bundle.tar.gz').write_bytes(b'corrupt')
+    monkeypatch.setattr(b,'context',lambda:None)
+    monkeypatch.setattr(b,'SeedBudget',lambda:pytest.fail('corrupt cache reseeded'))
+    with pytest.raises((b.BundleError,tarfile.TarError)):b.produce(out)
+
+
+def test_clean_cache_miss_uses_seed_budget(tmp_path,monkeypatch):
+    monkeypatch.setattr(b,'context',lambda:None)
+    def budget():raise b.BundleError('budget reached;no network')
+    monkeypatch.setattr(b,'SeedBudget',budget)
+    with pytest.raises(b.BundleError,match='budget reached'):b.produce(tmp_path/'cache')
+
+
+def test_cached_valid_bundle_verified_without_network(bundle,tmp_path,monkeypatch):
+    root,anchors,_=bundle;out=tmp_path/'cache';out.mkdir()
+    with tarfile.open(out/'bundle.tar.gz','w:gz') as t:
+        for rel in sorted(b.tree(root)):t.add(root/rel,arcname=rel,recursive=False)
+    original=b.verify;monkeypatch.setattr(b,'verify',lambda root:original(root,anchors=anchors,verifier=lambda _:None))
+    monkeypatch.setattr(b,'context',lambda:None);monkeypatch.setattr(b,'SeedBudget',lambda:pytest.fail('warm bundle seeded'))
+    calls=[];monkeypatch.setattr(b,'install',lambda path,seed:calls.append(seed))
+    class Job:
+        def remaining(self):return 1000
+    monkeypatch.setattr(b.normal,'_ci_job_budget',lambda **kw:Job())
+    monkeypatch.setenv('GITHUB_OUTPUT',str(tmp_path/'outputs'));b.produce(out)
+    assert calls==[True] and 'bundle_sha256=' in (tmp_path/'outputs').read_text()
+
+
+def test_signature_command_uses_only_os_keyring(tmp_path,monkeypatch):
+    calls=[]
+    def run(args,**kw):calls.append(args);return subprocess.CompletedProcess(args,1,b'',b'bad signature')
+    monkeypatch.setattr(b.subprocess,'run',run)
+    with pytest.raises(b.BundleError):b.signature(tmp_path/'metadata')
+    assert calls[0][1:3]==['--keyring','/usr/share/keyrings/ubuntu-archive-keyring.gpg']
+
+
+def test_invalid_range_and_wrong_content_length_rejected(bundle,tmp_path,monkeypatch):
+    _,_,m=bundle;name=next(iter(m['archives']));root=tmp_path/'parts';root.mkdir();(root/(name+'.part')).write_bytes(b'first')
+    class Response(io.BytesIO):
+        status=206
+        headers={'Content-Range':'bytes 0-99/100','Content-Length':'100'}
+        def __enter__(self):return self
+        def __exit__(self,*args):self.close()
+        def geturl(self):return m['archives'][name][0]
+    class Client:
+        def open(self,*a,**kw):return Response(b'bad')
+    monkeypatch.setattr(b.urllib.request,'build_opener',lambda *a:Client())
+    with pytest.raises(b.BundleError,match='range'):b.fetch(m['archives'],root)
+    assert not (root/name).exists()
+
+
+@pytest.mark.parametrize("seed", [False, True])
+def test_offline_install_uses_current_plan_and_preserves_environment_gate(bundle, tmp_path, monkeypatch, seed):
+    root, anchors, m = bundle
+    f = tmp_path / 'restore.tar.gz'
+    with tarfile.open(f, 'w:gz') as t:
+        for rel in sorted(b.tree(root)):
+            t.add(root / rel, arcname=rel, recursive=False)
+    original = b.verify
+    monkeypatch.setattr(b, 'verify', lambda root, **kw: original(root, anchors=anchors, verifier=lambda _: None, **kw))
+    calls = []
+    def run(args, **kw):
+        calls.append(args)
+        if args[:2] == ['sudo', 'install']:
+            Path(args[-1]).mkdir()
+        return subprocess.CompletedProcess(args, 0, '', '')
+    monkeypatch.setattr(b.subprocess, 'run', run)
+    def resolve(qa, lists, cache):
+        assert not any(p.suffix == '.deb' for p in cache.iterdir())
+        return {k: tuple(v) for k, v in m['archives'].items()}
+    monkeypatch.setattr(b, 'resolve', resolve)
+    def normal_install(qa, lists, cache, packages, **kw):
+        assert kw['verified_plan'] == {k: tuple(v) for k, v in m['archives'].items()}
+        b.normal.check_cache(cache, kw['verified_plan'], complete=True)
+        calls.append(['verified_consumer'])
+    monkeypatch.setattr(b.normal, 'acquire_and_install', normal_install)
+    b.install(f, seed=seed)
+    if seed:
+        assert any('--no-download' in args for args in calls)
+        assert any(str(args[-1]).endswith('verify_p2_006_qa_environment.py') for args in calls)
+        assert not any(args == ['verified_consumer'] for args in calls)
+    else:
+        assert ['verified_consumer'] in calls
+
+
+def test_missing_current_consumer_archive_stops_before_install(bundle, tmp_path, monkeypatch):
+    root, anchors, m = bundle
+    f = tmp_path / 'missing.tar.gz'
+    with tarfile.open(f, 'w:gz') as t:
+        for rel in sorted(b.tree(root)):
+            t.add(root / rel, arcname=rel, recursive=False)
+    original = b.verify
+    monkeypatch.setattr(b, 'verify', lambda root, **kw: original(root, anchors=anchors, verifier=lambda _: None, **kw))
+    def run(args, **kw):
+        assert args[:2] == ['sudo', 'install']
+        Path(args[-1]).mkdir()
+        return subprocess.CompletedProcess(args, 0, '', '')
+    monkeypatch.setattr(b.subprocess, 'run', run)
+    monkeypatch.setattr(b, 'resolve', lambda *a: {'absent_1_amd64.deb': ('https://snapshot.ubuntu.com/missing', 1, '0'*64)})
+    monkeypatch.setattr(b.normal, 'acquire_and_install', lambda *a, **kw: pytest.fail('missing package reached installation'))
+    with pytest.raises(b.BundleError, match='Missing required consumer archive'):
+        b.install(f)

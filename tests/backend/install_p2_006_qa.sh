@@ -6,6 +6,9 @@ definition="$root/tests/backend/p2_006_qa_environment.json"
 source /etc/os-release
 test "$VERSION_ID" = "24.04"
 test "$(dpkg --print-architecture)" = "amd64"
+if [[ -n "${P2_006_APT_BUNDLE:-}" ]]; then
+  python "$root/tests/backend/p2_006_apt_bundle.py" install "$P2_006_APT_BUNDLE"
+else
 # RUNNER_TEMP ancestors can deny _apt traversal even when this directory is 755.
 # Ubuntu /tmp is traversable; the fresh owned directory permits no foreign writes.
 qa_apt="$(mktemp -d /tmp/p2-006-apt.XXXXXX)"
@@ -27,6 +30,7 @@ chmod 755 "$archives"
 sudo install -d -o _apt -g root -m 700 "$archives/partial"
 sudo -u _apt test -w "$archives/partial"
 python "$root/tests/backend/p2_006_package_acquisition.py" "$qa_apt" "$verified_lists" "$archives" "${packages[@]}"
+fi
 python "$root/tests/backend/verify_p2_006_qa_environment.py"
 mkdir -p "$HOME/.local/share/fonts"
 cp "$root/backend/app/services/assets/fonts/"*.ttf "$HOME/.local/share/fonts/"
