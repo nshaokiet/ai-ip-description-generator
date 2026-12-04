@@ -20,11 +20,17 @@ def isolated_linux_temp_on_windows(tmp_path, monkeypatch):
     # Keep the production Ubuntu /tmp contract; isolate Linux-path fixtures on Windows.
     if os.name == "nt":
         original = b.tempfile.TemporaryDirectory
+        original_mkdtemp = b.tempfile.mkdtemp
         def temporary_directory(*args, **kwargs):
             if kwargs.get("dir") == "/tmp":
                 kwargs["dir"] = tmp_path
             return original(*args, **kwargs)
+        def mkdtemp(*args, **kwargs):
+            if kwargs.get("dir") == "/tmp":
+                kwargs["dir"] = tmp_path
+            return original_mkdtemp(*args, **kwargs)
         monkeypatch.setattr(b.tempfile, "TemporaryDirectory", temporary_directory)
+        monkeypatch.setattr(b.tempfile, "mkdtemp", mkdtemp)
 
 @pytest.fixture
 def bundle(tmp_path):
@@ -288,3 +294,93 @@ def test_missing_current_consumer_archive_stops_before_install(bundle, tmp_path,
     monkeypatch.setattr(b.normal, 'acquire_and_install', lambda *a, **kw: pytest.fail('missing package reached installation'))
     with pytest.raises(b.BundleError, match='Missing required consumer archive'):
         b.install(f)
+
+
+def test_isolated_tempdir_defers_apt_permission_cleanup_without_chmod_or_leak(tmp_path, monkeypatch, capsys):
+    import errno as _errno
+    orig_rmtree = b.shutil.rmtree
+    def fake_rmtree(path, *args, **kwargs):
+        onexc = kwargs.get("onexc")
+        assert onexc is not None
+        # Simulate Linux _apt 0700 partial dir raising EACCES during rmtree without invoking chmod
+        (Path(path) / "removable.txt").unlink()
+        onexc(os.scandir, str(Path(path) / "partial"), PermissionError(_errno.EACCES, "Permission denied", str(Path(path) / "partial")))
+    monkeypatch.setattr(b.shutil, "rmtree", fake_rmtree)
+    monkeypatch.setattr(os, "chmod", lambda *a, **kw: pytest.fail("cleanup must not call chmod"))
+    with b._isolated_tempdir("p2-006-test.", dir=str(tmp_path), best_effort_cleanup=True) as d:
+        (d / "removable.txt").write_text("ok")
+        (d / "partial").mkdir()
+    assert not (d / "removable.txt").exists()
+    out = capsys.readouterr().out
+    events = [json.loads(line.split("P2-006_BUNDLE ", 1)[1]) for line in out.splitlines() if line.startswith("P2-006_BUNDLE ")]
+    assert any(e["stage"] == "cleanup_deferred" and e["errno"] == _errno.EACCES and e["skipped_entries"] == 1 for e in events)
+    assert str(d) not in out
+    orig_rmtree(d, ignore_errors=True)
+
+
+@pytest.mark.parametrize("best_effort", [True, False])
+def test_isolated_tempdir_preserves_primary_bundle_error_when_cleanup_fails(tmp_path, monkeypatch, best_effort):
+    import errno as _errno
+    orig_rmtree = b.shutil.rmtree
+    def fake_rmtree(path, *args, **kwargs):
+        onexc = kwargs.get("onexc")
+        assert onexc is not None
+        onexc(os.scandir, str(Path(path) / "partial"), PermissionError(_errno.EPERM, "Operation not permitted", str(Path(path) / "partial")))
+    monkeypatch.setattr(b.shutil, "rmtree", fake_rmtree)
+    created = []
+    with pytest.raises(b.BundleError, match="Primary verification error"):
+        with b._isolated_tempdir("p2-006-mask.", dir=str(tmp_path), best_effort_cleanup=best_effort) as d:
+            created.append(d)
+            raise b.BundleError("Primary verification error")
+    orig_rmtree(created[0], ignore_errors=True)
+
+
+def test_main_failure_reports_sanitized_stage_and_errno_without_path_leak(tmp_path, monkeypatch, capsys):
+    import errno as _errno
+    secret_path = str(tmp_path / "sensitive-runner-path" / "partial")
+    def fail_produce(_out):
+        b._stage("seed_verify")
+        raise PermissionError(_errno.EACCES, "Permission denied", secret_path)
+    monkeypatch.setattr(b, "produce", fail_produce)
+    monkeypatch.setattr(b.sys, "argv", ["p2_006_apt_bundle.py", "produce", str(tmp_path / "out")])
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "gh_out"))
+    assert b.main() == 65
+    assert not (tmp_path / "gh_out").exists()
+    out = capsys.readouterr().out
+    assert secret_path not in out
+    events = [json.loads(line.split("P2-006_BUNDLE ", 1)[1]) for line in out.splitlines() if line.startswith("P2-006_BUNDLE ")]
+    assert events[-1] == {
+        "disposition": "FAIL_CLOSED",
+        "errno": _errno.EACCES,
+        "error_type": "PermissionError",
+        "failed_stage": "seed_verify",
+        "reason": "DETAIL_WITHHELD",
+        "schema": 1,
+        "stage": "failure",
+    }
+
+
+def test_main_preserves_primary_bundle_error_over_cleanup_permission_error(tmp_path, monkeypatch, capsys):
+    import errno as _errno
+    orig_rmtree = b.shutil.rmtree
+    created = []
+    def fake_rmtree(path, *args, **kwargs):
+        onexc = kwargs.get("onexc")
+        assert onexc is not None
+        onexc(os.scandir, str(Path(path) / "partial"), PermissionError(_errno.EPERM, "Operation not permitted"))
+    monkeypatch.setattr(b.shutil, "rmtree", fake_rmtree)
+    def fail_produce(_out):
+        with b._isolated_tempdir("p2-006-seed.", dir=str(tmp_path), best_effort_cleanup=True) as d:
+            created.append(d)
+            b._stage("seed_verify")
+            raise b.BundleError("Archive integrity rejected")
+    monkeypatch.setattr(b, "produce", fail_produce)
+    monkeypatch.setattr(b.sys, "argv", ["p2_006_apt_bundle.py", "produce", str(tmp_path / "out")])
+    assert b.main() == 65
+    out = capsys.readouterr().out
+    events = [json.loads(line.split("P2-006_BUNDLE ", 1)[1]) for line in out.splitlines() if line.startswith("P2-006_BUNDLE ")]
+    assert events[-1]["failed_stage"] == "seed_verify"
+    assert events[-1]["error_type"] == "BundleError"
+    assert events[-1]["reason"] == "Archive integrity rejected"
+    assert events[-1]["errno"] is None
+    orig_rmtree(created[0], ignore_errors=True)

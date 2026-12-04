@@ -1,5 +1,6 @@
 """Authenticated APT bootstrap v1: bounded seed and offline same-run restore."""
 from __future__ import annotations
+from contextlib import contextmanager
 import gzip
 import hashlib
 import io
@@ -39,6 +40,33 @@ NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_+.:~%\-]*\.deb\Z")
 HEX = re.compile(r"[a-f0-9]{64}\Z")
 
 class BundleError(RuntimeError): pass
+
+_ACTIVE_STAGE = "init"
+
+def _stage(name):
+    global _ACTIVE_STAGE
+    _ACTIVE_STAGE = name
+
+@contextmanager
+def _isolated_tempdir(prefix, *, dir="/tmp", best_effort_cleanup=True):
+    path = Path(tempfile.mkdtemp(prefix=prefix, dir=dir))
+    try:
+        yield path
+    finally:
+        primary_active = sys.exc_info()[0] is not None
+        if best_effort_cleanup or primary_active:
+            cleanup_errors = 0
+            first_errno = None
+            def _ignore_cleanup(_func, _target, exc):
+                nonlocal cleanup_errors, first_errno
+                cleanup_errors += 1
+                if first_errno is None and isinstance(exc, OSError):
+                    first_errno = exc.errno
+            shutil.rmtree(path, onexc=_ignore_cleanup)
+            if cleanup_errors:
+                emit("cleanup_deferred", skipped_entries=cleanup_errors, errno=first_errno)
+        else:
+            shutil.rmtree(path)
 
 def require(ok, message):
     if not ok: raise BundleError(message)
@@ -314,16 +342,19 @@ def populate_metadata(qa,lists,root):
             raw.unlink()
 
 def install(bundle,*,seed=False):
-    # APT owns 0700 partial directories; cleanup may defer to ephemeral runner disposal.
-    with tempfile.TemporaryDirectory(prefix="p2-006-restore.",dir="/tmp",ignore_cleanup_errors=True) as tmp:
-        qa=Path(tmp);sources(qa);root=unpack(bundle,qa/"bundle");lists=qa/"lists"
-        m=verify(root,lists=lists);cache=qa/"archives";cache.mkdir(mode=0o755)
+    # APT owns 0700 partial directories; cleanup defers unremovable entries without masking errors.
+    with _isolated_tempdir("p2-006-restore.",dir="/tmp",best_effort_cleanup=True) as qa:
+        _stage("restore_unpack");sources(qa);root=unpack(bundle,qa/"bundle");lists=qa/"lists"
+        _stage("restore_verify");m=verify(root,lists=lists)
+        _stage("restore_apt_dirs");cache=qa/"archives";cache.mkdir(mode=0o755)
         subprocess.run(["sudo","install","-d","-o","_apt","-g","root","-m","700",str(cache/"partial")],check=True,timeout=10)
-        plan=resolve(qa,lists,cache)
+        _stage("restore_plan");plan=resolve(qa,lists,cache)
+        _stage("restore_copy")
         for name,identity in plan.items():
             require(name in m["archives"] and tuple(m["archives"][name])==identity,"Missing required consumer archive;no delta allowed")
             shutil.copyfile(root/"archives"/name,cache/name)
-        normal.check_cache(cache,plan,complete=True)
+        _stage("restore_check_cache");normal.check_cache(cache,plan,complete=True)
+        _stage("restore_install")
         if seed:
             result=command(apt_args(qa,lists,cache,["--no-download"]),120,root=True,stage="seed_offline_install")
             require(result.returncode==0,"Seed offline installation failed")
@@ -341,25 +372,26 @@ def context():
     return repo,int(run),int(attempt),head
 
 def produce(out):
-    context();out=Path(out);out.mkdir(exist_ok=True);bundle=out/"bundle.tar.gz"
+    _stage("produce_context");context();out=Path(out);out.mkdir(exist_ok=True);bundle=out/"bundle.tar.gz"
     require(not out.is_symlink() and {x.name for x in out.iterdir()} <= {"bundle.tar.gz"},"Unsafe cache contents")
     if bundle.exists():
-        with tempfile.TemporaryDirectory(prefix="p2-006-cache.",dir="/tmp") as t:verify(unpack(bundle,Path(t)/"data"))
+        _stage("produce_cache_verify")
+        with _isolated_tempdir("p2-006-cache.",dir="/tmp",best_effort_cleanup=False) as t:verify(unpack(bundle,t/"data"))
         emit("cache",disposition="HIT_VERIFIED")
     else:
         emit("cache",disposition="MISS_SEED")
-        budget=SeedBudget()
-        with tempfile.TemporaryDirectory(prefix="p2-006-seed.",dir="/tmp",ignore_cleanup_errors=True) as t:
-            qa=Path(t);sources(qa)
+        _stage("seed_budget");budget=SeedBudget()
+        with _isolated_tempdir("p2-006-seed.",dir="/tmp",best_effort_cleanup=True) as qa:
+            _stage("seed_indexes");sources(qa)
             r=command([sys.executable,str(Path(__file__).with_name("p2_006_snapshot_index.py")),str(qa),normal.SNAPSHOT],budget.limit(),stage="seed_indexes")
             require(r.returncode==0,"Seed indexes incomplete")
             lists=Path(r.stdout.strip());require(lists.parent==qa and lists.is_dir(),"Invalid index handoff")
-            root=qa/"data";root.mkdir();populate_metadata(qa,lists,root)
-            native_cache=qa/"resolver-cache";native_cache.mkdir();(native_cache/"partial").mkdir()
+            _stage("seed_metadata");root=qa/"data";root.mkdir();populate_metadata(qa,lists,root)
+            _stage("seed_plan");native_cache=qa/"resolver-cache";native_cache.mkdir();(native_cache/"partial").mkdir()
             plan=resolve(qa,lists,native_cache,empty=True,limit=budget.limit(30))
             m={"schema":SCHEMA,"snapshot":normal.SNAPSHOT,"ubuntu":"24.04","architecture":"amd64","definition_sha256":digest(DEFINITION),"archives":plan}
             (root/"manifest.json").write_text(json.dumps(m,sort_keys=True));planfile=qa/"plan.json";planfile.write_text(json.dumps(plan))
-            staging=qa/"staging";staging.mkdir();last=(0,0,0);zero=0
+            _stage("seed_download");staging=qa/"staging";staging.mkdir();last=(0,0,0);zero=0
             for iteration in range(8):
                 r=command([sys.executable,__file__,"fetch",str(planfile),str(staging)],budget.limit(),stage="seed_download")
                 current=progress(staging,plan)
@@ -371,12 +403,15 @@ def produce(out):
                 require(budget.limit()>15,"Insufficient seed backoff budget");time.sleep(10)
             else:raise BundleError("Seed pass budget exhausted")
             budget.limit() # Include all acquisition/control work in global accounting.
+            _stage("seed_copy")
             for name in plan:shutil.copyfile(staging/name,root/"archives"/name)
-            verify(root)
+            _stage("seed_verify");verify(root)
+            _stage("seed_pack")
             with tarfile.open(bundle,"w:gz",compresslevel=1) as tar:
                 for rel in sorted(tree(root)):tar.add(root/rel,arcname=rel,recursive=False)
-            require(bundle.stat().st_size<=MAX_ARCHIVE,"Bundle artifact size cap exceeded")
-    install(bundle,seed=True)
+            _stage("seed_size_check");require(bundle.stat().st_size<=MAX_ARCHIVE,"Bundle artifact size cap exceeded")
+    _stage("seed_install");install(bundle,seed=True)
+    _stage("seed_output")
     require(normal._ci_job_budget(expected_job="apt-bootstrap",job_seconds=SEED_JOB_SECONDS).remaining()>60,"Seed publication reserve exhausted")
     h=digest(bundle)
     with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write(f"bundle_sha256={h}\n")
@@ -416,16 +451,17 @@ def download_artifact(artifact_id, expected_digest, inner_digest, out, *, opener
     emit("artifact_verified",artifact_id=int(artifact_id),producer_run=run,producer_attempt=attempt,bytes=len(data),sha256=expected_digest)
 
 def main():
+    _stage("init")
     try:
         mode=sys.argv[1]
         if mode=="produce":produce(Path(sys.argv[2]))
         elif mode=="install":install(Path(sys.argv[2]))
-        elif mode=="fetch":return fetch(read_json(Path(sys.argv[2])),Path(sys.argv[3]))
-        elif mode=="artifact":download_artifact(*sys.argv[2:])
+        elif mode=="fetch":_stage("fetch");return fetch(read_json(Path(sys.argv[2])),Path(sys.argv[3]))
+        elif mode=="artifact":_stage("artifact");download_artifact(*sys.argv[2:])
         else:raise BundleError("Invalid bundle operation")
         return 0
     except (BundleError,normal.AcquisitionError,OSError,ValueError,KeyError,subprocess.SubprocessError,tarfile.TarError,zipfile.BadZipFile,EOFError,TypeError) as exc:
-        emit("failure",disposition="FAIL_CLOSED",error_type=type(exc).__name__,reason=str(exc) if isinstance(exc,BundleError) else "DETAIL_WITHHELD")
+        emit("failure",disposition="FAIL_CLOSED",failed_stage=_ACTIVE_STAGE,error_type=type(exc).__name__,errno=exc.errno if isinstance(exc,OSError) else None,reason=str(exc) if isinstance(exc,BundleError) else "DETAIL_WITHHELD")
         return 65
 
 if __name__=="__main__":raise SystemExit(main())
