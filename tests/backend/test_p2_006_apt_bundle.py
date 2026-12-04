@@ -384,3 +384,225 @@ def test_main_preserves_primary_bundle_error_over_cleanup_permission_error(tmp_p
     assert events[-1]["reason"] == "Archive integrity rejected"
     assert events[-1]["errno"] is None
     orig_rmtree(created[0], ignore_errors=True)
+
+
+def _make_seed_fixture(tmp_path):
+    d1, d2 = b"synthetic-archive-one", b"synthetic-archive-two-longer"
+    n1, n2 = "pkgone_1_amd64.deb", "pkgtwo_2_amd64.deb"
+    h1, h2 = hashlib.sha256(d1).hexdigest(), hashlib.sha256(d2).hexdigest()
+    plan = {
+        n1: (f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/p/pkgone/{n1}", len(d1), h1),
+        n2: (f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/p/pkgtwo/{n2}", len(d2), h2),
+    }
+    planfile = tmp_path / "plan.json"
+    planfile.write_text(json.dumps(plan))
+    staging = tmp_path / "staging"
+    staging.mkdir()
+    return plan, planfile, staging, [(n1, d1), (n2, d2)]
+
+
+def _fake_budget(start=0.0, job_total=2700.0):
+    ticks = [start]
+    class Job:
+        def remaining(self):
+            return job_total - ticks[0]
+    return b.SeedBudget(clock=lambda: ticks[0], job=Job()), ticks
+
+
+def _bundle_events(capsys):
+    out = capsys.readouterr().out
+    return [json.loads(line.split("P2-006_BUNDLE ", 1)[1]) for line in out.splitlines() if line.startswith("P2-006_BUNDLE ")], out
+
+
+def test_seed_http_502_500_502_does_not_abort_at_two_stalls_and_uses_30_60_120_backoff(tmp_path, capsys):
+    plan, planfile, staging, files = _make_seed_fixture(tmp_path)
+    budget, ticks = _fake_budget()
+    sleeps = []
+    calls = [0]
+    def run_cmd(args, limit, **kw):
+        calls[0] += 1
+        ticks[0] += 1.0
+        if calls[0] == 1:
+            (staging / files[0][0]).write_bytes(files[0][1])
+            return subprocess.CompletedProcess(args, 75, "", "")
+        if calls[0] in (2, 3):
+            return subprocess.CompletedProcess(args, 75, "", "")
+        # Pass 4 recovers and completes the second archive while retaining the first
+        assert (staging / files[0][0]).read_bytes() == files[0][1]
+        (staging / files[1][0]).write_bytes(files[1][1])
+        return subprocess.CompletedProcess(args, 0, "", "")
+    def fake_sleep(s):
+        sleeps.append(s)
+        ticks[0] += s
+    b.seed_download_loop(plan, planfile, staging, budget, run_command=run_cmd, sleeper=fake_sleep)
+    assert calls[0] == 4
+    assert sleeps == [30, 60, 120]
+    events, _ = _bundle_events(capsys)
+    prog = [e for e in events if e["stage"] == "seed_progress"]
+    assert [e["consecutive_http_failures"] for e in prog] == [1, 2, 3, 0]
+    assert [e["backoff_seconds"] for e in prog] == [30, 60, 120, 0]
+    assert prog[-1]["stall_disposition"] == "COMPLETE"
+    assert (staging / files[0][0]).read_bytes() == files[0][1]
+    assert (staging / files[1][0]).read_bytes() == files[1][1]
+
+
+def test_seed_fourth_consecutive_transient_http_failure_stops(tmp_path, capsys):
+    plan, planfile, staging, files = _make_seed_fixture(tmp_path)
+    budget, ticks = _fake_budget()
+    sleeps = []
+    def run_cmd(args, limit, **kw):
+        ticks[0] += 1.0
+        return subprocess.CompletedProcess(args, 75, "", "")
+    def fake_sleep(s):
+        sleeps.append(s)
+        ticks[0] += s
+    with pytest.raises(b.BundleError, match="transient HTTP 5xx limit"):
+        b.seed_download_loop(plan, planfile, staging, budget, run_command=run_cmd, sleeper=fake_sleep)
+    assert sleeps == [30, 60, 120]
+    events, _ = _bundle_events(capsys)
+    prog = [e for e in events if e["stage"] == "seed_progress"]
+    assert len(prog) == 4
+    assert prog[-1]["consecutive_http_failures"] == 4
+    assert prog[-1]["stall_disposition"] == "HTTP_5XX_LIMIT_REACHED"
+
+
+def test_seed_recovery_resets_http_counter_and_exit_124_not_classified_as_http5xx(tmp_path, capsys):
+    plan, planfile, staging, files = _make_seed_fixture(tmp_path)
+    budget, ticks = _fake_budget()
+    sleeps = []
+    seq = [75, 75, 124, 75, 0]
+    idx = [0]
+    def run_cmd(args, limit, **kw):
+        code = seq[idx[0]]
+        idx[0] += 1
+        ticks[0] += 1.0
+        if idx[0] == 3:  # exit 124 with partial progress resets HTTP counter
+            (staging / (files[0][0] + ".part")).write_bytes(files[0][1][:5])
+        elif idx[0] == 5:
+            (staging / (files[0][0] + ".part")).unlink()
+            (staging / files[0][0]).write_bytes(files[0][1])
+            (staging / files[1][0]).write_bytes(files[1][1])
+        return subprocess.CompletedProcess(args, code, "", "")
+    def fake_sleep(s):
+        sleeps.append(s)
+        ticks[0] += s
+    b.seed_download_loop(plan, planfile, staging, budget, run_command=run_cmd, sleeper=fake_sleep)
+    assert sleeps == [30, 60, 10, 30]
+    events, _ = _bundle_events(capsys)
+    prog = [e for e in events if e["stage"] == "seed_progress"]
+    assert prog[2]["classification"] == "WRAPPER_TIMEOUT_124"
+    assert prog[2]["consecutive_http_failures"] == 0
+    assert prog[3]["consecutive_http_failures"] == 1
+    assert prog[3]["backoff_seconds"] == 30
+
+
+def test_seed_eight_pass_global_cap_not_reset(tmp_path, capsys):
+    plan, planfile, staging, files = _make_seed_fixture(tmp_path)
+    budget, ticks = _fake_budget()
+    sleeps = []
+    calls = [0]
+    def run_cmd(args, limit, **kw):
+        calls[0] += 1
+        ticks[0] += 1.0
+        # 1 byte of partial progress per pass to avoid non-HTTP stall while never finishing
+        (staging / (files[0][0] + ".part")).write_bytes(files[0][1][:calls[0]])
+        return subprocess.CompletedProcess(args, 124, "", "")
+    def fake_sleep(s):
+        sleeps.append(s)
+        ticks[0] += s
+    with pytest.raises(b.BundleError, match="Seed pass budget exhausted"):
+        b.seed_download_loop(plan, planfile, staging, budget, run_command=run_cmd, sleeper=fake_sleep)
+    assert calls[0] == 8
+    assert len(sleeps) == 7
+    events, _ = _bundle_events(capsys)
+    assert events[-1]["stall_disposition"] == "PASS_BUDGET_EXHAUSTED"
+
+
+@pytest.mark.parametrize("kind", ["acq_deadline", "job_budget"])
+def test_seed_insufficient_budget_prevents_backoff_sleep(tmp_path, capsys, kind):
+    plan, planfile, staging, _ = _make_seed_fixture(tmp_path)
+    # acq_deadline: remaining = 34s <= 30 + 5; job_budget: job remaining = 634s -> avail = 34s <= 35s
+    budget, ticks = _fake_budget(start=2066.0 if kind == "acq_deadline" else 0.0, job_total=2700.0 if kind == "acq_deadline" else 634.0)
+    if kind == "acq_deadline":
+        budget.deadline = 2100.0
+    sleeps = []
+    def run_cmd(args, limit, **kw):
+        return subprocess.CompletedProcess(args, 75, "", "")
+    with pytest.raises(b.BundleError, match="Insufficient seed backoff budget"):
+        b.seed_download_loop(plan, planfile, staging, budget, run_command=run_cmd, sleeper=lambda s: sleeps.append(s))
+    assert sleeps == []
+    events, _ = _bundle_events(capsys)
+    assert events[-1]["stall_disposition"] == "INSUFFICIENT_BACKOFF_BUDGET"
+
+
+def test_seed_non_http_no_progress_stalls_after_two_passes(tmp_path, capsys):
+    plan, planfile, staging, _ = _make_seed_fixture(tmp_path)
+    budget, ticks = _fake_budget()
+    sleeps = []
+    calls = [0]
+    def run_cmd(args, limit, **kw):
+        calls[0] += 1
+        ticks[0] += 1.0
+        return subprocess.CompletedProcess(args, 124, "", "")
+    def fake_sleep(s):
+        sleeps.append(s)
+        ticks[0] += s
+    with pytest.raises(b.BundleError, match="Seed stalled twice"):
+        b.seed_download_loop(plan, planfile, staging, budget, run_command=run_cmd, sleeper=fake_sleep)
+    assert calls[0] == 2
+    assert sleeps == [10]
+    events, _ = _bundle_events(capsys)
+    assert events[-1]["stall_disposition"] == "NON_HTTP_STALLED_TWICE"
+
+
+@pytest.mark.parametrize("code", [65, 1, 2])
+def test_seed_permanent_or_unclassified_errors_fail_closed_without_retry(tmp_path, capsys, code):
+    plan, planfile, staging, _ = _make_seed_fixture(tmp_path)
+    budget, _ = _fake_budget()
+    sleeps = []
+    calls = [0]
+    def run_cmd(args, limit, **kw):
+        calls[0] += 1
+        return subprocess.CompletedProcess(args, code, "", "")
+    with pytest.raises(b.BundleError, match="Seed permanent/integrity/transport rejection"):
+        b.seed_download_loop(plan, planfile, staging, budget, run_command=run_cmd, sleeper=lambda s: sleeps.append(s))
+    assert calls[0] == 1
+    assert sleeps == []
+    events, _ = _bundle_events(capsys)
+    assert events[-1]["stall_disposition"] == "FAIL_CLOSED_NON_RETRYABLE"
+
+
+def test_seed_corrupt_staged_archive_fails_closed_immediately(tmp_path):
+    plan, planfile, staging, files = _make_seed_fixture(tmp_path)
+    budget, _ = _fake_budget()
+    def run_cmd(args, limit, **kw):
+        (staging / files[0][0]).write_bytes(b"corrupted-same-length"[:len(files[0][1])])
+        return subprocess.CompletedProcess(args, 75, "", "")
+    with pytest.raises(b.BundleError, match="Seed archive integrity failed"):
+        b.seed_download_loop(plan, planfile, staging, budget, run_command=run_cmd, sleeper=lambda _: pytest.fail("retried corrupt archive"))
+
+
+def test_failed_seed_http_limit_does_not_publish_artifact_or_call_install(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(b, "install", lambda *a, **kw: pytest.fail("failed seed must not install"))
+    def fail_produce(_out):
+        b._stage("seed_download")
+        raise b.BundleError("Seed transient HTTP 5xx limit reached")
+    monkeypatch.setattr(b, "produce", fail_produce)
+    monkeypatch.setattr(b.sys, "argv", ["p2_006_apt_bundle.py", "produce", str(tmp_path / "out")])
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "gh_out"))
+    assert b.main() == 65
+    assert not (tmp_path / "gh_out").exists()
+    events, _ = _bundle_events(capsys)
+    assert events[-1]["failed_stage"] == "seed_download"
+    assert events[-1]["reason"] == "Seed transient HTTP 5xx limit reached"
+
+
+def test_normal_acceptance_acquisition_policy_remains_unchanged():
+    assert b.normal.BUDGET_SECONDS == 480
+    assert b.normal.ATTEMPT_SECONDS == 300
+    assert b.normal.BACKOFF == (2, 5)
+    assert b.SEED_JOB_SECONDS == 2700
+    assert b.SEED_SECONDS == 2100
+    assert b.SEED_MAX_PASSES == 8
+    assert b.SEED_HTTP_BACKOFF == (30, 60, 120)
+    assert b.SEED_MAX_CONSECUTIVE_HTTP_FAILURES == 4

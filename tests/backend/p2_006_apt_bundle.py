@@ -24,6 +24,11 @@ import p2_006_package_acquisition as normal
 SCHEMA = 1
 SEED_JOB_SECONDS = 2700
 SEED_SECONDS = 2100
+SEED_MAX_PASSES = 8
+SEED_HTTP_BACKOFF = (30, 60, 120)
+SEED_MAX_CONSECUTIVE_HTTP_FAILURES = 4
+SEED_NON_HTTP_BACKOFF = 10
+SEED_MAX_NON_HTTP_STALLS = 2
 MAX_ARCHIVE = 256 * 1024**2
 MAX_EXPANDED = 1024 * 1024**2
 REPOSITORY = "nshaokiet/ai-ip-description-generator"
@@ -371,6 +376,66 @@ def context():
     require(actual==head,"Candidate checkout mismatch")
     return repo,int(run),int(attempt),head
 
+def seed_download_loop(plan, planfile, staging, budget, *, run_command=command, sleeper=time.sleep):
+    last = (0, 0, 0)
+    non_http_stalls = 0
+    http_failures = 0
+    for iteration in range(SEED_MAX_PASSES):
+        pass_number = iteration + 1
+        r = run_command([sys.executable, __file__, "fetch", str(planfile), str(staging)], budget.limit(), stage="seed_download")
+        current = progress(staging, plan)
+        rem_acq = round(budget.deadline - budget.clock(), 6)
+        rem_job = round(budget.job.remaining(), 6)
+        if r.returncode == 0:
+            classification = "COMPLETE_OR_CLEAN_RETURN"
+        elif r.returncode == 75:
+            classification = "TRANSIENT_HTTP_5XX"
+        elif r.returncode == 124:
+            classification = "WRAPPER_TIMEOUT_124"
+        else:
+            classification = "PERMANENT_OR_UNCLASSIFIED"
+            emit("seed_progress", pass_number=pass_number, classification=classification, consecutive_http_failures=http_failures, backoff_seconds=0, verified_count=current[0], verified_bytes=current[1], unverified_partial_bytes=current[2], remaining_seconds=rem_acq, remaining_job_seconds=rem_job, stall_disposition="FAIL_CLOSED_NON_RETRYABLE")
+            raise BundleError("Seed permanent/integrity/transport rejection")
+        if current[0] == len(plan):
+            emit("seed_progress", pass_number=pass_number, classification=classification, consecutive_http_failures=0, backoff_seconds=0, verified_count=current[0], verified_bytes=current[1], unverified_partial_bytes=current[2], remaining_seconds=rem_acq, remaining_job_seconds=rem_job, stall_disposition="COMPLETE")
+            return
+        made_progress = sum(current[1:]) > sum(last[1:])
+        last = current
+        if r.returncode == 75:
+            http_failures += 1
+            non_http_stalls = 0
+            if http_failures >= SEED_MAX_CONSECUTIVE_HTTP_FAILURES:
+                emit("seed_progress", pass_number=pass_number, classification=classification, consecutive_http_failures=http_failures, backoff_seconds=0, verified_count=current[0], verified_bytes=current[1], unverified_partial_bytes=current[2], remaining_seconds=rem_acq, remaining_job_seconds=rem_job, stall_disposition="HTTP_5XX_LIMIT_REACHED")
+                raise BundleError("Seed transient HTTP 5xx limit reached")
+            if iteration == SEED_MAX_PASSES - 1:
+                emit("seed_progress", pass_number=pass_number, classification=classification, consecutive_http_failures=http_failures, backoff_seconds=0, verified_count=current[0], verified_bytes=current[1], unverified_partial_bytes=current[2], remaining_seconds=rem_acq, remaining_job_seconds=rem_job, stall_disposition="PASS_BUDGET_EXHAUSTED")
+                raise BundleError("Seed pass budget exhausted")
+            delay = SEED_HTTP_BACKOFF[http_failures - 1]
+            avail = min(budget.deadline - budget.clock(), budget.job.remaining() - 600)
+            if avail <= delay + 5:
+                emit("seed_progress", pass_number=pass_number, classification=classification, consecutive_http_failures=http_failures, backoff_seconds=delay, verified_count=current[0], verified_bytes=current[1], unverified_partial_bytes=current[2], remaining_seconds=rem_acq, remaining_job_seconds=rem_job, stall_disposition="INSUFFICIENT_BACKOFF_BUDGET")
+                raise BundleError("Insufficient seed backoff budget")
+            emit("seed_progress", pass_number=pass_number, classification=classification, consecutive_http_failures=http_failures, backoff_seconds=delay, verified_count=current[0], verified_bytes=current[1], unverified_partial_bytes=current[2], remaining_seconds=rem_acq, remaining_job_seconds=rem_job, stall_disposition="RETRY_HTTP_5XX_BACKOFF")
+            sleeper(delay)
+        else:
+            http_failures = 0
+            non_http_stalls = non_http_stalls + 1 if not made_progress else 0
+            if non_http_stalls >= SEED_MAX_NON_HTTP_STALLS:
+                emit("seed_progress", pass_number=pass_number, classification=classification, consecutive_http_failures=0, backoff_seconds=0, verified_count=current[0], verified_bytes=current[1], unverified_partial_bytes=current[2], remaining_seconds=rem_acq, remaining_job_seconds=rem_job, stall_disposition="NON_HTTP_STALLED_TWICE")
+                raise BundleError("Seed stalled twice")
+            if iteration == SEED_MAX_PASSES - 1:
+                emit("seed_progress", pass_number=pass_number, classification=classification, consecutive_http_failures=0, backoff_seconds=0, verified_count=current[0], verified_bytes=current[1], unverified_partial_bytes=current[2], remaining_seconds=rem_acq, remaining_job_seconds=rem_job, stall_disposition="PASS_BUDGET_EXHAUSTED")
+                raise BundleError("Seed pass budget exhausted")
+            delay = SEED_NON_HTTP_BACKOFF
+            avail = min(budget.deadline - budget.clock(), budget.job.remaining() - 600)
+            if avail <= delay + 5:
+                emit("seed_progress", pass_number=pass_number, classification=classification, consecutive_http_failures=0, backoff_seconds=delay, verified_count=current[0], verified_bytes=current[1], unverified_partial_bytes=current[2], remaining_seconds=rem_acq, remaining_job_seconds=rem_job, stall_disposition="INSUFFICIENT_BACKOFF_BUDGET")
+                raise BundleError("Insufficient seed backoff budget")
+            emit("seed_progress", pass_number=pass_number, classification=classification, consecutive_http_failures=0, backoff_seconds=delay, verified_count=current[0], verified_bytes=current[1], unverified_partial_bytes=current[2], remaining_seconds=rem_acq, remaining_job_seconds=rem_job, stall_disposition="RETRY_NON_HTTP_PROGRESS" if made_progress else "RETRY_NON_HTTP_NO_PROGRESS")
+            sleeper(delay)
+    raise BundleError("Seed pass budget exhausted")
+
+
 def produce(out):
     _stage("produce_context");context();out=Path(out);out.mkdir(exist_ok=True);bundle=out/"bundle.tar.gz"
     require(not out.is_symlink() and {x.name for x in out.iterdir()} <= {"bundle.tar.gz"},"Unsafe cache contents")
@@ -391,17 +456,8 @@ def produce(out):
             plan=resolve(qa,lists,native_cache,empty=True,limit=budget.limit(30))
             m={"schema":SCHEMA,"snapshot":normal.SNAPSHOT,"ubuntu":"24.04","architecture":"amd64","definition_sha256":digest(DEFINITION),"archives":plan}
             (root/"manifest.json").write_text(json.dumps(m,sort_keys=True));planfile=qa/"plan.json";planfile.write_text(json.dumps(plan))
-            _stage("seed_download");staging=qa/"staging";staging.mkdir();last=(0,0,0);zero=0
-            for iteration in range(8):
-                r=command([sys.executable,__file__,"fetch",str(planfile),str(staging)],budget.limit(),stage="seed_download")
-                current=progress(staging,plan)
-                emit("seed_progress",pass_number=iteration+1,verified_count=current[0],verified_bytes=current[1],unverified_partial_bytes=current[2],remaining_seconds=round(budget.deadline-time.monotonic(),6))
-                require(r.returncode in (0,75,124),"Seed permanent/integrity/transport rejection")
-                if current[0]==len(plan):break
-                zero=zero+1 if sum(current[1:])<=sum(last[1:]) else 0
-                require(zero<2,"Seed stalled twice");last=current
-                require(budget.limit()>15,"Insufficient seed backoff budget");time.sleep(10)
-            else:raise BundleError("Seed pass budget exhausted")
+            _stage("seed_download");staging=qa/"staging";staging.mkdir()
+            seed_download_loop(plan,planfile,staging,budget)
             budget.limit() # Include all acquisition/control work in global accounting.
             _stage("seed_copy")
             for name in plan:shutil.copyfile(staging/name,root/"archives"/name)
