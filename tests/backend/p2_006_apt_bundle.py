@@ -43,6 +43,8 @@ KEYRING = "/usr/share/keyrings/ubuntu-archive-keyring.gpg"
 DEFINITION = Path(__file__).with_name("p2_006_qa_environment.json")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_+.:~%\-]*\.deb\Z")
 HEX = re.compile(r"[a-f0-9]{64}\Z")
+FIELD_NAME = re.compile(r"(?![#-])[!-9;-~][!-9;-~]*\Z")
+AUTH_FIELDS = frozenset({"package", "version", "architecture", "filename", "size", "sha256"})
 
 class BundleError(RuntimeError): pass
 
@@ -134,20 +136,51 @@ def release(path, suite, *, anchors=ANCHORS, verifier=signature):
         entries[name] = (int(size), h)
     return entries
 
-def records(stream, expected):
-    h = hashlib.sha256(); count = 0; fields = {}
+def records(stream, expected, *, suite=None, component=None):
+    h = hashlib.sha256(); count = 0; fields = {}; last_key = None; line_no = 0; record_no = 1
+    def _reject(category):
+        emit("parser_rejection", suite=suite, component=component, record_ordinal=record_no, line_ordinal=line_no, category=category)
+        raise BundleError("Malformed package record")
     while True:
         line = stream.readline(128*1024+1)
         if not line: break
+        line_no += 1
         count += len(line); h.update(line)
         require(len(line) <= 128*1024 and count <= expected[0] <= MAX_EXPANDED, "Index bounds exceeded")
         if line == b"\n":
-            if fields: yield fields
-            fields = {}
-        elif not line.startswith((b" ", b"\t")):
-            key, sep, value = line.decode("utf-8").rstrip("\n").partition(": ")
-            require(sep and key not in fields, "Malformed package record")
-            fields[key] = value
+            if fields:
+                yield fields
+                record_no += 1
+            fields = {}; last_key = None
+        elif line.startswith((b" ", b"\t")):
+            try:
+                line.decode("utf-8")
+            except UnicodeDecodeError:
+                _reject("INVALID_UTF8")
+            if last_key is None:
+                _reject("ORPHAN_CONTINUATION")
+            if last_key in AUTH_FIELDS:
+                _reject("MULTILINE_AUTH_FIELD")
+        else:
+            try:
+                decoded = line.decode("utf-8")
+            except UnicodeDecodeError:
+                _reject("INVALID_UTF8")
+            if decoded.endswith("\n"):
+                decoded = decoded[:-1]
+            key, sep, rest = decoded.partition(":")
+            if not sep:
+                _reject("MISSING_COLON")
+            if not FIELD_NAME.fullmatch(key):
+                _reject("INVALID_FIELD_NAME")
+            canon = key.lower()
+            if canon in fields:
+                _reject("DUPLICATE_FIELD_NAME")
+            value = rest.lstrip(" \t").rstrip(" \t")
+            if canon in AUTH_FIELDS and not value:
+                _reject("EMPTY_AUTH_FIELD")
+            fields[canon] = value
+            last_key = canon
     if fields: yield fields
     require((count, h.hexdigest()) == expected, "Authenticated index hash/size mismatch")
 
@@ -195,19 +228,19 @@ def verify(root, *, anchors=ANCHORS, verifier=signature, lists=None):
                             b=stream.readline(n)
                             if dest is not None: dest.write(b)
                             return b
-                    for rec in records(Tee(), signed[f"{component}/binary-amd64/Packages"]):
-                        filename=rec.get("Filename","")
+                    for rec in records(Tee(), signed[f"{component}/binary-amd64/Packages"], suite=suite, component=component):
+                        filename=rec.get("filename","")
                         url=f"https://snapshot.ubuntu.com/ubuntu/{normal.SNAPSHOT}/"+filename
                         if url not in targets: continue
-                        require(filename.startswith("pool/"+component+"/") and rec.get("Architecture") in ("amd64","all"), "Wrong package architecture/source")
-                        require(re.fullmatch(r"[a-z0-9][a-z0-9+.-]*",rec.get("Package","")) and rec.get("Version"), "Missing package identity")
+                        require(filename.startswith("pool/"+component+"/") and rec.get("architecture") in ("amd64","all"), "Wrong package architecture/source")
+                        require(re.fullmatch(r"[a-z0-9][a-z0-9+.-]*",rec.get("package","")) and rec.get("version"), "Missing package identity")
                         for name,size,h in targets[url]:
-                            require(rec.get("Size")==str(size) and rec.get("SHA256")==h, "Package index identity mismatch")
-                            identity=(rec["Package"],rec["Version"],rec["Architecture"])
+                            require(rec.get("size")==str(size) and rec.get("sha256")==h, "Package index identity mismatch")
+                            identity=(rec["package"],rec["version"],rec["architecture"])
                             alias=urllib.parse.unquote(name).removesuffix(".deb").split("_")
                             require(tuple(alias)==identity,"Wrong package version/architecture alias")
                             pins=read_json(DEFINITION)["packages"]
-                            require(rec["Package"] not in pins or rec["Version"]==pins[rec["Package"]],"Wrong pinned package version")
+                            require(rec["package"] not in pins or rec["version"]==pins[rec["package"]],"Wrong pinned package version")
                             require(name not in authenticated or authenticated[name]==identity,"Ambiguous package metadata")
                             authenticated[name]=identity
             finally:

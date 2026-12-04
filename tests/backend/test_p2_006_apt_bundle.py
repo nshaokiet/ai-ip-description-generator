@@ -606,3 +606,93 @@ def test_normal_acceptance_acquisition_policy_remains_unchanged():
     assert b.SEED_MAX_PASSES == 8
     assert b.SEED_HTTP_BACKOFF == (30, 60, 120)
     assert b.SEED_MAX_CONSECUTIVE_HTTP_FAILURES == 4
+
+
+def _parse_raw(raw_bytes, *, suite="noble", component="universe"):
+    expected = (len(raw_bytes), hashlib.sha256(raw_bytes).hexdigest())
+    return list(b.records(io.BytesIO(raw_bytes), expected, suite=suite, component=component))
+
+
+def test_deb822_valid_syntax_variants_and_real_empty_header_stanza():
+    # Reproduces real Ubuntu 24.04 noble/universe line 38611 ('X-Cargo-Built-Using:\n')
+    # plus colon-space, colon-no-space, horizontal whitespace, multiline continuation,
+    # unknown valid field names, and multi-record boundaries.
+    h1 = "a" * 64
+    h2 = "b" * 64
+    raw = (
+        f"Package: sample-rust-tool\n"
+        f"Version:1.0-1\n"
+        f"Architecture: \t amd64 \t\n"
+        f"Filename: pool/universe/s/sample-rust-tool/sample-rust-tool_1.0-1_amd64.deb\n"
+        f"Size: 123\n"
+        f"SHA256: {h1}\n"
+        f"X-Cargo-Built-Using:\n"
+        f"X-Custom-Header: \t \n"
+        f"Description:\n"
+        f" First continuation line\n"
+        f"\tSecond tab continuation line\n"
+        f"\n"
+        f"package: second-pkg\n"
+        f"version: 2.0\n"
+        f"architecture: all\n"
+        f"filename: pool/universe/s/second-pkg/second-pkg_2.0_all.deb\n"
+        f"size: 456\n"
+        f"sha256: {h2}\n"
+    ).encode("utf-8")
+    recs = _parse_raw(raw)
+    assert len(recs) == 2
+    assert recs[0]["package"] == "sample-rust-tool"
+    assert recs[0]["version"] == "1.0-1"
+    assert recs[0]["architecture"] == "amd64"
+    assert recs[0]["x-cargo-built-using"] == ""
+    assert recs[0]["x-custom-header"] == ""
+    assert recs[0]["description"] == ""
+    assert recs[1]["package"] == "second-pkg"
+    assert recs[1]["sha256"] == h2
+
+
+@pytest.mark.parametrize("bad_raw,expected_cat", [
+    (b"-BadField: 1\n", "INVALID_FIELD_NAME"),
+    (b"#CommentField: 1\n", "INVALID_FIELD_NAME"),
+    (b"Bad Space: 1\n", "INVALID_FIELD_NAME"),
+    (b": missing-name\n", "INVALID_FIELD_NAME"),
+    (b"NoColonLine\n", "MISSING_COLON"),
+    (b"Package: a\nPackage: b\n", "DUPLICATE_FIELD_NAME"),
+    (b"Package: a\npackage: b\n", "DUPLICATE_FIELD_NAME"),
+    (b" orphan continuation line\nPackage: a\n", "ORPHAN_CONTINUATION"),
+    (b"\torphan tab continuation\n", "ORPHAN_CONTINUATION"),
+    (b"Package:\n", "EMPTY_AUTH_FIELD"),
+    (b"Version:   \t \n", "EMPTY_AUTH_FIELD"),
+    (b"Architecture:\n", "EMPTY_AUTH_FIELD"),
+    (b"Filename:\n", "EMPTY_AUTH_FIELD"),
+    (b"Size:\n", "EMPTY_AUTH_FIELD"),
+    (b"SHA256:\n", "EMPTY_AUTH_FIELD"),
+    (b"Package: a\n continued-pkg\n", "MULTILINE_AUTH_FIELD"),
+    (b"Version: 1\n continued-ver\n", "MULTILINE_AUTH_FIELD"),
+    (b"Architecture: amd64\n extra\n", "MULTILINE_AUTH_FIELD"),
+    (b"Filename: pool/main/a/a.deb\n extra\n", "MULTILINE_AUTH_FIELD"),
+    (b"Size: 10\n 20\n", "MULTILINE_AUTH_FIELD"),
+    (b"SHA256: " + b"a" * 64 + b"\n extra\n", "MULTILINE_AUTH_FIELD"),
+    (b"Package: \xff\xfe\n", "INVALID_UTF8"),
+    (b"Description: ok\n \xff\xfe\n", "INVALID_UTF8"),
+])
+def test_deb822_malformed_ambiguous_and_invalid_inputs_rejected_with_sanitized_diagnostics(bad_raw, expected_cat, capsys):
+    expected = (len(bad_raw), hashlib.sha256(bad_raw).hexdigest())
+    with pytest.raises(b.BundleError, match="Malformed package record"):
+        list(b.records(io.BytesIO(bad_raw), expected, suite="noble", component="universe"))
+    events, out = _bundle_events(capsys)
+    assert events[-1]["stage"] == "parser_rejection"
+    assert events[-1]["suite"] == "noble"
+    assert events[-1]["component"] == "universe"
+    assert events[-1]["category"] == expected_cat
+    assert events[-1]["line_ordinal"] >= 1
+    assert events[-1]["record_ordinal"] >= 1
+    assert "orphan" not in out and "continued-pkg" not in out
+
+
+def test_deb822_raw_byte_hash_and_size_mismatch_rejected():
+    raw = b"Package: a\nVersion: 1\nArchitecture: amd64\n"
+    with pytest.raises(b.BundleError, match="Authenticated index hash/size mismatch"):
+        list(b.records(io.BytesIO(raw), (len(raw), "0" * 64)))
+    with pytest.raises(b.BundleError, match="Index bounds exceeded"):
+        list(b.records(io.BytesIO(raw), (len(raw) - 1, hashlib.sha256(raw).hexdigest())))
