@@ -696,3 +696,336 @@ def test_deb822_raw_byte_hash_and_size_mismatch_rejected():
         list(b.records(io.BytesIO(raw), (len(raw), "0" * 64)))
     with pytest.raises(b.BundleError, match="Index bounds exceeded"):
         list(b.records(io.BytesIO(raw), (len(raw) - 1, hashlib.sha256(raw).hexdigest())))
+
+
+def _make_synthetic_metadata_corpus():
+    """Build a complete synthetic 9-object corpus (3 InRelease + 6 Packages.gz) with amd64 + all records."""
+    raw_by_key = {}
+    gz_by_key = {}
+    inrelease_by_suite = {}
+    anchors = {}
+    url_payloads = {}
+    for suite in b.SUITES:
+        sha_lines = []
+        for comp in b.COMPONENTS:
+            h_amd = hashlib.sha256(f"{suite}-{comp}-amd64".encode()).hexdigest()
+            h_all = hashlib.sha256(f"{suite}-{comp}-all".encode()).hexdigest()
+            raw = (
+                f"Package: pkg-{suite}-{comp}-amd64\n"
+                f"Version: 1.0-1\n"
+                f"Architecture: amd64\n"
+                f"Filename: pool/{comp}/p/pkg-{suite}-{comp}-amd64_1.0-1_amd64.deb\n"
+                f"Size: 100\n"
+                f"SHA256: {h_amd}\n"
+                f"X-Cargo-Built-Using:\n"
+                f"\n"
+                f"Package: pkg-{suite}-{comp}-all\n"
+                f"Version: 1.0-1\n"
+                f"Architecture: all\n"
+                f"Filename: pool/{comp}/p/pkg-{suite}-{comp}-all_1.0-1_all.deb\n"
+                f"Size: 200\n"
+                f"SHA256: {h_all}\n"
+                f"\n"
+            ).encode("utf-8")
+            gz = gzip.compress(raw, mtime=0)
+            raw_by_key[(suite, comp)] = raw
+            gz_by_key[(suite, comp)] = gz
+            sha_lines.append(f" {hashlib.sha256(raw).hexdigest()} {len(raw)} {comp}/binary-amd64/Packages")
+            sha_lines.append(f" {hashlib.sha256(gz).hexdigest()} {len(gz)} {comp}/binary-amd64/Packages.gz")
+            url_payloads[b._packages_gz_url(suite, comp)] = gz
+        inrelease = (
+            f"Origin: Ubuntu\n"
+            f"Suite: {suite}\n"
+            f"Codename: noble\n"
+            f"SHA256:\n" + "\n".join(sha_lines) + "\n"
+        ).encode("utf-8")
+        inrelease_by_suite[suite] = inrelease
+        anchors[suite] = hashlib.sha256(inrelease).hexdigest()
+        url_payloads[b._inrelease_url(suite)] = inrelease
+    return url_payloads, anchors, inrelease_by_suite, gz_by_key, raw_by_key
+
+
+class _FakeMetaResponse:
+    def __init__(self, url, body, *, status=200, headers=None, actual_url=None):
+        self._buf = io.BytesIO(body)
+        self._url = actual_url or url
+        self.status = status
+        hdrs = {"Content-Encoding": "identity", "Content-Length": str(len(body))}
+        if headers is not None:
+            hdrs.update(headers)
+        self.headers = hdrs
+
+    def geturl(self):
+        return self._url
+
+    def read(self, n=-1):
+        return self._buf.read(n)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class _ScriptedMetaOpener:
+    def __init__(self, url_payloads, overrides=None):
+        self.url_payloads = dict(url_payloads)
+        self.overrides = {k: list(v) for k, v in (overrides or {}).items()}
+        self.calls = []
+
+    def open(self, req, timeout=30):
+        url = req.full_url
+        self.calls.append((url, timeout))
+        if url in self.overrides and self.overrides[url]:
+            action = self.overrides[url].pop(0)
+            if isinstance(action, BaseException):
+                raise action
+            if callable(action):
+                return action(url)
+            return action
+        return _FakeMetaResponse(url, self.url_payloads[url])
+
+
+def test_minimal_metadata_nine_object_success_and_exact_apt_lists(tmp_path):
+    payloads, anchors, _, _, _ = _make_synthetic_metadata_corpus()
+    opener = _ScriptedMetaOpener(payloads)
+    stage = tmp_path / "stage"; stage.mkdir()
+    root = tmp_path / "data"; root.mkdir()
+    lists = tmp_path / "lists"
+
+    signed = b.fetch_metadata(stage, anchors=anchors, verifier=lambda _p: None, opener=opener)
+    assert set(signed) == set(b.SUITES)
+    assert len(opener.calls) == 9
+    called_urls = {u for u, _ in opener.calls}
+    expected_urls = {b._inrelease_url(s) for s in b.SUITES} | {b._packages_gz_url(s, c) for s in b.SUITES for c in b.COMPONENTS}
+    assert called_urls == expected_urls
+    assert all("Translation" not in u and "Commands" not in u for u in called_urls)
+    assert {p.name for p in stage.iterdir()} == b._expected_meta_names()
+
+    out_lists = b.materialize_authenticated_lists(stage, root, lists, anchors=anchors, verifier=lambda _p: None)
+    assert out_lists == lists
+    list_names = {p.name for p in lists.iterdir()}
+    expected_list_names = {
+        f"snapshot.ubuntu.com_ubuntu_{b.normal.SNAPSHOT}_dists_{s}_InRelease" for s in b.SUITES
+    } | {
+        f"snapshot.ubuntu.com_ubuntu_{b.normal.SNAPSHOT}_dists_{s}_{c}_binary-amd64_Packages" for s in b.SUITES for c in b.COMPONENTS
+    }
+    assert list_names == expected_list_names
+    # Verify Architecture: all records are preserved in materialized binary-amd64_Packages
+    sample = (lists / f"snapshot.ubuntu.com_ubuntu_{b.normal.SNAPSHOT}_dists_noble_main_binary-amd64_Packages").read_text(encoding="utf-8")
+    assert "Architecture: amd64" in sample
+    assert "Architecture: all" in sample
+
+
+@pytest.mark.parametrize("status_code", [500, 502, 503, 504])
+def test_minimal_metadata_selective_retention_and_http5xx_retry(tmp_path, status_code):
+    payloads, anchors, _, _, _ = _make_synthetic_metadata_corpus()
+    inrel_url = b._inrelease_url("noble-updates")
+    pkg_url = b._packages_gz_url("noble-security", "universe")
+    overrides = {
+        inrel_url: [b.urllib.error.HTTPError(inrel_url, status_code, "Transient", {}, None)],
+        pkg_url: [b.urllib.error.HTTPError(pkg_url, status_code, "Transient", {}, None)],
+    }
+    opener = _ScriptedMetaOpener(payloads, overrides)
+    sleeps = []
+    stage = tmp_path / "stage"; stage.mkdir()
+    b.fetch_metadata(stage, anchors=anchors, verifier=lambda _p: None, opener=opener, sleeper=sleeps.append)
+    # Already verified objects (the other 7) must be fetched ONLY ONCE.
+    counts = {}
+    for u, _ in opener.calls:
+        counts[u] = counts.get(u, 0) + 1
+    assert counts[inrel_url] == 2
+    assert counts[pkg_url] == 2
+    for u, c in counts.items():
+        if u not in (inrel_url, pkg_url):
+            assert c == 1, f"Already verified object re-fetched: {u}"
+    assert sleeps == [5]
+
+
+@pytest.mark.parametrize("bad_code", [301, 302, 403, 404])
+def test_minimal_metadata_permanent_and_redirect_http_fail_closed_no_retry(tmp_path, bad_code):
+    payloads, anchors, _, _, _ = _make_synthetic_metadata_corpus()
+    target = b._inrelease_url("noble")
+    opener = _ScriptedMetaOpener(payloads, {target: [b.urllib.error.HTTPError(target, bad_code, "Err", {}, None)]})
+    stage = tmp_path / "stage"; stage.mkdir()
+    with pytest.raises(b.BundleError, match=f"Metadata HTTP rejected \\({bad_code}\\)"):
+        b.fetch_metadata(stage, anchors=anchors, verifier=lambda _p: None, opener=opener, sleeper=lambda _: pytest.fail("must not retry"))
+    assert len(opener.calls) == 1
+    assert not any(stage.iterdir())
+
+
+def test_minimal_metadata_tls_and_origin_redirect_fail_closed_no_retry(tmp_path):
+    payloads, anchors, _, _, _ = _make_synthetic_metadata_corpus()
+    target = b._inrelease_url("noble")
+    stage1 = tmp_path / "s1"; stage1.mkdir()
+    opener1 = _ScriptedMetaOpener(payloads, {target: [b.urllib.error.URLError(b.ssl.SSLCertVerificationError("bad cert"))]})
+    with pytest.raises(b.BundleError, match="Metadata TLS verification failed"):
+        b.fetch_metadata(stage1, anchors=anchors, verifier=lambda _p: None, opener=opener1, sleeper=lambda _: pytest.fail("must not retry"))
+
+    stage2 = tmp_path / "s2"; stage2.mkdir()
+    opener2 = _ScriptedMetaOpener(payloads, {target: [_FakeMetaResponse(target, payloads[target], actual_url="https://evil.example/InRelease")]})
+    with pytest.raises(b.BundleError, match="Unexpected metadata origin or redirect"):
+        b.fetch_metadata(stage2, anchors=anchors, verifier=lambda _p: None, opener=opener2, sleeper=lambda _: pytest.fail("must not retry"))
+
+
+def test_minimal_metadata_invalid_signature_and_wrong_inrelease_anchor_fail_closed(tmp_path):
+    payloads, anchors, _, _, _ = _make_synthetic_metadata_corpus()
+    stage1 = tmp_path / "s1"; stage1.mkdir()
+    def bad_sig(_p):
+        raise b.BundleError("Ubuntu signature rejected")
+    with pytest.raises(b.BundleError, match="Ubuntu signature rejected"):
+        b.fetch_metadata(stage1, anchors=anchors, verifier=bad_sig, opener=_ScriptedMetaOpener(payloads), sleeper=lambda _: pytest.fail("must not retry"))
+    assert not any(stage1.iterdir())
+
+    stage2 = tmp_path / "s2"; stage2.mkdir()
+    bad_anchors = dict(anchors); bad_anchors["noble"] = "0" * 64
+    with pytest.raises(b.BundleError, match="Wrong snapshot metadata"):
+        b.fetch_metadata(stage2, anchors=bad_anchors, verifier=lambda _p: None, opener=_ScriptedMetaOpener(payloads), sleeper=lambda _: pytest.fail("must not retry"))
+    assert not any(stage2.iterdir())
+
+
+def test_minimal_metadata_compressed_and_raw_size_digest_and_gzip_defects_fail_closed(tmp_path):
+    payloads, anchors, _, _, _ = _make_synthetic_metadata_corpus()
+    pkg_url = b._packages_gz_url("noble", "main")
+
+    # Wrong compressed digest (same length)
+    bad_gz = bytearray(payloads[pkg_url]); bad_gz[-1] ^= 0xFF
+    stage1 = tmp_path / "s1"; stage1.mkdir()
+    with pytest.raises(b.BundleError, match="Metadata digest mismatch"):
+        b.fetch_metadata(stage1, anchors=anchors, verifier=lambda _p: None, opener=_ScriptedMetaOpener(payloads, {pkg_url: [_FakeMetaResponse(pkg_url, bytes(bad_gz))]}))
+
+    # Wrong compressed Content-Length
+    stage2 = tmp_path / "s2"; stage2.mkdir()
+    with pytest.raises(b.BundleError, match="Metadata Content-Length mismatch"):
+        b.fetch_metadata(stage2, anchors=anchors, verifier=lambda _p: None, opener=_ScriptedMetaOpener(payloads, {pkg_url: [_FakeMetaResponse(pkg_url, payloads[pkg_url], headers={"Content-Length": "999999"})]}))
+
+    # Malformed gzip bytes matching signed compressed hash -> rejected at decompression
+    malformed = b"NOT_A_VALID_GZIP_STREAM_AT_ALL"
+    m_sha = hashlib.sha256(malformed).hexdigest()
+    stage3 = tmp_path / "s3"; stage3.mkdir()
+    # Build corpus where noble/main Packages.gz points to malformed bytes
+    inrel = (
+        f"Origin: Ubuntu\nSuite: noble\nCodename: noble\nSHA256:\n"
+        f" {hashlib.sha256(b'Package: a\\n').hexdigest()} 11 main/binary-amd64/Packages\n"
+        f" {m_sha} {len(malformed)} main/binary-amd64/Packages.gz\n"
+        f" {hashlib.sha256(b'Package: b\\n').hexdigest()} 11 universe/binary-amd64/Packages\n"
+        f" {hashlib.sha256(gzip.compress(b'Package: b\\n', mtime=0)).hexdigest()} {len(gzip.compress(b'Package: b\\n', mtime=0))} universe/binary-amd64/Packages.gz\n"
+    ).encode("utf-8")
+    p3 = dict(payloads); a3 = dict(anchors)
+    p3[b._inrelease_url("noble")] = inrel; a3["noble"] = hashlib.sha256(inrel).hexdigest()
+    p3[pkg_url] = malformed
+    with pytest.raises(b.BundleError, match="Malformed gzip package index"):
+        b.fetch_metadata(stage3, anchors=a3, verifier=lambda _p: None, opener=_ScriptedMetaOpener(p3))
+
+    # Oversized raw expansion (decompression bomb beyond signed raw size)
+    big_raw = b"Package: a\n" * 500
+    big_gz = gzip.compress(big_raw, mtime=0)
+    inrel4 = (
+        f"Origin: Ubuntu\nSuite: noble\nCodename: noble\nSHA256:\n"
+        f" {hashlib.sha256(b'Package: a\\n').hexdigest()} 11 main/binary-amd64/Packages\n"
+        f" {hashlib.sha256(big_gz).hexdigest()} {len(big_gz)} main/binary-amd64/Packages.gz\n"
+        f" {hashlib.sha256(b'Package: b\\n').hexdigest()} 11 universe/binary-amd64/Packages\n"
+        f" {hashlib.sha256(gzip.compress(b'Package: b\\n', mtime=0)).hexdigest()} {len(gzip.compress(b'Package: b\\n', mtime=0))} universe/binary-amd64/Packages.gz\n"
+    ).encode("utf-8")
+    p4 = dict(payloads); a4 = dict(anchors)
+    p4[b._inrelease_url("noble")] = inrel4; a4["noble"] = hashlib.sha256(inrel4).hexdigest()
+    p4[pkg_url] = big_gz
+    stage4 = tmp_path / "s4"; stage4.mkdir()
+    with pytest.raises(b.BundleError, match="Index bounds exceeded"):
+        b.fetch_metadata(stage4, anchors=a4, verifier=lambda _p: None, opener=_ScriptedMetaOpener(p4))
+
+    # Strict Deb822 rejection inside fetch_metadata
+    bad_deb = b"NoColonMalformedLine\n"
+    bad_deb_gz = gzip.compress(bad_deb, mtime=0)
+    inrel5 = (
+        f"Origin: Ubuntu\nSuite: noble\nCodename: noble\nSHA256:\n"
+        f" {hashlib.sha256(bad_deb).hexdigest()} {len(bad_deb)} main/binary-amd64/Packages\n"
+        f" {hashlib.sha256(bad_deb_gz).hexdigest()} {len(bad_deb_gz)} main/binary-amd64/Packages.gz\n"
+        f" {hashlib.sha256(b'Package: b\\n').hexdigest()} 11 universe/binary-amd64/Packages\n"
+        f" {hashlib.sha256(gzip.compress(b'Package: b\\n', mtime=0)).hexdigest()} {len(gzip.compress(b'Package: b\\n', mtime=0))} universe/binary-amd64/Packages.gz\n"
+    ).encode("utf-8")
+    p5 = dict(payloads); a5 = dict(anchors)
+    p5[b._inrelease_url("noble")] = inrel5; a5["noble"] = hashlib.sha256(inrel5).hexdigest()
+    p5[pkg_url] = bad_deb_gz
+    stage5 = tmp_path / "s5"; stage5.mkdir()
+    with pytest.raises(b.BundleError, match="Malformed package record"):
+        b.fetch_metadata(stage5, anchors=a5, verifier=lambda _p: None, opener=_ScriptedMetaOpener(p5))
+
+
+def test_materialize_rejects_missing_or_partial_metadata_and_cleans_lists(tmp_path):
+    payloads, anchors, _, _, _ = _make_synthetic_metadata_corpus()
+    stage = tmp_path / "stage"; stage.mkdir()
+    b.fetch_metadata(stage, anchors=anchors, verifier=lambda _p: None, opener=_ScriptedMetaOpener(payloads))
+
+    # Add unexpected .part file -> rejected before creating lists
+    (stage / "noble.InRelease.part").write_bytes(b"partial")
+    with pytest.raises(b.BundleError, match="Incomplete or unexpected authenticated metadata"):
+        b.materialize_authenticated_lists(stage, tmp_path / "r1", tmp_path / "l1", anchors=anchors, verifier=lambda _p: None)
+    assert not (tmp_path / "l1").exists()
+
+    # Remove .part and remove one required file -> rejected
+    (stage / "noble.InRelease.part").unlink()
+    (stage / "noble-universe.Packages.gz").unlink()
+    with pytest.raises(b.BundleError, match="Incomplete or unexpected authenticated metadata"):
+        b.materialize_authenticated_lists(stage, tmp_path / "r2", tmp_path / "l2", anchors=anchors, verifier=lambda _p: None)
+    assert not (tmp_path / "l2").exists()
+
+
+def test_minimal_metadata_deadline_budget_and_retry_exhaustion(tmp_path):
+    payloads, anchors, _, _, _ = _make_synthetic_metadata_corpus()
+    # Hard 300s stage cap cannot be exceeded
+    stage0 = tmp_path / "s0"; stage0.mkdir()
+    with pytest.raises(b.BundleError, match="Invalid metadata stage deadline"):
+        b.fetch_metadata(stage0, anchors=anchors, verifier=lambda _p: None, opener=_ScriptedMetaOpener(payloads), deadline_seconds=301)
+
+    # Hard deadline exhaustion mid-stage
+    now = [0.0]
+    def tick():
+        now[0] += 10.0
+        return now[0]
+    stage1 = tmp_path / "s1"; stage1.mkdir()
+    with pytest.raises(b.BundleError, match="Metadata acquisition deadline exceeded"):
+        b.fetch_metadata(stage1, anchors=anchors, verifier=lambda _p: None, opener=_ScriptedMetaOpener(payloads), clock=tick, deadline_seconds=25)
+
+    # Consecutive transient failure limit (4 consecutive stalled passes)
+    stage2 = tmp_path / "s2"; stage2.mkdir()
+    sleeps = []
+    # Make all 3 suites fail on every pass so made_progress is False
+    all_fail = {b._inrelease_url(s): [b.urllib.error.HTTPError(b._inrelease_url(s), 503, "Unavailable", {}, None)] * 10 for s in b.SUITES}
+    with pytest.raises(b.BundleError, match="Seed metadata transient failure limit reached"):
+        b.fetch_metadata(stage2, anchors=anchors, verifier=lambda _p: None, opener=_ScriptedMetaOpener(payloads, all_fail), sleeper=sleeps.append)
+    assert sleeps == [5, 10, 20]
+
+    # Global SeedBudget caps metadata stage limit at <= 300 and respects job reserve
+    class _FakeJob:
+        def __init__(self, rem): self._rem = rem
+        def remaining(self): return self._rem
+    sb = b.SeedBudget(clock=lambda: 0.0, job=_FakeJob(720.0))
+    assert sb.limit(b.METADATA_STAGE_SECONDS) == 120.0
+    sb2 = b.SeedBudget(clock=lambda: 0.0, job=_FakeJob(2700.0))
+    assert sb2.limit(b.METADATA_STAGE_SECONDS) == 300.0
+
+
+def test_produce_never_admits_resolver_or_publishes_when_metadata_fails(tmp_path, monkeypatch):
+    monkeypatch.setattr(b, "context", lambda: (b.REPOSITORY, 1, 1, "a" * 40))
+    class _FakeJob:
+        def remaining(self): return 2600.0
+    monkeypatch.setattr(b.normal, "_ci_job_budget", lambda **kw: _FakeJob())
+    monkeypatch.setattr(b, "sources", lambda qa: (qa / "sources.list").write_text("deb ..."))
+    seen_cmd = []
+    def fake_cmd(args, limit, **kw):
+        seen_cmd.append((args, limit, kw))
+        return subprocess.CompletedProcess(args, 65, "", "")
+    monkeypatch.setattr(b, "command", fake_cmd)
+    monkeypatch.setattr(b, "materialize_authenticated_lists", lambda *a, **kw: pytest.fail("must not materialize on failed fetch_meta"))
+    monkeypatch.setattr(b, "resolve", lambda *a, **kw: pytest.fail("must not admit resolver on failed fetch_meta"))
+    monkeypatch.setattr(b, "install", lambda *a, **kw: pytest.fail("must not install on failed fetch_meta"))
+    out = tmp_path / "out"
+    with pytest.raises(b.BundleError, match="Seed indexes incomplete"):
+        b.produce(out)
+    assert len(seen_cmd) == 1
+    assert seen_cmd[0][0][2] == "fetch_meta"
+    assert seen_cmd[0][1] == 300
+    assert seen_cmd[0][2]["stage"] == "seed_indexes"
+    assert not (out / "bundle.tar.gz").exists()

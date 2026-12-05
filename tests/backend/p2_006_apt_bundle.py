@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import ssl
 import stat
 import subprocess
 import sys
@@ -19,6 +20,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+import zlib
 import p2_006_package_acquisition as normal
 
 SCHEMA = 1
@@ -29,6 +31,11 @@ SEED_HTTP_BACKOFF = (30, 60, 120)
 SEED_MAX_CONSECUTIVE_HTTP_FAILURES = 4
 SEED_NON_HTTP_BACKOFF = 10
 SEED_MAX_NON_HTTP_STALLS = 2
+METADATA_STAGE_SECONDS = 300
+METADATA_MAX_INRELEASE_BYTES = 2 * 1024 * 1024
+METADATA_MAX_PASSES = 6
+METADATA_HTTP_BACKOFF = (5, 10, 20)
+METADATA_MAX_CONSECUTIVE_HTTP_FAILURES = 4
 MAX_ARCHIVE = 256 * 1024**2
 MAX_EXPANDED = 1024 * 1024**2
 REPOSITORY = "nshaokiet/ai-ip-description-generator"
@@ -314,6 +321,236 @@ def progress(root,plan):
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
 
+
+def _inrelease_url(suite):
+    return f"https://snapshot.ubuntu.com/ubuntu/{normal.SNAPSHOT}/dists/{suite}/InRelease"
+
+
+def _packages_gz_url(suite, comp):
+    return f"https://snapshot.ubuntu.com/ubuntu/{normal.SNAPSHOT}/dists/{suite}/{comp}/binary-amd64/Packages.gz"
+
+
+def _expected_meta_names():
+    return frozenset({f"{s}.InRelease" for s in SUITES} | {f"{s}-{c}.Packages.gz" for s in SUITES for c in COMPONENTS})
+
+
+def _download_meta_object(url, part, *, max_bytes, deadline, clock, opener, target_name, expected_size=None, expected_sha256=None):
+    remaining = deadline - clock()
+    require(remaining > 0, "Metadata acquisition deadline exceeded")
+    client = opener or urllib.request.build_opener(NoRedirect)
+    req = urllib.request.Request(url, headers={"Accept-Encoding": "identity"})
+    try:
+        response = client.open(req, timeout=min(30, remaining))
+    except urllib.error.HTTPError as exc:
+        emit("seed_meta_http", target=target_name, status=exc.code)
+        if exc.code in (500, 502, 503, 504):
+            return "TRANSIENT_HTTP_5XX"
+        raise BundleError(f"Metadata HTTP rejected ({exc.code})") from exc
+    except ssl.SSLError as exc:
+        raise BundleError("Metadata TLS verification failed") from exc
+    except urllib.error.URLError as exc:
+        if isinstance(exc.reason, ssl.SSLError):
+            raise BundleError("Metadata TLS verification failed") from exc
+        if isinstance(exc.reason, TimeoutError):
+            return "TRANSIENT_TIMEOUT"
+        raise BundleError("Metadata transport rejected") from exc
+    except TimeoutError:
+        return "TRANSIENT_TIMEOUT"
+    try:
+        with response:
+            require(response.status == 200, "Unexpected metadata HTTP status")
+            require(response.geturl() == url, "Unexpected metadata origin or redirect")
+            require(response.headers.get("Content-Encoding", "identity") == "identity", "Unexpected metadata content encoding")
+            cl_hdr = response.headers.get("Content-Length")
+            cl = None
+            if cl_hdr is not None:
+                require(isinstance(cl_hdr, str) and cl_hdr.isdecimal(), "Invalid metadata Content-Length")
+                cl = int(cl_hdr)
+                if expected_size is not None:
+                    require(cl == expected_size, "Metadata Content-Length mismatch")
+                else:
+                    require(0 < cl <= max_bytes, "Metadata Content-Length out of bounds")
+            h = hashlib.sha256()
+            count = 0
+            with part.open("wb") as out:
+                while True:
+                    require(clock() < deadline, "Metadata acquisition deadline exceeded")
+                    block = response.read(64 * 1024)
+                    if not block:
+                        break
+                    count += len(block)
+                    require(count <= max_bytes, "Metadata response size limit exceeded")
+                    h.update(block)
+                    out.write(block)
+            require(count > 0, "Empty metadata response")
+            if cl is not None:
+                require(count == cl, "Metadata truncated relative to Content-Length")
+            if expected_size is not None:
+                require(count == expected_size, "Metadata byte count mismatch")
+            if expected_sha256 is not None:
+                require(h.hexdigest() == expected_sha256, "Metadata digest mismatch")
+        return "OK"
+    except TimeoutError:
+        part.unlink(missing_ok=True)
+        return "TRANSIENT_TIMEOUT"
+    except BaseException:
+        part.unlink(missing_ok=True)
+        raise
+
+
+def fetch_metadata(
+    stage_dir,
+    *,
+    anchors=ANCHORS,
+    verifier=signature,
+    opener=None,
+    clock=time.monotonic,
+    sleeper=time.sleep,
+    deadline_seconds=METADATA_STAGE_SECONDS,
+):
+    """Acquire and authenticate exactly 3 InRelease + 6 binary-amd64/Packages.gz in-run."""
+    stage_dir = Path(stage_dir)
+    require(not stage_dir.is_symlink() and stage_dir.is_dir(), "Unsafe metadata staging directory")
+    require(not any(stage_dir.iterdir()), "Fresh metadata staging directory required")
+    require(0 < deadline_seconds <= METADATA_STAGE_SECONDS, "Invalid metadata stage deadline")
+    deadline = clock() + deadline_seconds
+    signed_tables = {}
+    verified_packages = set()
+    consecutive_stalls = 0
+    for iteration in range(METADATA_MAX_PASSES):
+        pass_transient = False
+        made_progress = False
+        for suite in SUITES:
+            if suite in signed_tables:
+                continue
+            part = stage_dir / f"{suite}.InRelease.part"
+            final = stage_dir / f"{suite}.InRelease"
+            status = _download_meta_object(
+                _inrelease_url(suite),
+                part,
+                max_bytes=METADATA_MAX_INRELEASE_BYTES,
+                deadline=deadline,
+                clock=clock,
+                opener=opener,
+                target_name=f"{suite}.InRelease",
+            )
+            if status != "OK":
+                pass_transient = True
+                continue
+            try:
+                require(clock() < deadline, "Metadata acquisition deadline exceeded")
+                signed = release(part, suite, anchors=anchors, verifier=verifier)
+                for comp in COMPONENTS:
+                    gz_key = f"{comp}/binary-amd64/Packages.gz"
+                    raw_key = f"{comp}/binary-amd64/Packages"
+                    require(gz_key in signed and raw_key in signed, "Missing required signed component index")
+                    require(0 < signed[gz_key][0] <= MAX_ARCHIVE and 0 < signed[raw_key][0] <= MAX_EXPANDED, "Signed metadata bounds exceeded")
+                part.replace(final)
+            except BaseException:
+                part.unlink(missing_ok=True)
+                raise
+            signed_tables[suite] = signed
+            made_progress = True
+        for suite in SUITES:
+            if suite not in signed_tables:
+                continue
+            signed = signed_tables[suite]
+            for comp in COMPONENTS:
+                key = (suite, comp)
+                if key in verified_packages:
+                    continue
+                comp_size, comp_sha = signed[f"{comp}/binary-amd64/Packages.gz"]
+                raw_expected = signed[f"{comp}/binary-amd64/Packages"]
+                part = stage_dir / f"{suite}-{comp}.Packages.gz.part"
+                final = stage_dir / f"{suite}-{comp}.Packages.gz"
+                status = _download_meta_object(
+                    _packages_gz_url(suite, comp),
+                    part,
+                    max_bytes=comp_size,
+                    expected_size=comp_size,
+                    expected_sha256=comp_sha,
+                    deadline=deadline,
+                    clock=clock,
+                    opener=opener,
+                    target_name=f"{suite}-{comp}.Packages.gz",
+                )
+                if status != "OK":
+                    pass_transient = True
+                    continue
+                try:
+                    with gzip.open(part, "rb") as gz:
+                        for _ in records(gz, raw_expected, suite=suite, component=comp):
+                            require(clock() < deadline, "Metadata acquisition deadline exceeded")
+                    part.replace(final)
+                except (gzip.BadGzipFile, zlib.error, EOFError, OSError) as exc:
+                    part.unlink(missing_ok=True)
+                    raise BundleError("Malformed gzip package index") from exc
+                except BaseException:
+                    part.unlink(missing_ok=True)
+                    raise
+                verified_packages.add(key)
+                made_progress = True
+        if len(signed_tables) == len(SUITES) and len(verified_packages) == len(SUITES) * len(COMPONENTS):
+            require({p.name for p in stage_dir.iterdir()} == _expected_meta_names(), "Unexpected metadata staging object")
+            emit("seed_meta_complete", inrelease_count=len(signed_tables), packages_count=len(verified_packages), passes=iteration + 1)
+            return signed_tables
+        require(pass_transient, "Seed metadata incomplete")
+        consecutive_stalls = 0 if made_progress else consecutive_stalls + 1
+        if consecutive_stalls >= METADATA_MAX_CONSECUTIVE_HTTP_FAILURES:
+            raise BundleError("Seed metadata transient failure limit reached")
+        if iteration == METADATA_MAX_PASSES - 1:
+            raise BundleError("Seed metadata pass budget exhausted")
+        delay = METADATA_HTTP_BACKOFF[min(max(consecutive_stalls - 1, 0), len(METADATA_HTTP_BACKOFF) - 1)]
+        remaining = deadline - clock()
+        require(remaining > delay + 5, "Insufficient metadata backoff budget")
+        emit("seed_meta_retry", pass_number=iteration + 1, verified_inrelease=len(signed_tables), verified_packages=len(verified_packages), backoff_seconds=delay, remaining_seconds=round(remaining, 6))
+        sleeper(delay)
+    raise BundleError("Seed metadata pass budget exhausted")
+
+
+def materialize_authenticated_lists(stage_dir, root, lists, *, anchors=ANCHORS, verifier=signature):
+    """Promote completely authenticated 9-object metadata into root/meta and fresh APT lists."""
+    stage_dir = Path(stage_dir); root = Path(root); lists = Path(lists)
+    require(not stage_dir.is_symlink() and stage_dir.is_dir(), "Unsafe metadata staging directory")
+    actual_names = set()
+    for p in stage_dir.iterdir():
+        st = p.lstat()
+        require(stat.S_ISREG(st.st_mode) and st.st_nlink == 1, "Unsafe staged metadata object")
+        actual_names.add(p.name)
+    require(actual_names == _expected_meta_names(), "Incomplete or unexpected authenticated metadata")
+    require(not lists.exists(), "Require fresh lists")
+    (root / "meta").mkdir(exist_ok=True); (root / "archives").mkdir(exist_ok=True)
+    lists.mkdir(mode=0o755)
+    try:
+        for suite in SUITES:
+            src_in = stage_dir / f"{suite}.InRelease"
+            signed = release(src_in, suite, anchors=anchors, verifier=verifier)
+            shutil.copyfile(src_in, root / "meta" / f"{suite}.InRelease")
+            shutil.copyfile(src_in, lists / f"snapshot.ubuntu.com_ubuntu_{normal.SNAPSHOT}_dists_{suite}_InRelease")
+            for comp in COMPONENTS:
+                src_gz = stage_dir / f"{suite}-{comp}.Packages.gz"
+                gz_key = f"{comp}/binary-amd64/Packages.gz"
+                raw_key = f"{comp}/binary-amd64/Packages"
+                require(gz_key in signed and raw_key in signed, "Missing required signed component index")
+                require((src_gz.stat().st_size, digest(src_gz)) == signed[gz_key], "Staged compressed index mismatch")
+                shutil.copyfile(src_gz, root / "meta" / f"{suite}-{comp}.Packages.gz")
+                dest_path = lists / f"snapshot.ubuntu.com_ubuntu_{normal.SNAPSHOT}_dists_{suite}_{comp}_binary-amd64_Packages"
+                try:
+                    with dest_path.open("wb") as dest, gzip.open(src_gz, "rb") as stream:
+                        class Tee:
+                            def readline(self, n):
+                                b = stream.readline(n)
+                                dest.write(b)
+                                return b
+                        for _ in records(Tee(), signed[raw_key], suite=suite, component=comp):
+                            pass
+                except (gzip.BadGzipFile, zlib.error, EOFError, OSError) as exc:
+                    raise BundleError("Malformed gzip package index") from exc
+    except BaseException:
+        shutil.rmtree(lists, ignore_errors=True)
+        raise
+    return lists
+
 def fetch(plan,root):
     """Child process: finite outer timeout; unverified partials never published."""
     plan=normal.package_plan("\n".join(f"'{u}' {n} {z} SHA256:{h}" for n,(u,z,h) in plan.items()))
@@ -481,10 +718,12 @@ def produce(out):
         _stage("seed_budget");budget=SeedBudget()
         with _isolated_tempdir("p2-006-seed.",dir="/tmp",best_effort_cleanup=True) as qa:
             _stage("seed_indexes");sources(qa)
-            r=command([sys.executable,str(Path(__file__).with_name("p2_006_snapshot_index.py")),str(qa),normal.SNAPSHOT],budget.limit(),stage="seed_indexes")
+            meta_stage=qa/"meta-stage";meta_stage.mkdir(mode=0o700)
+            meta_limit=budget.limit(METADATA_STAGE_SECONDS)
+            r=command([sys.executable,__file__,"fetch_meta",str(meta_stage),str(meta_limit)],meta_limit,stage="seed_indexes")
             require(r.returncode==0,"Seed indexes incomplete")
-            lists=Path(r.stdout.strip());require(lists.parent==qa and lists.is_dir(),"Invalid index handoff")
-            _stage("seed_metadata");root=qa/"data";root.mkdir();populate_metadata(qa,lists,root)
+            _stage("seed_metadata");root=qa/"data";root.mkdir()
+            lists=materialize_authenticated_lists(meta_stage,root,qa/"lists")
             _stage("seed_plan");native_cache=qa/"resolver-cache";native_cache.mkdir();(native_cache/"partial").mkdir()
             plan=resolve(qa,lists,native_cache,empty=True,limit=budget.limit(30))
             m={"schema":SCHEMA,"snapshot":normal.SNAPSHOT,"ubuntu":"24.04","architecture":"amd64","definition_sha256":digest(DEFINITION),"archives":plan}
@@ -546,6 +785,11 @@ def main():
         if mode=="produce":produce(Path(sys.argv[2]))
         elif mode=="install":install(Path(sys.argv[2]))
         elif mode=="fetch":_stage("fetch");return fetch(read_json(Path(sys.argv[2])),Path(sys.argv[3]))
+        elif mode=="fetch_meta":
+            _stage("seed_indexes")
+            limit=float(sys.argv[3]) if len(sys.argv)>3 else METADATA_STAGE_SECONDS
+            fetch_metadata(Path(sys.argv[2]),deadline_seconds=limit)
+            return 0
         elif mode=="artifact":_stage("artifact");download_artifact(*sys.argv[2:])
         else:raise BundleError("Invalid bundle operation")
         return 0
