@@ -1283,3 +1283,102 @@ def test_f01_malformed_raw_uri_controls_and_whitespace_rejected_helper_and_verif
     )
     with pytest.raises((b.BundleError, b.normal.AcquisitionError, ValueError)):
         b.verify(root, anchors=anchors, verifier=lambda _p: None)
+
+
+@pytest.mark.parametrize("url_tilde,url_plus,alias_name", [
+    ("~", "+", "accountsservice_1%3a23.13.9~rc1+git-2ubuntu6.1_amd64.deb"),
+    ("%7e", "+", "accountsservice_1%3a23.13.9%7erc1+git-2ubuntu6.1_amd64.deb"),
+    ("%7E", "%2b", "accountsservice_1%3A23.13.9%7Erc1%2bgit-2ubuntu6.1_amd64.deb"),
+    ("%7e", "%2B", "accountsservice_1%3a23.13.9~rc1%2Bgit-2ubuntu6.1_amd64.deb"),
+])
+def test_contract_encoded_tilde_plus_and_epoch_alias_public_verify(tmp_path, url_tilde, url_plus, alias_name):
+    blob = b"synthetic-tilde-plus-epoch-deb"
+    sha = hashlib.sha256(blob).hexdigest()
+    rec = (
+        f"Package: accountsservice\nVersion: 1:23.13.9~rc1+git-2ubuntu6.1\nArchitecture: amd64\n"
+        f"Filename: pool/main/a/accountsservice/accountsservice_23.13.9~rc1+git-2ubuntu6.1_amd64.deb\n"
+        f"Size: {len(blob)}\nSHA256: {sha}\n\n"
+    ).encode("utf-8")
+    orig_url = (
+        f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/"
+        f"pool/main/a/accountsservice/accountsservice_23.13.9{url_tilde}rc1{url_plus}git-2ubuntu6.1_amd64.deb"
+    )
+    root, anchors = _build_verify_bundle_dir(
+        tmp_path,
+        {("noble", "main"): rec},
+        {alias_name: [orig_url, len(blob), sha]},
+        {alias_name: blob},
+    )
+    m = b.verify(root, anchors=anchors, verifier=lambda _p: None, lists=tmp_path / "consumer_lists")
+    assert m["archives"][alias_name][0] == orig_url
+    assert (tmp_path / "consumer_lists").is_dir()
+
+
+@pytest.mark.parametrize("colon_url", [
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/acpid/acpid_1:2.0.34_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/acpid/acpid_1%3a2.0.34_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/acpid/acpid_1%3A2.0.34_amd64.deb",
+])
+def test_contract_context_specific_colon_rejected_in_pool_url_but_allowed_in_alias(colon_url):
+    # Colon / %3a is valid in archive alias (Version epoch), NOT in signed Filename / pool URL path.
+    assert b._decode_archive_alias("acpid_1%3a2.0.34~rc1%2b1_amd64.deb") == ("acpid", "1:2.0.34~rc1+1", "amd64")
+    with pytest.raises(b.BundleError, match="Invalid archive pool path"):
+        b._archive_url_path_key(colon_url)
+
+
+def test_contract_early_plan_rejection_before_archive_download_in_produce(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(b, "context", lambda: (b.REPOSITORY, 1, 1, "a" * 40))
+    class _FakeJob:
+        def remaining(self): return 2600.0
+    monkeypatch.setattr(b.normal, "_ci_job_budget", lambda **kw: _FakeJob())
+    monkeypatch.setattr(b, "sources", lambda qa: (qa / "sources.list").write_text("deb ..."))
+    monkeypatch.setattr(b, "command", lambda args, limit, **kw: subprocess.CompletedProcess(args, 0, "", ""))
+
+    def fake_materialize(_stage, root, lists):
+        # Populate empty signed metadata in root/meta so _authenticate_plan_metadata runs against real meta layout
+        (root / "meta").mkdir(parents=True, exist_ok=True)
+        (root / "archives").mkdir(parents=True, exist_ok=True)
+        lists.mkdir(parents=True, exist_ok=True)
+        for s in b.SUITES:
+            sha_lines = []
+            for c in b.COMPONENTS:
+                gz = gzip.compress(b"", mtime=0)
+                (root / "meta" / f"{s}-{c}.Packages.gz").write_bytes(gz)
+                sha_lines.append(f" {hashlib.sha256(b'').hexdigest()} 0 {c}/binary-amd64/Packages")
+                sha_lines.append(f" {hashlib.sha256(gz).hexdigest()} {len(gz)} {c}/binary-amd64/Packages.gz")
+            inrel = (f"Origin: Ubuntu\nSuite: {s}\nCodename: noble\nSHA256:\n" + "\n".join(sha_lines) + "\n").encode("utf-8")
+            (root / "meta" / f"{s}.InRelease").write_bytes(inrel)
+        return lists
+
+    monkeypatch.setattr(b, "materialize_authenticated_lists", fake_materialize)
+    bad_url = f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_1%402_amd64.deb"
+    monkeypatch.setattr(b, "resolve", lambda *a, **kw: {"pkg_1_amd64.deb": (bad_url, 100, "a" * 64)})
+    monkeypatch.setattr(b, "seed_download_loop", lambda *a, **kw: pytest.fail("must fail closed before downloading archives"))
+    monkeypatch.setattr(b, "install", lambda *a, **kw: pytest.fail("must not install on early plan rejection"))
+
+    out = tmp_path / "out"
+    with pytest.raises(b.BundleError, match="Disallowed percent-encoding in archive URL"):
+        b.produce(out)
+    assert not (out / "bundle.tar.gz").exists()
+    events, raw_out = _bundle_events(capsys)
+    rej = [e for e in events if e.get("stage") == "archive_identity_rejected"]
+    assert len(rej) == 1
+    assert rej[0]["classification"] == "DISALLOWED_URL_PERCENT_ENCODING"
+    assert rej[0]["rejected_percent_octets"] == ["%40"]
+    assert rej[0]["rejected_entry_count"] == 1
+    assert len(rej[0]["archive_identity_sha256"]) == 64
+    assert bad_url not in raw_out and "snapshot.ubuntu.com" not in raw_out
+
+
+def test_contract_diagnostics_are_sanitized_and_bounded(capsys):
+    # Construct URL with secret query string and >16 distinct percent tokens
+    many_octets = "".join(f"%{i:02x}" for i in range(0x41, 0x5B))
+    secret_url = f"https://user:supersecret@evil.example/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/p/{many_octets}.deb?token=SECRET_TOKEN_123"
+    with pytest.raises(b.BundleError, match="Invalid archive URL"):
+        b._archive_url_path_key(secret_url, alias="pkg_1_amd64.deb")
+    events, raw_out = _bundle_events(capsys)
+    rej = [e for e in events if e.get("stage") == "archive_identity_rejected"]
+    assert len(rej) == 1
+    assert rej[0]["classification"] == "MALFORMED_RAW_URI"
+    assert len(rej[0]["rejected_percent_octets"]) == 16
+    assert "supersecret" not in raw_out and "SECRET_TOKEN_123" not in raw_out and "evil.example" not in raw_out

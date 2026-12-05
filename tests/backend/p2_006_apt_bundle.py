@@ -49,7 +49,9 @@ ANCHORS = {
 KEYRING = "/usr/share/keyrings/ubuntu-archive-keyring.gpg"
 DEFINITION = Path(__file__).with_name("p2_006_qa_environment.json")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_+.:~%\-]*\.deb\Z")
-POOL_SEG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_+.:~-]*\Z")
+POOL_SEG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_+.~-]*\Z")
+_SAFE_PERCENT_MAP = {"2b": "+", "3a": ":", "7e": "~"}
+_PERCENT_TOKEN_RE = re.compile(r"%[0-9a-fA-F]{2}|%")
 HEX = re.compile(r"[a-f0-9]{64}\Z")
 FIELD_NAME = re.compile(r"(?![#-])[!-9;-~][!-9;-~]*\Z")
 AUTH_FIELDS = frozenset({"package", "version", "architecture", "filename", "size", "sha256"})
@@ -208,122 +210,208 @@ def manifest(root):
     normal.package_plan("\n".join(lines)) # Preserve existing exact-origin validation.
     return m
 
-def _validate_pool_path(rel_path, *, component=None):
+def _emit_identity_rejection(classification, *, alias="", url="", rejected_entry_count=1):
+    """Emit bounded, sanitized archive identity rejection telemetry; never logs raw URLs."""
+    octets = sorted({m.group(0).lower() for m in _PERCENT_TOKEN_RE.finditer(f"{alias}\n{url}")})[:16]
+    identity_hash = hashlib.sha256(f"{alias}\n{url}".encode("utf-8", errors="replace")).hexdigest()
+    emit(
+        "archive_identity_rejected",
+        classification=classification,
+        rejected_percent_octets=octets,
+        archive_identity_sha256=identity_hash,
+        rejected_entry_count=rejected_entry_count,
+    )
+
+
+def _decode_safe_percent(text, *, classification, message, alias="", url=""):
+    """Single-pass decode of explicitly supported punctuation (%2b, %3a, %7e); reject any residual '%'."""
+    def _sub(match):
+        token = match.group(0)
+        if len(token) == 3:
+            mapped = _SAFE_PERCENT_MAP.get(token[1:].lower())
+            if mapped is not None:
+                return mapped
+        return token
+    decoded = _PERCENT_TOKEN_RE.sub(_sub, text)
+    if "%" in decoded:
+        _emit_identity_rejection(classification, alias=alias, url=url)
+        raise BundleError(message)
+    return decoded
+
+
+def _validate_pool_path(rel_path, *, component=None, alias="", url=""):
     """Validate raw ASCII pool/<component>/.../*.deb path without decoding or normalizing."""
-    require(
+    ok = (
         isinstance(rel_path, str)
         and rel_path.isascii()
         and "%" not in rel_path
         and "\\" not in rel_path
-        and rel_path.endswith(".deb"),
-        "Invalid archive pool path",
+        and rel_path.endswith(".deb")
     )
-    parts = rel_path.split("/")
-    allowed_components = (component,) if component is not None else COMPONENTS
-    require(
-        len(parts) >= 4
-        and parts[0] == "pool"
-        and parts[1] in allowed_components
-        and all(p not in ("", ".", "..") and POOL_SEG.fullmatch(p) for p in parts),
-        "Invalid archive pool path",
-    )
+    if ok:
+        parts = rel_path.split("/")
+        allowed_components = (component,) if component is not None else COMPONENTS
+        ok = (
+            len(parts) >= 4
+            and parts[0] == "pool"
+            and parts[1] in allowed_components
+            and all(p not in ("", ".", "..") and POOL_SEG.fullmatch(p) for p in parts)
+        )
+    if not ok:
+        _emit_identity_rejection("INVALID_POOL_PATH", alias=alias, url=url)
+        raise BundleError("Invalid archive pool path")
     return rel_path
 
 
-def _archive_url_path_key(url):
-    """Derive strict comparison pool path from plan URL; decode only explicit %2b/%2B once."""
-    require(
+def _archive_url_path_key(url, *, alias=""):
+    """Derive strict comparison pool path via single-pass segment-level safe decoding."""
+    if not (
         isinstance(url, str)
         and len(url) > 0
         and all(0x21 <= ord(c) <= 0x7E for c in url)
         and "?" not in url
-        and "#" not in url,
-        "Invalid archive URL",
-    )
+        and "#" not in url
+    ):
+        _emit_identity_rejection("MALFORMED_RAW_URI", alias=alias, url=str(url))
+        raise BundleError("Invalid archive URL")
     exact_prefix = f"https://snapshot.ubuntu.com/ubuntu/{normal.SNAPSHOT}/"
-    require(url.startswith(exact_prefix), "Untrusted archive URL origin or snapshot")
+    if not url.startswith(exact_prefix):
+        _emit_identity_rejection("UNTRUSTED_ORIGIN_OR_SNAPSHOT", alias=alias, url=url)
+        raise BundleError("Untrusted archive URL origin or snapshot")
     parsed = urllib.parse.urlsplit(url)
     prefix = f"/ubuntu/{normal.SNAPSHOT}/"
-    require(
+    if not (
         parsed.scheme == "https"
         and parsed.netloc == "snapshot.ubuntu.com"
         and parsed.query == ""
         and parsed.fragment == ""
         and parsed.path.startswith(prefix)
-        and parsed.path == url[len("https://snapshot.ubuntu.com"):],
-        "Untrusted archive URL origin or snapshot",
-    )
+        and parsed.path == url[len("https://snapshot.ubuntu.com"):]
+    ):
+        _emit_identity_rejection("UNTRUSTED_ORIGIN_OR_SNAPSHOT", alias=alias, url=url)
+        raise BundleError("Untrusted archive URL origin or snapshot")
     rel = url[len(exact_prefix):]
-    decoded = re.sub(r"%2[bB]", "+", rel)
-    require("%" not in decoded, "Disallowed percent-encoding in archive URL")
-    return _validate_pool_path(decoded)
+    raw_segments = rel.split("/")
+    if not (
+        len(raw_segments) >= 4
+        and raw_segments[0] == "pool"
+        and raw_segments[1] in COMPONENTS
+        and raw_segments[-1].endswith(".deb")
+    ):
+        _emit_identity_rejection("INVALID_POOL_PATH", alias=alias, url=url)
+        raise BundleError("Invalid archive pool path")
+    decoded_segments = [
+        _decode_safe_percent(
+            seg,
+            classification="DISALLOWED_URL_PERCENT_ENCODING",
+            message="Disallowed percent-encoding in archive URL",
+            alias=alias,
+            url=url,
+        )
+        for seg in raw_segments
+    ]
+    return _validate_pool_path("/".join(decoded_segments), alias=alias, url=url)
 
 
-def _decode_archive_alias(name):
-    """Decode only explicit %3a/%3A (epoch) and %2b/%2B (plus) once; reject all other escapes."""
-    require(isinstance(name, str) and name.isascii() and NAME.fullmatch(name), "Invalid archive alias")
-    decoded = re.sub(r"%3[aA]", ":", re.sub(r"%2[bB]", "+", name))
-    require("%" not in decoded, "Disallowed percent-encoding in archive alias")
+def _decode_archive_alias(name, *, url=""):
+    """Single-pass decode of explicitly supported alias escapes (%2b, %3a, %7e); reject all others."""
+    if not (isinstance(name, str) and name.isascii() and NAME.fullmatch(name)):
+        _emit_identity_rejection("INVALID_ARCHIVE_ALIAS", alias=str(name), url=url)
+        raise BundleError("Invalid archive alias")
+    decoded = _decode_safe_percent(
+        name,
+        classification="DISALLOWED_ALIAS_PERCENT_ENCODING",
+        message="Disallowed percent-encoding in archive alias",
+        alias=name,
+        url=url,
+    )
     parts = decoded.removesuffix(".deb").split("_")
-    require(len(parts) == 3 and all(parts), "Wrong package version/architecture alias")
+    if not (len(parts) == 3 and all(parts)):
+        _emit_identity_rejection("INVALID_ARCHIVE_ALIAS", alias=name, url=url)
+        raise BundleError("Wrong package version/architecture alias")
     return tuple(parts)
 
 
-def verify(root, *, anchors=ANCHORS, verifier=signature, lists=None):
-    root = Path(root); actual = tree(root); m = manifest(root)
-    expected = {"manifest.json"} | {"archives/"+n for n in m["archives"]}
+def _authenticate_plan_metadata(root, archives, *, anchors=ANCHORS, verifier=signature, lists=None):
+    """Shared metadata-only authentication binding plan entries to signed InRelease/Packages."""
+    root = Path(root)
     targets = {}
     seen_aliases = set()
-    for name,(url,size,h) in m["archives"].items():
-        path_key = _archive_url_path_key(url)
-        alias_id = _decode_archive_alias(name)
-        require(path_key not in targets, "Conflicting archive path identity")
-        require(alias_id not in seen_aliases, "Conflicting archive alias identity")
+    for name, (url, size, h) in archives.items():
+        path_key = _archive_url_path_key(url, alias=name)
+        alias_id = _decode_archive_alias(name, url=url)
+        if path_key in targets:
+            _emit_identity_rejection("CANONICAL_PATH_COLLISION", alias=name, url=url)
+            raise BundleError("Conflicting archive path identity")
+        if alias_id in seen_aliases:
+            _emit_identity_rejection("CANONICAL_ALIAS_COLLISION", alias=name, url=url)
+            raise BundleError("Conflicting archive alias identity")
         seen_aliases.add(alias_id)
-        targets[path_key] = (name,size,h,alias_id)
+        targets[path_key] = (name, size, h, alias_id)
     authenticated = {}
+    expected_meta = set()
     if lists is not None:
         require(not Path(lists).exists(), "Require fresh lists")
         Path(lists).mkdir(mode=0o755)
     for suite in SUITES:
-        rel = f"meta/{suite}.InRelease"; expected.add(rel)
-        signed = release(root/rel,suite,anchors=anchors,verifier=verifier)
+        rel = f"meta/{suite}.InRelease"; expected_meta.add(rel)
+        signed = release(root/rel, suite, anchors=anchors, verifier=verifier)
         if lists is not None:
-            shutil.copyfile(root/rel,Path(lists)/f"snapshot.ubuntu.com_ubuntu_{normal.SNAPSHOT}_dists_{suite}_InRelease")
+            shutil.copyfile(root/rel, Path(lists)/f"snapshot.ubuntu.com_ubuntu_{normal.SNAPSHOT}_dists_{suite}_InRelease")
         for component in COMPONENTS:
-            rel = f"meta/{suite}-{component}.Packages.gz"; expected.add(rel)
+            rel = f"meta/{suite}-{component}.Packages.gz"; expected_meta.add(rel)
             require(f"{component}/binary-amd64/Packages" in signed, "Missing component")
             dest = None
             if lists is not None:
                 dest = (Path(lists)/f"snapshot.ubuntu.com_ubuntu_{normal.SNAPSHOT}_dists_{suite}_{component}_binary-amd64_Packages").open("wb")
             try:
-                with gzip.open(root/rel,"rb") as stream:
+                with gzip.open(root/rel, "rb") as stream:
                     class Tee:
-                        def readline(self,n):
-                            b=stream.readline(n)
+                        def readline(self, n):
+                            b = stream.readline(n)
                             if dest is not None: dest.write(b)
                             return b
                     for rec in records(Tee(), signed[f"{component}/binary-amd64/Packages"], suite=suite, component=component):
-                        filename=rec.get("filename","")
-                        if not filename or filename not in targets: continue
-                        _validate_pool_path(filename, component=component)
-                        require(filename.startswith("pool/"+component+"/") and rec.get("architecture") in ("amd64","all"), "Wrong package architecture/source")
-                        require(re.fullmatch(r"[a-z0-9][a-z0-9+.-]*",rec.get("package","")) and rec.get("version"), "Missing package identity")
-                        name,size,h,alias_id = targets[filename]
-                        require(rec.get("size")==str(size) and rec.get("sha256")==h, "Package index identity mismatch")
-                        identity=(rec["package"],rec["version"],rec["architecture"])
-                        require(alias_id==identity,"Wrong package version/architecture alias")
-                        pins=read_json(DEFINITION)["packages"]
-                        require(rec["package"] not in pins or rec["version"]==pins[rec["package"]],"Wrong pinned package version")
-                        require(name not in authenticated or authenticated[name]==identity,"Ambiguous package metadata")
-                        authenticated[name]=identity
+                        filename = rec.get("filename", "")
+                        if not filename or filename not in targets:
+                            continue
+                        name, size, h, alias_id = targets[filename]
+                        _validate_pool_path(filename, component=component, alias=name)
+                        require(filename.startswith("pool/" + component + "/") and rec.get("architecture") in ("amd64", "all"), "Wrong package architecture/source")
+                        require(re.fullmatch(r"[a-z0-9][a-z0-9+.-]*", rec.get("package", "")) and rec.get("version"), "Missing package identity")
+                        require(rec.get("size") == str(size) and rec.get("sha256") == h, "Package index identity mismatch")
+                        identity = (rec["package"], rec["version"], rec["architecture"])
+                        require(alias_id == identity, "Wrong package version/architecture alias")
+                        pins = read_json(DEFINITION)["packages"]
+                        require(rec["package"] not in pins or rec["version"] == pins[rec["package"]], "Wrong pinned package version")
+                        require(name not in authenticated or authenticated[name] == identity, "Ambiguous package metadata")
+                        authenticated[name] = identity
             finally:
                 if dest is not None: dest.close()
+    missing = sorted(set(archives) - set(authenticated))
+    if missing:
+        first_name = missing[0]
+        first_url = archives[first_name][0]
+        _emit_identity_rejection(
+            "MISSING_AUTHENTICATED_METADATA",
+            alias=first_name,
+            url=first_url,
+            rejected_entry_count=len(missing),
+        )
+        raise BundleError("Missing authenticated archive metadata")
+    return authenticated, expected_meta
+
+
+def verify(root, *, anchors=ANCHORS, verifier=signature, lists=None):
+    root = Path(root); actual = tree(root); m = manifest(root)
+    authenticated, expected_meta = _authenticate_plan_metadata(
+        root, m["archives"], anchors=anchors, verifier=verifier, lists=lists
+    )
+    expected = {"manifest.json"} | expected_meta | {"archives/" + n for n in m["archives"]}
     require(actual == expected, "Unauthorized or missing bundle files")
-    require(set(authenticated) == set(m["archives"]), "Missing authenticated archive metadata")
-    for name,(_,size,h) in m["archives"].items():
-        f=root/"archives"/name
-        require(f.stat().st_size==size and digest(f)==h,"Archive integrity rejected")
+    for name, (_, size, h) in m["archives"].items():
+        f = root / "archives" / name
+        require(f.stat().st_size == size and digest(f) == h, "Archive integrity rejected")
     emit("verified", archives=len(authenticated), bytes=sum(v[1] for v in m["archives"].values()))
     return m
 
@@ -793,6 +881,7 @@ def produce(out):
             lists=materialize_authenticated_lists(meta_stage,root,qa/"lists")
             _stage("seed_plan");native_cache=qa/"resolver-cache";native_cache.mkdir();(native_cache/"partial").mkdir()
             plan=resolve(qa,lists,native_cache,empty=True,limit=budget.limit(30))
+            _stage("seed_plan_verify");_authenticate_plan_metadata(root,plan)
             m={"schema":SCHEMA,"snapshot":normal.SNAPSHOT,"ubuntu":"24.04","architecture":"amd64","definition_sha256":digest(DEFINITION),"archives":plan}
             (root/"manifest.json").write_text(json.dumps(m,sort_keys=True));planfile=qa/"plan.json";planfile.write_text(json.dumps(plan))
             _stage("seed_download");staging=qa/"staging";staging.mkdir()
