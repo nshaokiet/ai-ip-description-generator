@@ -49,6 +49,7 @@ ANCHORS = {
 KEYRING = "/usr/share/keyrings/ubuntu-archive-keyring.gpg"
 DEFINITION = Path(__file__).with_name("p2_006_qa_environment.json")
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_+.:~%\-]*\.deb\Z")
+POOL_SEG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_+.:~-]*\Z")
 HEX = re.compile(r"[a-f0-9]{64}\Z")
 FIELD_NAME = re.compile(r"(?![#-])[!-9;-~][!-9;-~]*\Z")
 AUTH_FIELDS = frozenset({"package", "version", "architecture", "filename", "size", "sha256"})
@@ -207,12 +208,79 @@ def manifest(root):
     normal.package_plan("\n".join(lines)) # Preserve existing exact-origin validation.
     return m
 
+def _validate_pool_path(rel_path, *, component=None):
+    """Validate raw ASCII pool/<component>/.../*.deb path without decoding or normalizing."""
+    require(
+        isinstance(rel_path, str)
+        and rel_path.isascii()
+        and "%" not in rel_path
+        and "\\" not in rel_path
+        and rel_path.endswith(".deb"),
+        "Invalid archive pool path",
+    )
+    parts = rel_path.split("/")
+    allowed_components = (component,) if component is not None else COMPONENTS
+    require(
+        len(parts) >= 4
+        and parts[0] == "pool"
+        and parts[1] in allowed_components
+        and all(p not in ("", ".", "..") and POOL_SEG.fullmatch(p) for p in parts),
+        "Invalid archive pool path",
+    )
+    return rel_path
+
+
+def _archive_url_path_key(url):
+    """Derive strict comparison pool path from plan URL; decode only explicit %2b/%2B once."""
+    require(
+        isinstance(url, str)
+        and len(url) > 0
+        and all(0x21 <= ord(c) <= 0x7E for c in url)
+        and "?" not in url
+        and "#" not in url,
+        "Invalid archive URL",
+    )
+    exact_prefix = f"https://snapshot.ubuntu.com/ubuntu/{normal.SNAPSHOT}/"
+    require(url.startswith(exact_prefix), "Untrusted archive URL origin or snapshot")
+    parsed = urllib.parse.urlsplit(url)
+    prefix = f"/ubuntu/{normal.SNAPSHOT}/"
+    require(
+        parsed.scheme == "https"
+        and parsed.netloc == "snapshot.ubuntu.com"
+        and parsed.query == ""
+        and parsed.fragment == ""
+        and parsed.path.startswith(prefix)
+        and parsed.path == url[len("https://snapshot.ubuntu.com"):],
+        "Untrusted archive URL origin or snapshot",
+    )
+    rel = url[len(exact_prefix):]
+    decoded = re.sub(r"%2[bB]", "+", rel)
+    require("%" not in decoded, "Disallowed percent-encoding in archive URL")
+    return _validate_pool_path(decoded)
+
+
+def _decode_archive_alias(name):
+    """Decode only explicit %3a/%3A (epoch) and %2b/%2B (plus) once; reject all other escapes."""
+    require(isinstance(name, str) and name.isascii() and NAME.fullmatch(name), "Invalid archive alias")
+    decoded = re.sub(r"%3[aA]", ":", re.sub(r"%2[bB]", "+", name))
+    require("%" not in decoded, "Disallowed percent-encoding in archive alias")
+    parts = decoded.removesuffix(".deb").split("_")
+    require(len(parts) == 3 and all(parts), "Wrong package version/architecture alias")
+    return tuple(parts)
+
+
 def verify(root, *, anchors=ANCHORS, verifier=signature, lists=None):
     root = Path(root); actual = tree(root); m = manifest(root)
     expected = {"manifest.json"} | {"archives/"+n for n in m["archives"]}
     targets = {}
+    seen_aliases = set()
     for name,(url,size,h) in m["archives"].items():
-        targets.setdefault(url,[]).append((name,size,h))
+        path_key = _archive_url_path_key(url)
+        alias_id = _decode_archive_alias(name)
+        require(path_key not in targets, "Conflicting archive path identity")
+        require(alias_id not in seen_aliases, "Conflicting archive alias identity")
+        seen_aliases.add(alias_id)
+        targets[path_key] = (name,size,h,alias_id)
     authenticated = {}
     if lists is not None:
         require(not Path(lists).exists(), "Require fresh lists")
@@ -237,19 +305,18 @@ def verify(root, *, anchors=ANCHORS, verifier=signature, lists=None):
                             return b
                     for rec in records(Tee(), signed[f"{component}/binary-amd64/Packages"], suite=suite, component=component):
                         filename=rec.get("filename","")
-                        url=f"https://snapshot.ubuntu.com/ubuntu/{normal.SNAPSHOT}/"+filename
-                        if url not in targets: continue
+                        if not filename or filename not in targets: continue
+                        _validate_pool_path(filename, component=component)
                         require(filename.startswith("pool/"+component+"/") and rec.get("architecture") in ("amd64","all"), "Wrong package architecture/source")
                         require(re.fullmatch(r"[a-z0-9][a-z0-9+.-]*",rec.get("package","")) and rec.get("version"), "Missing package identity")
-                        for name,size,h in targets[url]:
-                            require(rec.get("size")==str(size) and rec.get("sha256")==h, "Package index identity mismatch")
-                            identity=(rec["package"],rec["version"],rec["architecture"])
-                            alias=urllib.parse.unquote(name).removesuffix(".deb").split("_")
-                            require(tuple(alias)==identity,"Wrong package version/architecture alias")
-                            pins=read_json(DEFINITION)["packages"]
-                            require(rec["package"] not in pins or rec["version"]==pins[rec["package"]],"Wrong pinned package version")
-                            require(name not in authenticated or authenticated[name]==identity,"Ambiguous package metadata")
-                            authenticated[name]=identity
+                        name,size,h,alias_id = targets[filename]
+                        require(rec.get("size")==str(size) and rec.get("sha256")==h, "Package index identity mismatch")
+                        identity=(rec["package"],rec["version"],rec["architecture"])
+                        require(alias_id==identity,"Wrong package version/architecture alias")
+                        pins=read_json(DEFINITION)["packages"]
+                        require(rec["package"] not in pins or rec["version"]==pins[rec["package"]],"Wrong pinned package version")
+                        require(name not in authenticated or authenticated[name]==identity,"Ambiguous package metadata")
+                        authenticated[name]=identity
             finally:
                 if dest is not None: dest.close()
     require(actual == expected, "Unauthorized or missing bundle files")

@@ -1029,3 +1029,257 @@ def test_produce_never_admits_resolver_or_publishes_when_metadata_fails(tmp_path
     assert seen_cmd[0][1] == 300
     assert seen_cmd[0][2]["stage"] == "seed_indexes"
     assert not (out / "bundle.tar.gz").exists()
+
+
+def _build_verify_bundle_dir(tmp_path, suite_comp_records, archives_map, archive_blobs):
+    """Build a synthetic unpacked bundle directory for public b.verify() testing."""
+    root = tmp_path / "bundle_root"
+    (root / "meta").mkdir(parents=True)
+    (root / "archives").mkdir(parents=True)
+    anchors = {}
+    for suite in b.SUITES:
+        sha_lines = []
+        for comp in b.COMPONENTS:
+            raw = suite_comp_records.get((suite, comp), b"")
+            gz = gzip.compress(raw, mtime=0)
+            (root / "meta" / f"{suite}-{comp}.Packages.gz").write_bytes(gz)
+            sha_lines.append(f" {hashlib.sha256(raw).hexdigest()} {len(raw)} {comp}/binary-amd64/Packages")
+            sha_lines.append(f" {hashlib.sha256(gz).hexdigest()} {len(gz)} {comp}/binary-amd64/Packages.gz")
+        inrel = (
+            f"Origin: Ubuntu\nSuite: {suite}\nCodename: noble\nSHA256:\n" + "\n".join(sha_lines) + "\n"
+        ).encode("utf-8")
+        (root / "meta" / f"{suite}.InRelease").write_bytes(inrel)
+        anchors[suite] = hashlib.sha256(inrel).hexdigest()
+    for name, blob in archive_blobs.items():
+        (root / "archives" / name).write_bytes(blob)
+    manifest = {
+        "schema": b.SCHEMA,
+        "snapshot": b.normal.SNAPSHOT,
+        "ubuntu": "24.04",
+        "architecture": "amd64",
+        "definition_sha256": b.digest(b.DEFINITION),
+        "archives": archives_map,
+    }
+    (root / "manifest.json").write_text(json.dumps(manifest, sort_keys=True), encoding="utf-8")
+    return root, anchors
+
+
+@pytest.mark.parametrize("url_plus,alias_name", [
+    ("+", "alsa-base_1.0.25+dfsg-0ubuntu7_all.deb"),
+    ("%2b", "alsa-base_1.0.25+dfsg-0ubuntu7_all.deb"),
+    ("%2B", "alsa-base_1.0.25+dfsg-0ubuntu7_all.deb"),
+    ("+", "alsa-base_1.0.25%2bdfsg-0ubuntu7_all.deb"),
+    ("%2B", "alsa-base_1.0.25%2bdfsg-0ubuntu7_all.deb"),
+])
+def test_verify_constrained_encoded_plus_url_and_alias_join(tmp_path, url_plus, alias_name):
+    blob = b"synthetic-alsa-base-deb-bytes"
+    sha = hashlib.sha256(blob).hexdigest()
+    rec = (
+        f"Package: alsa-base\nVersion: 1.0.25+dfsg-0ubuntu7\nArchitecture: all\n"
+        f"Filename: pool/main/a/alsa-driver/alsa-base_1.0.25+dfsg-0ubuntu7_all.deb\n"
+        f"Size: {len(blob)}\nSHA256: {sha}\n\n"
+    ).encode("utf-8")
+    orig_url = f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/alsa-driver/alsa-base_1.0.25{url_plus}dfsg-0ubuntu7_all.deb"
+    root, anchors = _build_verify_bundle_dir(
+        tmp_path,
+        {("noble", "main"): rec},
+        {alias_name: [orig_url, len(blob), sha]},
+        {alias_name: blob},
+    )
+    m = b.verify(root, anchors=anchors, verifier=lambda _p: None)
+    # Original transport URL and alias are preserved verbatim in manifest output
+    assert m["archives"][alias_name][0] == orig_url
+
+
+@pytest.mark.parametrize("alias_name,should_pass", [
+    ("acpid_1%3a2.0.34-1ubuntu2_amd64.deb", True),
+    ("acpid_1%3A2.0.34-1ubuntu2_amd64.deb", True),
+    ("acpid_2.0.34-1ubuntu2_amd64.deb", False),
+    ("acpid_2%3a2.0.34-1ubuntu2_amd64.deb", False),
+    ("otherpkg_1%3a2.0.34-1ubuntu2_amd64.deb", False),
+    ("acpid_1%3a2.0.34-1ubuntu2_all.deb", False),
+])
+def test_verify_epoch_bearing_alias_and_identity_mismatch(tmp_path, alias_name, should_pass):
+    # Raw ':' epoch alias decoded identically across platforms (NTFS disallows literal ':' in filenames)
+    assert b._decode_archive_alias("acpid_1:2.0.34-1ubuntu2_amd64.deb") == ("acpid", "1:2.0.34-1ubuntu2", "amd64")
+    assert b._decode_archive_alias("acpid_1%3a2.0.34-1ubuntu2_amd64.deb") == ("acpid", "1:2.0.34-1ubuntu2", "amd64")
+    assert b._decode_archive_alias("acpid_1%3A2.0.34-1ubuntu2_amd64.deb") == ("acpid", "1:2.0.34-1ubuntu2", "amd64")
+    blob = b"synthetic-acpid-deb-bytes"
+    sha = hashlib.sha256(blob).hexdigest()
+    # Authentic Ubuntu behavior: pool Filename omits epoch while Version/alias retain 1:
+    rec = (
+        f"Package: acpid\nVersion: 1:2.0.34-1ubuntu2\nArchitecture: amd64\n"
+        f"Filename: pool/main/a/acpid/acpid_2.0.34-1ubuntu2_amd64.deb\n"
+        f"Size: {len(blob)}\nSHA256: {sha}\n\n"
+    ).encode("utf-8")
+    url = f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/acpid/acpid_2.0.34-1ubuntu2_amd64.deb"
+    root, anchors = _build_verify_bundle_dir(
+        tmp_path,
+        {("noble", "main"): rec},
+        {alias_name: [url, len(blob), sha]},
+        {alias_name: blob},
+    )
+    if should_pass:
+        b.verify(root, anchors=anchors, verifier=lambda _p: None)
+    else:
+        with pytest.raises(b.BundleError, match="Wrong package version/architecture alias"):
+            b.verify(root, anchors=anchors, verifier=lambda _p: None)
+
+
+def test_verify_raw_tilde_mixed_case_fields_and_repeated_suite_acceptance(tmp_path):
+    blob = b"synthetic-tilde-and-repeated-bytes"
+    sha = hashlib.sha256(blob).hexdigest()
+    rec = (
+        f"pAcKaGe: accountsservice\nvErSiOn: 23.13.9~rc1+git-2ubuntu6.1\naRcHiTeCtUrE: amd64\n"
+        f"fIlEnAmE: pool/main/a/accountsservice/accountsservice_23.13.9~rc1+git-2ubuntu6.1_amd64.deb\n"
+        f"sIzE: {len(blob)}\nsHa256: {sha}\n\n"
+    ).encode("utf-8")
+    url = f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/accountsservice/accountsservice_23.13.9~rc1%2bgit-2ubuntu6.1_amd64.deb"
+    alias = "accountsservice_23.13.9~rc1+git-2ubuntu6.1_amd64.deb"
+    root, anchors = _build_verify_bundle_dir(
+        tmp_path,
+        {("noble-updates", "main"): rec, ("noble-security", "main"): rec},
+        {alias: [url, len(blob), sha]},
+        {alias: blob},
+    )
+    b.verify(root, anchors=anchors, verifier=lambda _p: None)
+
+
+def test_verify_size_sha_file_and_collision_rejections(tmp_path):
+    blob = b"synthetic-alsa-base-bytes"
+    sha = hashlib.sha256(blob).hexdigest()
+    rec = (
+        f"Package: alsa-base\nVersion: 1.0.25+dfsg-0ubuntu7\nArchitecture: all\n"
+        f"Filename: pool/main/a/alsa-driver/alsa-base_1.0.25+dfsg-0ubuntu7_all.deb\n"
+        f"Size: {len(blob)}\nSHA256: {sha}\n\n"
+    ).encode("utf-8")
+    raw_url = f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/alsa-driver/alsa-base_1.0.25+dfsg-0ubuntu7_all.deb"
+    enc_url = f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/alsa-driver/alsa-base_1.0.25%2bdfsg-0ubuntu7_all.deb"
+    alias_raw = "alsa-base_1.0.25+dfsg-0ubuntu7_all.deb"
+    alias_enc = "alsa-base_1.0.25%2bdfsg-0ubuntu7_all.deb"
+
+    # 1. Wrong size even when canonical path matches
+    r1, a1 = _build_verify_bundle_dir(tmp_path / "c1", {("noble", "main"): rec}, {alias_raw: [enc_url, len(blob) + 1, sha]}, {alias_raw: blob})
+    with pytest.raises(b.BundleError, match="Package index identity mismatch"):
+        b.verify(r1, anchors=a1, verifier=lambda _p: None)
+
+    # 2. Wrong SHA256 even when canonical path matches
+    r2, a2 = _build_verify_bundle_dir(tmp_path / "c2", {("noble", "main"): rec}, {alias_raw: [enc_url, len(blob), "0" * 64]}, {alias_raw: blob})
+    with pytest.raises(b.BundleError, match="Package index identity mismatch"):
+        b.verify(r2, anchors=a2, verifier=lambda _p: None)
+
+    # 3. Corrupted physical archive file rejected even after metadata match
+    r3, a3 = _build_verify_bundle_dir(tmp_path / "c3", {("noble", "main"): rec}, {alias_raw: [enc_url, len(blob), sha]}, {alias_raw: b"X" * len(blob)})
+    with pytest.raises(b.BundleError, match="Archive integrity rejected"):
+        b.verify(r3, anchors=a3, verifier=lambda _p: None)
+
+    # 4. Normalized plan-path collision (raw '+' URL and '%2b' URL both present) rejected
+    r4, a4 = _build_verify_bundle_dir(
+        tmp_path / "c4",
+        {("noble", "main"): rec},
+        {alias_raw: [raw_url, len(blob), sha], alias_enc: [enc_url, len(blob), sha]},
+        {alias_raw: blob, alias_enc: blob},
+    )
+    with pytest.raises(b.BundleError, match="Conflicting archive path identity"):
+        b.verify(r4, anchors=a4, verifier=lambda _p: None)
+
+    # 5. Normalized alias collision (distinct URLs but colliding decoded alias) rejected
+    url2 = f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/alsa-driver/alsa-base_1.0.25_all.deb"
+    r5, a5 = _build_verify_bundle_dir(
+        tmp_path / "c5",
+        {("noble", "main"): rec},
+        {alias_raw: [raw_url, len(blob), sha], alias_enc: [url2, len(blob), sha]},
+        {alias_raw: blob, alias_enc: blob},
+    )
+    with pytest.raises(b.BundleError, match="Conflicting archive alias identity"):
+        b.verify(r5, anchors=a5, verifier=lambda _p: None)
+
+    # 6. Wrong component in signed Filename (pool/main/... inside universe index) rejected
+    r6, a6 = _build_verify_bundle_dir(
+        tmp_path / "c6",
+        {("noble", "universe"): rec},
+        {alias_raw: [enc_url, len(blob), sha]},
+        {alias_raw: blob},
+    )
+    with pytest.raises(b.BundleError, match="Invalid archive pool path"):
+        b.verify(r6, anchors=a6, verifier=lambda _p: None)
+
+
+@pytest.mark.parametrize("bad_url", [
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_1%2f2_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_1%2F2_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_1%5c2_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_1%2e2_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_1%002_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/../pkg/pkg_1_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/./pkg/pkg_1_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_1%252b2_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_1%2_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_1%_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_%61_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_1_amd64.deb?x=1",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_1_amd64.deb#frag",
+    f"https://evil.example/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_1_amd64.deb",
+    f"https://user@snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_1_amd64.deb",
+    f"https://snapshot.ubuntu.com:443/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_1_amd64.deb",
+    "https://snapshot.ubuntu.com/ubuntu/20261010T000000Z/pool/main/a/pkg/pkg_1_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/restricted/a/pkg/pkg_1_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main//a/pkg/pkg_1_amd64.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/pkg/pkg_1_amd64.txt",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/other/main/a/pkg/pkg_1_amd64.deb",
+])
+def test_archive_url_path_key_rejects_unsafe_encodings_and_origins(bad_url):
+    with pytest.raises(b.BundleError):
+        b._archive_url_path_key(bad_url)
+
+
+@pytest.mark.parametrize("bad_alias", [
+    "pkg_1%252b2_amd64.deb",
+    "pkg_1%253a2_amd64.deb",
+    "pkg_1%2f2_amd64.deb",
+    "pkg_1%5c2_amd64.deb",
+    "pkg_1%002_amd64.deb",
+    "pkg_1%61_amd64.deb",
+    "pkg_1%_amd64.deb",
+    "pkg_onlytwo.deb",
+])
+def test_decode_archive_alias_rejects_unsafe_escapes_and_malformed_names(bad_alias):
+    with pytest.raises(b.BundleError):
+        b._decode_archive_alias(bad_alias)
+
+
+_F01_ALSA_PATH = "pool/main/a/alsa-driver/alsa-base_1.0.25+dfsg-0ubuntu7_all.deb"
+
+
+@pytest.mark.parametrize("malformed_url", [
+    f" https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/{_F01_ALSA_PATH}",
+    f"\x00https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/{_F01_ALSA_PATH}",
+    f"https://snap\tshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/{_F01_ALSA_PATH}",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/po\tol/main/a/alsa-driver/alsa-base_1.0.25+dfsg-0ubuntu7_all.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/alsa-driver/alsa-\tbase_1.0.25+dfsg-0ubuntu7_all.deb",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/{_F01_ALSA_PATH} ",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/{_F01_ALSA_PATH}\r",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/{_F01_ALSA_PATH}\n",
+    f"https://snapshot.ubuntu.com/ubuntu/{b.normal.SNAPSHOT}/pool/main/a/alsa-driver/alsa-\x7fbase_1.0.25+dfsg-0ubuntu7_all.deb",
+])
+def test_f01_malformed_raw_uri_controls_and_whitespace_rejected_helper_and_verify(tmp_path, malformed_url):
+    # Helper-level rejection before urlsplit normalization
+    with pytest.raises(b.BundleError, match="Invalid archive URL"):
+        b._archive_url_path_key(malformed_url)
+
+    # Full public verify() rejection on complete synthetic bundle fixture
+    blob = b"synthetic-alsa-base-deb-bytes"
+    sha = hashlib.sha256(blob).hexdigest()
+    rec = (
+        f"Package: alsa-base\nVersion: 1.0.25+dfsg-0ubuntu7\nArchitecture: all\n"
+        f"Filename: {_F01_ALSA_PATH}\nSize: {len(blob)}\nSHA256: {sha}\n\n"
+    ).encode("utf-8")
+    alias = "alsa-base_1.0.25+dfsg-0ubuntu7_all.deb"
+    root, anchors = _build_verify_bundle_dir(
+        tmp_path,
+        {("noble", "main"): rec},
+        {alias: [malformed_url, len(blob), sha]},
+        {alias: blob},
+    )
+    with pytest.raises((b.BundleError, b.normal.AcquisitionError, ValueError)):
+        b.verify(root, anchors=anchors, verifier=lambda _p: None)
