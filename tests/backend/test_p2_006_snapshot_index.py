@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import subprocess
 from pathlib import Path
 
@@ -276,3 +277,65 @@ def test_failed_attempt_complete_files_never_satisfy_next_attempt(tmp_path):
     with pytest.raises(module.SnapshotIndexError, match="complete=False"):
         module.update_snapshot_indexes(apt_dir(tmp_path), SNAPSHOT, runner=run, sleeper=lambda _: None)
     assert len(calls) == 2 and index_files(calls[0]) != index_files(calls[1])
+
+
+# CI-ACQUISITION-DIAGNOSTICS-001: stdout remains the verified-path channel.
+def diagnostic_records(captured):
+    return [json.loads(line.split(" ", 1)[1]) for line in captured.err.splitlines()
+            if line.startswith("P2-006_ACQUISITION_DIAGNOSTIC ")]
+
+
+def test_index_diagnostic_success_preserves_stdout_handoff(tmp_path, monkeypatch, capsys):
+    run, calls = fake_runner([("", 0, True)]); folder = apt_dir(tmp_path)
+    original = module.update_snapshot_indexes
+    monkeypatch.setattr(module, "update_snapshot_indexes", lambda qa, pin: original(qa, pin, runner=run))
+    monkeypatch.setattr(module.sys, "argv", ["helper", str(folder), SNAPSHOT])
+    assert module.main() == 0
+    captured = capsys.readouterr(); assert captured.out == str(folder / "lists-1") + "\n"
+    records = diagnostic_records(captured); end = [r for r in records if r["event"] == "command_end"][0]
+    assert end["wrapper_returncode"] == 0 and end["native_apt_exit_code"] == "NOT_OBSERVED"
+    assert end["effective_attempt_limit_seconds"] is None and end["remaining_acquisition_budget_seconds"] is None
+    assert end["gnu_timeout_indicator"] == "NOT_APPLICABLE"
+    assert records[-1]["python_wrapper_exit_code"] == 0 and len(calls) == 1
+
+
+@pytest.mark.parametrize("code", [100, 124, -15])
+def test_index_diagnostic_failure_status_is_sudo_wrapper_only(tmp_path, capsys, code):
+    run, calls = fake_runner([("E: unknown failure", code, False)])
+    with pytest.raises(module.SnapshotIndexError):
+        module.update_snapshot_indexes(apt_dir(tmp_path), SNAPSHOT, runner=run)
+    records = diagnostic_records(capsys.readouterr()); end = [r for r in records if r["event"] == "command_end"][0]
+    assert end["wrapper_returncode"] == code and end["native_apt_exit_code"] == "NOT_OBSERVED"
+    assert end["gnu_timeout_indicator"] == "NOT_APPLICABLE"  # Index command has no GNU timeout wrapper.
+    assert end["wrapper_signal"] == (15 if code == -15 else None)
+    assert records[-1]["disposition"] == "FAIL_CLOSED" and len(calls) == 1
+
+
+def test_index_diagnostic_retry_exhaustion_and_backoff(tmp_path, capsys):
+    run, calls = fake_runner([(transient(503), 100, False)] * 3); delays = []
+    with pytest.raises(module.SnapshotIndexError, match="exhausted"):
+        module.update_snapshot_indexes(apt_dir(tmp_path), SNAPSHOT, runner=run, sleeper=delays.append)
+    decisions = [r for r in diagnostic_records(capsys.readouterr()) if r["event"] == "decision"]
+    assert [r["disposition"] for r in decisions] == ["RETRY", "RETRY", "RETRY_EXHAUSTED"]
+    assert delays == [2, 5] and len(calls) == 3
+
+
+def test_index_python_timeout_is_observed_without_command_or_credentials(tmp_path, capsys):
+    def run(cmd, **kwargs): raise subprocess.TimeoutExpired(["/private/SECRET"], 30)
+    with pytest.raises(subprocess.TimeoutExpired):
+        module.update_snapshot_indexes(apt_dir(tmp_path), SNAPSHOT, runner=run)
+    records = diagnostic_records(capsys.readouterr()); timed = [r for r in records if r.get("python_timeout_expired")]
+    assert len(timed) == 1 and timed[0]["wrapper_returncode"] is None
+    assert timed[0]["exception_type"] == "TimeoutExpired"
+    assert "SECRET" not in json.dumps(records) and "/private" not in json.dumps(records)
+    assert records[-1]["disposition"] == "FAIL_CLOSED"
+
+
+def test_index_cli_timeout_exit_preserves_empty_stdout_and_redacts_command(monkeypatch, capsys):
+    monkeypatch.setattr(module.sys, "argv", ["helper", "qa", SNAPSHOT])
+    def fail(*a, **kw): raise subprocess.TimeoutExpired(["/private/SECRET"], 30)
+    monkeypatch.setattr(module, "update_snapshot_indexes", fail)
+    assert module.main() == 1
+    captured = capsys.readouterr()
+    assert captured.out == "" and "SECRET" not in captured.err and "/private" not in captured.err
+    assert diagnostic_records(captured)[-1]["python_wrapper_exit_code"] == 1
