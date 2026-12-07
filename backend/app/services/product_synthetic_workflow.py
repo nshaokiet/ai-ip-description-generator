@@ -15,6 +15,7 @@ from threading import RLock
 from typing import Any, Callable
 from uuid import uuid4
 
+from backend.app.services.business_document_outputs import BUSINESS_FILES, BUSINESS_LABELS
 from backend.app.services.custody_review import C1ReviewProjection, C1ReviewTarget
 from backend.app.services.document_parsing import DocumentPreparationService, compute_sha256
 from backend.app.services.document_registry import DocumentRegistry
@@ -61,6 +62,22 @@ class ProductExport:
     custody_id: str
     review_snapshot_sha256: str
     manifest_sha256: str
+    artifacts: tuple[ProductArtifact, ...]
+    synthetic_draft: bool = True
+    filing_ready: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ProductBusinessExport:
+    session: ProductSessionRef
+    custody_id: str
+    review_snapshot_sha256: str
+    manifest_sha256: str
+    template_language: str
+    translation_status: str
+    prior_art: str
+    figure_fidelity: str
+    claims_product_runtime_enabled: bool
     artifacts: tuple[ProductArtifact, ...]
     synthetic_draft: bool = True
     filing_ready: bool = False
@@ -297,6 +314,69 @@ class OfflineSyntheticWorkflow:
                 raise ProductWorkflowError("MANIFEST_MISMATCH")
             payload = self._custody.download(receipt.custody_id, owner=self._owner,
                                              revision_token=receipt.revision_token, filename=filename)
+            artifact = next(item for item in export.artifacts if item.filename == filename)
+            if len(payload) != artifact.size_bytes or hashlib.sha256(payload).hexdigest() != artifact.sha256:
+                raise ProductWorkflowError("EXPORT_UNAVAILABLE")
+            return payload
+
+    def _business_export(
+        self, ref: ProductSessionRef, receipt: CustodyReceipt,
+        manifest: tuple[Any, ...], meta: dict[str, Any],
+    ) -> ProductBusinessExport:
+        projection = self._projection(receipt)
+        template_language = meta.get("template_language")
+        if (receipt.state not in {"REVIEW_RECORDED", "RENDERED", "DOWNLOADED"}
+                or template_language not in BUSINESS_LABELS
+                or len(manifest) != len(BUSINESS_FILES)
+                or {item.filename for item in manifest} != set(BUSINESS_FILES)):
+            raise ProductWorkflowError("EXPORT_UNAVAILABLE")
+        for item in manifest:
+            if (item.custody_id != receipt.custody_id or item.revision != receipt.revision
+                    or item.owner != self._owner
+                    or item.media_type != MIME[Path(item.filename).suffix]):
+                raise ProductWorkflowError("EXPORT_UNAVAILABLE")
+        digest = sha256_canonical({
+            "domain": "PRODUCT-001A-BUSINESS-MANIFEST-1.0.0",
+            "custody_id": receipt.custody_id, "document_id": receipt.document_id,
+            "revision": receipt.revision, "source_sha256": receipt.source_sha256,
+            "review_snapshot_sha256": projection.review_snapshot_sha256,
+            "template_language": template_language,
+            "business_manifest_sha256": meta["manifest_sha256"],
+            "artifacts": [asdict(item) for item in manifest],
+        })
+        return ProductBusinessExport(
+            ref, receipt.custody_id, projection.review_snapshot_sha256, digest,
+            template_language, str(meta["translation_status"]), str(meta["prior_art"]),
+            str(meta["figure_fidelity"]), bool(meta["claims_product_runtime_enabled"]),
+            tuple(ProductArtifact(item.filename, item.media_type, item.size_bytes, item.sha256)
+                  for item in manifest),
+        )
+
+    def render_business(self, ref: ProductSessionRef, *, template_language: str = "en") -> ProductBusinessExport:
+        with self._lock:
+            receipt = self._get(ref)
+            result, manifest, meta = self._custody.render_business(
+                receipt.custody_id, owner=self._owner, revision_token=receipt.revision_token,
+                template_language=template_language,
+            )
+            return self._business_export(ref, result, manifest, meta)
+
+    def download_business(
+        self, ref: ProductSessionRef, *, template_language: str, filename: str, manifest_sha256: str,
+    ) -> bytes:
+        with self._lock:
+            receipt = self._get(ref)
+            result, manifest, meta = self._custody.get_business_manifest(
+                receipt.custody_id, owner=self._owner, revision_token=receipt.revision_token,
+                template_language=template_language,
+            )
+            export = self._business_export(ref, result, manifest, meta)
+            if manifest_sha256 != export.manifest_sha256 or filename not in BUSINESS_FILES:
+                raise ProductWorkflowError("MANIFEST_MISMATCH")
+            payload = self._custody.download_business(
+                receipt.custody_id, owner=self._owner, revision_token=receipt.revision_token,
+                template_language=template_language, filename=filename,
+            )
             artifact = next(item for item in export.artifacts if item.filename == filename)
             if len(payload) != artifact.size_bytes or hashlib.sha256(payload).hexdigest() != artifact.sha256:
                 raise ProductWorkflowError("EXPORT_UNAVAILABLE")

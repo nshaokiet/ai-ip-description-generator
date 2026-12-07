@@ -162,9 +162,13 @@ function syntheticRoute(url, method, enabled, precommit = false) {
   if (new RegExp(`^${base}/${selector}$`).test(url) && method === "DELETE") return { responseLimit: 8192 };
   if (new RegExp(`^${base}/${selector}/review$`).test(url) && method === "GET") return { responseLimit: 8 * 1024 * 1024 };
   if (new RegExp(`^${base}/${selector}/(ack-content|ack-claims|render)$`).test(url) && method === "POST") return { responseLimit: 8192 };
+  if (new RegExp(`^${base}/${selector}/render-business$`).test(url) && method === "POST") return { requestLimit: 2048, responseLimit: 16384 };
   const artifact = new RegExp(`^${base}/${selector}/revisions/[1-9][0-9]{0,8}/artifacts/(B2_REFERENCE_PREVIEW|USPTO_APPLICATION_DRAFT)\\.(pdf|docx)$`).exec(url);
   if (artifact && method === "GET") return { binary: true, responseLimit: 8 * 1024 * 1024,
     filename: `${artifact[1]}.${artifact[2]}`, mediaType: artifact[2] === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
+  const bizArtifact = new RegExp(`^${base}/${selector}/revisions/[1-9][0-9]{0,8}/business/(en|vi)/artifacts/(PATENT_DRAFT|ANNOTATED_DRAFT|ANALYSIS_REPORT)\\.(pdf|docx)$`).exec(url);
+  if (bizArtifact && method === "GET") return { binary: true, responseLimit: 8 * 1024 * 1024,
+    filename: `${bizArtifact[2]}.${bizArtifact[3]}`, mediaType: bizArtifact[3] === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
   return null;
 }
 

@@ -127,6 +127,32 @@ export type RenderResult = {
   claims_runtime_enabled: boolean;
 };
 
+export type BusinessTemplateLanguage = "en" | "vi";
+
+export type BusinessRenderResult = {
+  document: string;
+  revision: number;
+  state: string;
+  template_language: BusinessTemplateLanguage;
+  translation_status: string;
+  prior_art: string;
+  prior_art_dossier_recorded: boolean;
+  prior_art_dossier_revision: number;
+  prior_art_limitation_notice: string;
+  figure_fidelity: string;
+  claims_review_required: boolean;
+  missing_information_count: number;
+  artifacts: Array<{
+    filename: string;
+    media_type: string;
+    size_bytes: number;
+    sha256: string;
+  }>;
+  synthetic_draft: boolean;
+  filing_ready: boolean;
+  claims_runtime_enabled: boolean;
+};
+
 export class ProductWebApiError extends Error {
   status: number;
   code: string;
@@ -351,6 +377,21 @@ export async function renderCustodyDraft(
   return parseResponse<RenderResult>(res);
 }
 
+export async function renderBusinessDocuments(
+  selector: string,
+  csrf: string,
+  body: { revision: number; view_id: string; template_language: BusinessTemplateLanguage },
+): Promise<BusinessRenderResult> {
+  const res = await fetch(`${PREFIX}/documents/${selector}/render-business`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-AIIP-CSRF": csrf },
+    body: JSON.stringify(body),
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+  return parseResponse<BusinessRenderResult>(res);
+}
+
 export async function deleteDocument(selector: string, csrf: string): Promise<{ state: string }> {
   const res = await fetch(`${PREFIX}/documents/${selector}`, {
     method: "DELETE",
@@ -364,4 +405,13 @@ export async function deleteDocument(selector: string, csrf: string): Promise<{ 
 
 export function artifactDownloadPath(selector: string, revision: number, filename: string): string {
   return `${PREFIX}/documents/${selector}/revisions/${revision}/artifacts/${filename}`;
+}
+
+export function businessArtifactDownloadPath(
+  selector: string,
+  revision: number,
+  templateLanguage: BusinessTemplateLanguage,
+  filename: string,
+): string {
+  return `${PREFIX}/documents/${selector}/revisions/${revision}/business/${templateLanguage}/artifacts/${filename}`;
 }

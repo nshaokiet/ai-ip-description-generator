@@ -486,4 +486,165 @@ test.describe.serial("P0-WEB-PRECOMMIT-001 Canonical Browser Acceptance (A10, A1
       JSON.stringify({ platform: process.platform, cases }),
     );
   });
+
+  const businessArtifacts = [
+    "PATENT_DRAFT.pdf",
+    "PATENT_DRAFT.docx",
+    "ANNOTATED_DRAFT.pdf",
+    "ANNOTATED_DRAFT.docx",
+    "ANALYSIS_REPORT.pdf",
+    "ANALYSIS_REPORT.docx",
+  ] as const;
+
+  for (const fixture of syntheticFixtures) {
+    test(`P0-OUTPUT: six business outputs (EN & VI), four canonical exports preserved, and negative authority checks (${fixture.name})`, async ({
+      browser,
+    }) => {
+      test.setTimeout(240_000);
+      const ctx = await createPinnedContext(browser);
+      try {
+        const page = await pairWorkspace(ctx);
+        const fixtureAbsPath = path.join(repo, fixture.relativePath);
+        const uploadRespPromise = page.waitForResponse(
+          (res) => res.url().endsWith(`${docsBase}/precommit`) && res.request().method() === "POST",
+        );
+        await page.getByTestId("source-file-input").setInputFiles(fixtureAbsPath);
+        await page.getByTestId("btn-upload").click();
+        const uploadResp = await uploadRespPromise;
+        expect(uploadResp.status()).toBe(201);
+        const docSelector = (await uploadResp.json()).document as string;
+
+        await page.getByTestId("classification-select").selectOption("CONFIDENTIAL");
+        await page.getByTestId("btn-classify").click();
+        await expect(page.getByTestId("current-classification")).toContainText("CONFIDENTIAL");
+
+        await page.getByTestId("btn-save-prior").click();
+        await expect(page.getByTestId("dossier-rev")).toContainText("Dossier revision: 1");
+
+        await page.getByTestId("chk-unverified").check();
+        await page.getByTestId("chk-incomplete").check();
+        await page.getByTestId("btn-continue").click();
+        await expect(page.getByTestId("decision-state")).toContainText("Latest decision: CONTINUE");
+
+        await page.getByTestId("btn-commit").click();
+        await expect(page.getByTestId("custody-review-section")).toBeVisible({ timeout: 120_000 });
+        expect(listRawUploads(docSelector)).toEqual([]);
+
+        // Business render button must stay disabled before ack-content & ack-claims.
+        await expect(page.getByTestId("btn-render-business")).toBeDisabled();
+        await page.getByTestId("btn-ack-content").click();
+        await expect(page.getByTestId("btn-render-business")).toBeDisabled();
+        await page.getByTestId("btn-ack-claims").click();
+        await expect(page.getByTestId("btn-render-business")).toBeEnabled();
+
+        // Render and verify all 6 business outputs in EN and VI.
+        for (const lang of ["en", "vi"] as const) {
+          await page.getByTestId("business-lang-select").selectOption(lang);
+          const bizRespPromise = page.waitForResponse(
+            (res) => res.url().endsWith(`${docsBase}/${docSelector}/render-business`) && res.request().method() === "POST",
+          );
+          await page.getByTestId("btn-render-business").click();
+          const bizResp = await bizRespPromise;
+          expect(bizResp.status()).toBe(200);
+          const bizPayload = await bizResp.json();
+          expect(bizPayload.template_language).toBe(lang);
+          expect(bizPayload.translation_status).toBe("SOURCE_TECHNICAL_TEXT_UNCHANGED_NOT_VALIDATED");
+          expect(bizPayload.prior_art).toBe("NOT_PROVIDED");
+          expect(bizPayload.prior_art_dossier_recorded).toBe(true);
+          expect(bizPayload.figure_fidelity).toBe("REVIEW_REQUIRED");
+          expect(bizPayload.claims_runtime_enabled).toBe(false);
+          expect(bizPayload.artifacts.map((a: { filename: string }) => a.filename)).toEqual([...businessArtifacts]);
+
+          await expect(page.getByTestId("business-limitations")).toContainText("DRAFT");
+          await expect(page.getByTestId("business-limitations")).toContainText("SOURCE_TECHNICAL_TEXT_UNCHANGED_NOT_VALIDATED");
+          await expect(page.getByTestId("business-limitations")).toContainText("REVIEW_REQUIRED");
+          await expect(page.getByTestId("business-limitations")).toContainText("INCOMPLETE");
+
+          for (const artifact of bizPayload.artifacts as Array<{ filename: string; sha256: string; size_bytes: number }>) {
+            const [download] = await Promise.all([
+              page.waitForEvent("download"),
+              page.getByTestId(`download-business-${artifact.filename}`).click(),
+            ]);
+            expect(download.suggestedFilename()).toBe(artifact.filename);
+            const downloadedPath = await download.path();
+            expect(downloadedPath).toBeTruthy();
+            const downloadedBytes = fs.readFileSync(downloadedPath!);
+            expect(downloadedBytes.length).toBe(artifact.size_bytes);
+            expect(createHash("sha256").update(downloadedBytes).digest("hex")).toBe(artifact.sha256);
+            if (artifact.filename.endsWith(".pdf")) {
+              expect(downloadedBytes.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+            } else {
+              expect(downloadedBytes.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))).toBe(true);
+            }
+          }
+        }
+
+        // Verify original 4 canonical artifacts still render cleanly alongside business outputs.
+        const renderRespPromise = page.waitForResponse(
+          (res) => res.url().endsWith(`${docsBase}/${docSelector}/render`) && res.request().method() === "POST",
+        );
+        await page.getByTestId("btn-render").click();
+        const renderResp = await renderRespPromise;
+        expect(renderResp.status()).toBe(200);
+        const renderPayload = await renderResp.json();
+        expect(renderPayload.artifacts.map((a: { filename: string }) => a.filename)).toEqual([...canonicalArtifacts]);
+
+        // Stale revision download must be denied with 409.
+        const staleDl = await ctx.request.get(
+          `${docsBase}/${docSelector}/revisions/2/business/en/artifacts/PATENT_DRAFT.pdf`,
+          { headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" } },
+        );
+        expect(staleDl.status()).toBe(409);
+
+        // Held publication response on business download must fail closed with 401 after logout.
+        if (fixture.name === "controller.pdf") {
+          const heldPath = path.join(root, "publication-held.json");
+          const armPath = path.join(root, "publication-arm.json");
+          const releasePath = path.join(root, "publication-release");
+          const target = `${docsBase}/${docSelector}/revisions/1/business/en/artifacts/PATENT_DRAFT.pdf`;
+          if (fs.existsSync(heldPath)) fs.unlinkSync(heldPath);
+          if (fs.existsSync(releasePath)) fs.unlinkSync(releasePath);
+          fs.writeFileSync(armPath, JSON.stringify({ target }));
+
+          let settled = false;
+          const pending = page
+            .evaluate(async (url) => {
+              const response = await fetch(url, { credentials: "same-origin", cache: "no-store" });
+              return { status: response.status, text: await response.text() };
+            }, target)
+            .then((result) => {
+              settled = true;
+              return result;
+            });
+
+          await expect.poll(() => fs.existsSync(heldPath), { timeout: 15_000 }).toBe(true);
+          expect(settled).toBe(false);
+
+          const logoutResp = page.waitForResponse(
+            (res) => res.url().endsWith(sessionEndpoint) && res.request().method() === "DELETE",
+          );
+          await page.getByTestId("btn-logout").click();
+          expect((await logoutResp).status()).toBe(200);
+          expect(settled).toBe(false);
+
+          fs.writeFileSync(releasePath, "1");
+          const denied = await pending;
+          expect(denied.status).toBe(401);
+          expect(JSON.parse(denied.text)).toEqual({ error: { code: "authority_revoked" } });
+        } else {
+          await page.getByTestId("btn-logout").click();
+        }
+        await expect(page.getByTestId("session-state")).toContainText("anonymous");
+
+        // Unauthenticated business download must fail closed with 401.
+        const unauthDl = await ctx.request.get(
+          `${docsBase}/${docSelector}/revisions/1/business/en/artifacts/PATENT_DRAFT.pdf`,
+          { headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" } },
+        );
+        expect(unauthDl.status()).toBe(401);
+      } finally {
+        await ctx.close();
+      }
+    });
+  }
 });

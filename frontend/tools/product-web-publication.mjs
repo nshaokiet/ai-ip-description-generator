@@ -20,11 +20,14 @@ function resolveSubjectAction(method, url, base) {
   if (method === "POST" && new RegExp(`^${base}/${selector}/commit$`).test(url)) return { action: "precommit-commit", subjectKind: "CUSTODY" };
   if (method === "GET" && new RegExp(`^${base}/${selector}/precommit-status$`).test(url)) return { action: "precommit-status", subjectKind: "PRECOMMIT" };
   if (method === "GET" && new RegExp(`^${base}/${selector}/review$`).test(url)) return { action: "review", subjectKind: "CUSTODY" };
-  if (method === "POST" && new RegExp(`^${base}/${selector}/(ack-content|ack-claims|render)$`).test(url)) {
+  if (method === "POST" && new RegExp(`^${base}/${selector}/(ack-content|ack-claims|render|render-business)$`).test(url)) {
     return { action: url.split("/").at(-1), subjectKind: "CUSTODY" };
   }
   if (method === "GET" && new RegExp(`^${base}/${selector}/revisions/[1-9][0-9]{0,8}/artifacts/(B2_REFERENCE_PREVIEW|USPTO_APPLICATION_DRAFT)\\.(pdf|docx)$`).test(url)) {
     return { action: "download", subjectKind: "CUSTODY" };
+  }
+  if (method === "GET" && new RegExp(`^${base}/${selector}/revisions/[1-9][0-9]{0,8}/business/(en|vi)/artifacts/(PATENT_DRAFT|ANNOTATED_DRAFT|ANALYSIS_REPORT)\\.(pdf|docx)$`).test(url)) {
+    return { action: "download-business", subjectKind: "CUSTODY" };
   }
   return null;
 }
