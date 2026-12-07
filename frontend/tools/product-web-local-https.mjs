@@ -71,13 +71,13 @@ function respond(response, status, value) {
 }
 
 async function proxy(request, response, host) {
-  const route = syntheticRoute(request.url, request.method, host.synthetic === true);
+  const route = syntheticRoute(request.url, request.method, host.synthetic === true, host.precommit === true);
   const methods = route ? [request.method] : request.url === `${prefix}/session/bootstrap` ? ["POST"] : ["GET", "POST", "DELETE"];
   requireSecurity(methods.includes(request.method));
   guard(request, request.method !== "GET", route?.upload);
   requireSecurity(request.headers["sec-fetch-site"] === "same-origin");
   requireSecurity(request.headers["transfer-encoding"] === undefined && request.headers["content-encoding"] === undefined);
-  const requestLimit = route ? 2048 : 4096;
+  const requestLimit = route ? (route.requestLimit ?? 2048) : 4096;
   const declared = request.headers["content-length"];
   requireSecurity(declared === undefined || (/^(0|[1-9][0-9]*)$/.test(declared) && Number(declared) <= requestLimit));
   if (route && request.method !== "GET") requireSecurity(declared !== undefined);
@@ -142,11 +142,23 @@ async function proxy(request, response, host) {
   });
 }
 
-function syntheticRoute(url, method, enabled) {
+function syntheticRoute(url, method, enabled, precommit = false) {
   if (!enabled) return null;
   const base = `${prefix}/documents`;
-  if (url === base && method === "POST") return { upload: true, responseLimit: 8192 };
+  const precommitLimit = 128 * 1024;
+  if (url === base && method === "POST") return { upload: true, requestLimit: 2048, responseLimit: 8192 };
   const selector = "[0-9a-f]{32}";
+  if (precommit) {
+    if (url === `${base}/precommit` && method === "POST") {
+      return { upload: true, requestLimit: 2048, responseLimit: precommitLimit };
+    }
+    if (new RegExp(`^${base}/${selector}/(precommit|precommit-status)$`).test(url) && method === "GET") {
+      return { responseLimit: precommitLimit };
+    }
+    if (new RegExp(`^${base}/${selector}/(prior|classification|decision|commit)$`).test(url) && method === "POST") {
+      return { requestLimit: precommitLimit, responseLimit: precommitLimit };
+    }
+  }
   if (new RegExp(`^${base}/${selector}$`).test(url) && method === "DELETE") return { responseLimit: 8192 };
   if (new RegExp(`^${base}/${selector}/review$`).test(url) && method === "GET") return { responseLimit: 8 * 1024 * 1024 };
   if (new RegExp(`^${base}/${selector}/(ack-content|ack-claims|render)$`).test(url) && method === "POST") return { responseLimit: 8192 };
@@ -154,6 +166,13 @@ function syntheticRoute(url, method, enabled) {
   if (artifact && method === "GET") return { binary: true, responseLimit: 8 * 1024 * 1024,
     filename: `${artifact[1]}.${artifact[2]}`, mediaType: artifact[2] === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
   return null;
+}
+
+function isAllowedStaticAsset(url) {
+  return typeof url === "string"
+    && /^\/_next\/static\/[A-Za-z0-9._/@-]+$/.test(url)
+    && !url.includes("..")
+    && !url.includes("//");
 }
 
 function authenticationPage() {
@@ -226,6 +245,7 @@ try {
     const next = (await import("next")).default;
     const app = next({ dev: false, dir: frontend, hostname: "localhost", port: 3443 });
     await app.prepare();
+    const handle = app.getRequestHandler();
     const server = https.createServer(material, async (request, response) => {
       try {
         guard(request);
@@ -234,7 +254,13 @@ try {
           const { html, csp } = authenticationPage();
           response.writeHead(200, { ...safeHeaders, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": csp });
           response.end(html);
-        } else if ([`${prefix}/session`, `${prefix}/session/bootstrap`].includes(request.url) || syntheticRoute(request.url, request.method, host.synthetic === true)) {
+        } else if (host.precommit === true && request.method === "GET"
+            && (request.url === "/product-web/workspace" || isAllowedStaticAsset(request.url))) {
+          requireSecurity([undefined, "none", "same-origin"].includes(request.headers["sec-fetch-site"]));
+          for (const [k, v] of Object.entries(safeHeaders)) response.setHeader(k, v);
+          await handle(request, response);
+        } else if ([`${prefix}/session`, `${prefix}/session/bootstrap`].includes(request.url)
+            || syntheticRoute(request.url, request.method, host.synthetic === true, host.precommit === true)) {
           await proxy(request, response, host);
         } else respond(response, 404, { error: { code: "not_found" } });
       } catch (error) {

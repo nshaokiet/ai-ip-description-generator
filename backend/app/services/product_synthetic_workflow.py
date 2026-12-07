@@ -84,6 +84,7 @@ class OfflineSyntheticWorkflow:
         authorize_invocation: Callable[[], bool],
         review_authorizer: Callable[[str, str, str], bool],
         enabled: bool = False, clock: Callable[[], float] = time.monotonic,
+        entry_validator: Callable[[str, str, str], bool] | None = None,
     ) -> None:
         if getattr(extraction_runtime, "synthetic_only", False) is not True:
             raise ProductWorkflowError("PROVIDER_BLOCKED")
@@ -108,6 +109,7 @@ class OfflineSyntheticWorkflow:
             enabled=enabled, clock=clock, max_records=4,
             review_authorizer=review_authorizer, require_bound_review=True,
             review_binding_authorizer=self._authorize_target,
+            entry_validator=entry_validator,
         )
 
     def _authorized(self) -> None:

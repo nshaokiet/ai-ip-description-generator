@@ -408,3 +408,63 @@ def test_symlinked_artifact_parent_is_denied_before_read(setup):
         assert_code("EXPORT_UNAVAILABLE", custody.download, rendered.custody_id, owner="trusted-owner", revision_token=rendered.revision_token, filename=FILES[0])
     assert custody._records[receipt.custody_id].state == "ABORTED"
     assert custody.sweep_expired() == 1
+
+
+def test_optional_entry_validator_denies_before_runtime_and_cleans_up(setup, tmp_path):
+    client, app, _, _ = setup
+    storage, registry, preparation = (
+        app.state.document_storage, app.state.document_registry, app.state.document_preparation_service,
+    )
+    doc_id = upload(client)
+    calls = []
+    class TrackingRuntime:
+        synthetic_only = True
+        def run_extraction(self, envelope, *, correlation_id=None):
+            calls.append(envelope.document_metadata.document_id)
+            raise AssertionError("runtime must not execute when entry_validator denies")
+
+    seen = []
+    def deny(did, owner, sha):
+        seen.append((did, owner, sha))
+        return False
+
+    custody = TrustedCustodyCoordinator(
+        storage, registry, preparation, output_root=tmp_path / "out-deny",
+        enabled=True, entry_validator=deny,
+    )
+    with pytest.raises(CustodyError) as exc:
+        custody.commit_upload(doc_id, owner="owner-a", extraction_runtime=TrackingRuntime(),
+                              p2_003_generation_config={"source_document_synthetic": True},
+                              p2_004_generation_config={"source_document_synthetic": True})
+    assert exc.value.code == "ENTRY_DENIED"
+    assert len(seen) == 1 and seen[0][0] == doc_id and seen[0][1] == "owner-a"
+    assert calls == []
+    assert registry.get(doc_id) is None
+    assert not storage.path_for(doc_id).exists()
+
+
+def test_optional_entry_validator_exception_fails_closed_before_runtime(setup, tmp_path):
+    client, app, _, _ = setup
+    storage, registry, preparation = (
+        app.state.document_storage, app.state.document_registry, app.state.document_preparation_service,
+    )
+    doc_id = upload(client)
+    class TrackingRuntime:
+        synthetic_only = True
+        def run_extraction(self, envelope, *, correlation_id=None):
+            raise AssertionError("runtime must not execute when entry_validator raises")
+
+    def boom(did, owner, sha):
+        raise RuntimeError("validator error")
+
+    custody = TrustedCustodyCoordinator(
+        storage, registry, preparation, output_root=tmp_path / "out-boom",
+        enabled=True, entry_validator=boom,
+    )
+    with pytest.raises(CustodyError) as exc:
+        custody.commit_upload(doc_id, owner="owner-a", extraction_runtime=TrackingRuntime(),
+                              p2_003_generation_config={"source_document_synthetic": True},
+                              p2_004_generation_config={"source_document_synthetic": True})
+    assert exc.value.code == "ENTRY_DENIED"
+    assert registry.get(doc_id) is None
+    assert not storage.path_for(doc_id).exists()
