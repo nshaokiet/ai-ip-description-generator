@@ -264,3 +264,36 @@ def test_h11_backpressure_cannot_bypass_final_node_gate(channel):
         assert cycle.response_complete  # Private Python->Node delivery may finish.
     asyncio.run(exercise())
     assert node(data)==[{"published":False,"code":"authority_revoked"}]
+
+
+def test_protocol_v2_precommit_subject_and_substitution_rejected(tmp_path):
+    restrict_owned(tmp_path)
+    gate = PublicationGate(tmp_path)
+    item = SimpleNamespace(owner="b" * 64, token="synthetic-session", selector="c" * 32, ref=None)
+    response = Response(b'{"commit_state":"PREPARED"}', media_type="application/json")
+    path = f"/api/product-web/v1/documents/{item.selector}/precommit"
+    binding = "a" * 64
+    gate.issue(item, 0, 1, "precommit-view", path, 120000, response, lambda: None,
+               subject_kind="PRECOMMIT", subject_revision=1, binding_digest=binding)
+    data = {"module": MODULE, "host": {"publication": {"root": str(gate.root), "instance": gate.instance}},
+            "receipt": response.headers["x-aiip-publication"],
+            "request": {"method": "GET", "url": path, "headers": {"cookie": "__Host-aiip_web=" + item.token}},
+            "body": response.body.decode()}
+    # Tamper subject_kind PRECOMMIT -> CUSTODY must fail closed.
+    with gate.transaction() as state:
+        state["receipts"][data["receipt"]]["subject_kind"] = "CUSTODY"
+    assert node(data)[0]["published"] is False
+
+    # Restore valid PRECOMMIT and tamper protocol_version 2 -> 1 must fail closed.
+    with gate.transaction() as state:
+        state["receipts"][data["receipt"]]["subject_kind"] = "PRECOMMIT"
+        state["receipts"][data["receipt"]]["protocol_version"] = 1
+    assert node(data)[0]["published"] is False
+
+    # Restore protocol_version=2 -> valid PRECOMMIT without any custody ref publishes once.
+    with gate.transaction() as state:
+        state["receipts"][data["receipt"]]["protocol_version"] = 2
+    assert node({**data, "repeat": 2}) == [
+        {"published": True, "bytes": len(data["body"])},
+        {"published": False, "code": "authority_revoked"},
+    ]

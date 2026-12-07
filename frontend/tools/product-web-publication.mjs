@@ -9,6 +9,26 @@ const hex = value => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 const same = (a, b) => hex(a) && hex(b) && timingSafeEqual(Buffer.from(a, "hex"), Buffer.from(b, "hex"));
 function requireGate(value) { if (!value) throw new Error("publication_unavailable"); }
 
+function resolveSubjectAction(method, url, base) {
+  if (method === "POST" && url === base) return { action: "intake", subjectKind: "CUSTODY" };
+  if (method === "POST" && url === `${base}/precommit`) return { action: "precommit-intake", subjectKind: "PRECOMMIT" };
+  const selector = "[0-9a-f]{32}";
+  if (method === "GET" && new RegExp(`^${base}/${selector}/precommit$`).test(url)) return { action: "precommit-view", subjectKind: "PRECOMMIT" };
+  if (method === "POST" && new RegExp(`^${base}/${selector}/prior$`).test(url)) return { action: "precommit-prior", subjectKind: "PRECOMMIT" };
+  if (method === "POST" && new RegExp(`^${base}/${selector}/classification$`).test(url)) return { action: "precommit-classification", subjectKind: "PRECOMMIT" };
+  if (method === "POST" && new RegExp(`^${base}/${selector}/decision$`).test(url)) return { action: "precommit-decision", subjectKind: "PRECOMMIT" };
+  if (method === "POST" && new RegExp(`^${base}/${selector}/commit$`).test(url)) return { action: "precommit-commit", subjectKind: "CUSTODY" };
+  if (method === "GET" && new RegExp(`^${base}/${selector}/precommit-status$`).test(url)) return { action: "precommit-status", subjectKind: "PRECOMMIT" };
+  if (method === "GET" && new RegExp(`^${base}/${selector}/review$`).test(url)) return { action: "review", subjectKind: "CUSTODY" };
+  if (method === "POST" && new RegExp(`^${base}/${selector}/(ack-content|ack-claims|render)$`).test(url)) {
+    return { action: url.split("/").at(-1), subjectKind: "CUSTODY" };
+  }
+  if (method === "GET" && new RegExp(`^${base}/${selector}/revisions/[1-9][0-9]{0,8}/artifacts/(B2_REFERENCE_PREVIEW|USPTO_APPLICATION_DRAFT)\\.(pdf|docx)$`).test(url)) {
+    return { action: "download", subjectKind: "CUSTODY" };
+  }
+  return null;
+}
+
 export async function publish(host, receipt, request, response, payload, status, headers, started,
   { clock = () => performance.now() } = {}) {
   requireGate(host.publication && hex(receipt) && hex(host.publication.instance));
@@ -47,15 +67,21 @@ export async function publish(host, receipt, request, response, payload, status,
       .filter(p => p[0] === "__Host-aiip_web");
     requireGate(tokens.length === 1 && same(grant.session, digest(tokens[0][1])));
     const base = "/api/product-web/v1/documents";
-    const action = request.method === "POST" && request.url === base ? "intake"
-      : request.url.includes("/artifacts/") ? "download" : request.url.split("/").at(-1);
-    requireGate(hex(grant.principal) && /^[0-9a-f]{32}$/.test(grant.document)
+    const resolved = resolveSubjectAction(request.method, request.url, base);
+    requireGate(resolved !== null);
+    const { action, subjectKind } = resolved;
+    requireGate(grant.protocol_version === 2
+      && grant.subject_kind === subjectKind
+      && Number.isSafeInteger(grant.subject_revision) && grant.subject_revision > 0
+      && grant.subject_revision === grant.revision
+      && hex(grant.binding_digest)
+      && hex(grant.principal) && /^[0-9a-f]{32}$/.test(grant.document)
       && Number.isInteger(grant.revision) && grant.revision > 0
       && Number.isInteger(grant.epoch) && grant.epoch >= 0
       && Number.isInteger(grant.operation) && grant.operation > 0
       && grant.action === action && grant.path === request.url
-      && (action === "intake" || request.url.startsWith(`${base}/${grant.document}/`))
-      && (!request.url.includes("/revisions/") || request.url.includes(`/revisions/${grant.revision}/`))
+      && (action === "intake" || action === "precommit-intake" || request.url.startsWith(`${base}/${grant.document}/`))
+      && (!request.url.includes("/revisions/") || (subjectKind === "CUSTODY" && request.url.includes(`/revisions/${grant.subject_revision}/`)))
       && grant.status === status && grant.media_type === headers["Content-Type"]
       && grant.bytes === payload.length && same(grant.digest, digest(payload))
       && Number.isInteger(grant.budget_ms) && grant.budget_ms > 0 && grant.budget_ms <= 120000

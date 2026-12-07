@@ -138,6 +138,7 @@ class TrustedCustodyCoordinator:
         review_authorizer: Callable[[str, str, str], bool] | None = None,
         require_bound_review: bool = False,
         review_binding_authorizer: Callable[[C1ReviewTarget], bool] | None = None,
+        entry_validator: Callable[[str, str, str], bool] | None = None,
     ) -> None:
         if max_records < 1 or max_records > 256:
             raise ValueError("max_records must be between 1 and 256")
@@ -153,6 +154,7 @@ class TrustedCustodyCoordinator:
         self.review_authorizer = review_authorizer
         self._require_bound_review = require_bound_review
         self._review_binding_authorizer = review_binding_authorizer
+        self._entry_validator = entry_validator
         self._coordinator_instance_id = uuid4().hex
         self._records: dict[str, _Record] = {}
         self._intaking: set[str] = set()
@@ -206,6 +208,13 @@ class TrustedCustodyCoordinator:
                     raise CustodyError("SOURCE_HASH_MISMATCH")
                 if path.stat().st_size != record.size_bytes:
                     raise CustodyError("SOURCE_HASH_MISMATCH")
+                if self._entry_validator is not None:
+                    try:
+                        admitted = self._entry_validator(record.document_id, owner, record.sha256) is True
+                    except Exception:
+                        admitted = False
+                    if not admitted:
+                        raise CustodyError("ENTRY_DENIED")
                 envelope = self.preparation.prepare_extraction_input(document_id)
                 metadata = envelope.document_metadata
                 if (metadata.document_id != record.document_id or metadata.sha256 != record.sha256

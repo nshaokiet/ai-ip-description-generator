@@ -14,6 +14,8 @@ import time
 from backend.app.services.product_web_host_control import SecurityError, create_private_dir, safe_path, write_private
 
 WAIT_SECONDS = 1.0
+PROTOCOL_VERSION = 2
+SUBJECT_KINDS = frozenset({"PRECOMMIT", "CUSTODY"})
 
 
 class PublicationError(Exception):
@@ -75,10 +77,22 @@ class PublicationGate:
             if acquired:
                 self.latch.rmdir()
 
-    def issue(self, item, epoch, operation, action, request_path, budget_ms, response, live):
+    def issue(self, item, epoch, operation, action, request_path, budget_ms, response, live, *,
+              subject_kind=None, subject_revision=None, binding_digest=None):
         with self.transaction() as state:
             live()
             if not state["open"]:
+                raise PublicationError()
+            kind = "CUSTODY" if subject_kind is None else subject_kind
+            if kind not in SUBJECT_KINDS:
+                raise PublicationError()
+            rev = item.ref.revision if subject_revision is None else subject_revision
+            if type(rev) is not int or not 1 <= rev <= 2**53 - 1:
+                raise PublicationError()
+            if binding_digest is None:
+                binding_digest = hashlib.sha256(f"{item.owner}:{item.selector}:{rev}".encode()).hexdigest()
+            if (type(binding_digest) is not str or len(binding_digest) != 64
+                    or any(c not in "0123456789abcdef" for c in binding_digest)):
                 raise PublicationError()
             # Replace only this owner's older, unconsumed result: bounded two
             # owners, and no accumulation of replay/tombstone records.
@@ -87,9 +101,13 @@ class PublicationGate:
                 raise PublicationError()
             receipt = secrets.token_hex(32)
             state["receipts"][receipt] = {
+                "protocol_version": PROTOCOL_VERSION,
+                "subject_kind": kind,
+                "subject_revision": rev,
+                "binding_digest": binding_digest,
                 "instance": self.instance, "principal": item.owner,
                 "session": hashlib.sha256(item.token.encode()).hexdigest(),
-                "document": item.selector, "revision": item.ref.revision,
+                "document": item.selector, "revision": rev,
                 "epoch": epoch, "operation": operation, "action": action,
                 "path": request_path, "digest": hashlib.sha256(response.body).hexdigest(),
                 "bytes": len(response.body), "status": response.status_code,

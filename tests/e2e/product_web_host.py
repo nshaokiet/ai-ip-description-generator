@@ -52,6 +52,7 @@ if __name__ == "__main__":
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--reuse", action="store_true")
     parser.add_argument("--synthetic", action="store_true")
+    parser.add_argument("--precommit", action="store_true")
     parser.add_argument("--publication-barrier", action="store_true")
     args = parser.parse_args()
     if args.publication_barrier:
@@ -79,7 +80,7 @@ if __name__ == "__main__":
     try:
         material = ((args.root / "state", args.root / "tls/certificate.pem", args.root / "tls/private.pem")
                     if args.reuse else prepare(args.root))
-        run(*material, synthetic_enabled=args.synthetic)
+        run(*material, synthetic_enabled=args.synthetic, precommit_enabled=args.precommit)
     except (Exception, KeyboardInterrupt):
         print("S1 test host unavailable.", file=sys.stderr)
         raise SystemExit(1)

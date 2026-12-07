@@ -190,12 +190,14 @@ def _cookie(response, name, token, age):
 
 
 def create_local_app(*, enabled=False, sessions=None, proxy_secret=None, backend_port=None, control=None,
-                     synthetic_enabled=False, state_root=None):
+                     synthetic_enabled=False, precommit_enabled=False, state_root=None, utc_clock=None):
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
     if not enabled:
-        if synthetic_enabled:
+        if synthetic_enabled or precommit_enabled:
             raise SecurityError()
         return app
+    if precommit_enabled and not synthetic_enabled:
+        raise SecurityError()
     if (not isinstance(sessions, Sessions) or not isinstance(control, PairingControl)
             or getattr(control.approve, "__self__", None) is not sessions
             or not control.ready.is_set() or control.error or not control.thread.is_alive()
@@ -207,7 +209,7 @@ def create_local_app(*, enabled=False, sessions=None, proxy_secret=None, backend
     bridge = None
     if synthetic_enabled:
         from backend.app.services.product_web_bridge import SyntheticBridge
-        bridge = SyntheticBridge(sessions, state_root)
+        bridge = SyntheticBridge(sessions, state_root, precommit_enabled=precommit_enabled, utc_clock=utc_clock)
         app.state.synthetic_bridge = bridge
 
     @app.middleware("http")
@@ -216,7 +218,8 @@ def create_local_app(*, enabled=False, sessions=None, proxy_secret=None, backend
             if control.error or not control.thread.is_alive():
                 await run_in_threadpool(sessions.revoke_all)
                 raise AuthError(503, "operator_control_unavailable")
-            upload = bridge is not None and request.method == "POST" and request.url.path == PREFIX + "/documents"
+            upload = (bridge is not None and request.method == "POST"
+                      and request.url.path in {PREFIX + "/documents", PREFIX + "/documents/precommit"})
             headers, cookies = _guard(request, proxy_secret, f"127.0.0.1:{backend_port}", source_upload=upload)
             request.state.s1_headers, request.state.s1_cookies = headers, cookies
             response = await call_next(request)
@@ -356,7 +359,7 @@ def _cleanup(sessions, process, server, thread, listener, control, root, bridge=
     return tuple(failures)
 
 
-def run(state_parent: Path, certificate: Path, key: Path, *, synthetic_enabled=False):
+def run(state_parent: Path, certificate: Path, key: Path, *, synthetic_enabled=False, precommit_enabled=False):
     """Explicit launcher. Parent must already be provisioned as owner-private."""
     safe_path(state_parent, directory=True)
     safe_path(certificate)
@@ -378,17 +381,20 @@ def run(state_parent: Path, certificate: Path, key: Path, *, synthetic_enabled=F
         credential = secrets.token_hex(32)
         write_private(config_path, {"instance": control.instance, "control_key": control.key,
                                    "address": control.address})
-        write_private(proxy_path, {"port": port, "proxy": credential, "synthetic": synthetic_enabled})
+        write_private(proxy_path, {"port": port, "proxy": credential, "synthetic": synthetic_enabled,
+                                   "precommit": precommit_enabled})
         import uvicorn
         app = create_local_app(enabled=True, sessions=sessions, proxy_secret=credential,
                                backend_port=port, control=control,
-                               synthetic_enabled=synthetic_enabled, state_root=root)
+                               synthetic_enabled=synthetic_enabled, precommit_enabled=precommit_enabled,
+                               state_root=root)
         bridge = getattr(app.state, "synthetic_bridge", None)
         if bridge is not None:
             # Rewrite only our newly created private configuration before Node
             # starts. The publication channel is local private state, no listener.
             proxy_path.unlink()
             write_private(proxy_path, {"port": port, "proxy": credential, "synthetic": True,
+                "precommit": precommit_enabled,
                 "publication": {"root": str(bridge.publication.root), "instance": bridge.publication.instance}})
         server = uvicorn.Server(uvicorn.Config(
             app,
@@ -413,13 +419,14 @@ def main():
     parser = argparse.ArgumentParser(description="Explicit local S1 auth launcher")
     parser.add_argument("--enable", action="store_true", required=True)
     parser.add_argument("--enable-synthetic-bridge", action="store_true")
+    parser.add_argument("--enable-precommit", action="store_true")
     parser.add_argument("--state-parent", type=Path, required=True)
     parser.add_argument("--cert", type=Path, required=True)
     parser.add_argument("--key", type=Path, required=True)
     args = parser.parse_args()
     try:
         run(args.state_parent.absolute(), args.cert.absolute(), args.key.absolute(),
-            synthetic_enabled=args.enable_synthetic_bridge)
+            synthetic_enabled=args.enable_synthetic_bridge, precommit_enabled=args.enable_precommit)
     except (Exception, KeyboardInterrupt):
         print("S1 local authentication unavailable.", file=sys.stderr)
         return 1
