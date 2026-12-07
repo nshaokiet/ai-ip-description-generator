@@ -1,7 +1,7 @@
 schema_version: 2
 package:
   id: gov-agent-001-agent-package
-  version: 0.2.1
+  version: 0.3.0
   phase: D
   status: IMPLEMENTED_FOR_REVIEW
   workflow_v2_activation: NOT_ACTIVATED

@@ -282,6 +282,61 @@ def validate_adoption_declarations(root: Path):
             "private Codex attachment path in adoption specification")
 
 
+ROLE_REVERSAL_HEADING = "## 26. GOV-ROLE-REVERSAL-001 — controlled early transition"
+ROLE_REVERSAL_FIELDS = {
+    "Transition": "CONTROLLED_EARLY_TRANSITION",
+    "Formal effectivity": "ACCEPTED_GOVERNANCE_MERGE_POSTMERGE_ONLY",
+    "Technical Review": "MANDATORY_BEFORE_INDEPENDENT_REVIEW",
+    "Independent streams": "SECURITY_AND_QUALITY",
+    "Builder/reviewer sessions": "DISTINCT",
+    "Human merge approval": "EXACT_CANDIDATE_REQUIRED",
+    "Current task Security": "Gemini 4 Neon Medium",
+    "Current task Quality": "Gemini 4 Hydrogen Medium",
+    "Dispatch fallback": "MANUAL_COPY_READY",
+    "Product acceptance waiver": "NONE",
+    "API budget": "USD0",
+    "Claims runtime": "OFF",
+    "Production": "NOT_APPROVED",
+    "MCP runtime changes": "OUT_OF_SCOPE",
+}
+
+
+def validate_role_reversal_declarations(root: Path):
+    """Bounded static declarations only; never identity, activation or a merge gate."""
+    body = (root / "AGENTS.md").read_text(encoding="utf-8")
+    require(body.count(ROLE_REVERSAL_HEADING) == 1, "missing/ambiguous role-transition section")
+    # Include this designated top-level section and its subsections, never later history.
+    section = body.split(ROLE_REVERSAL_HEADING, 1)[1].split("\n## ", 1)[0]
+    values = {}
+    for line in section.splitlines():
+        match = re.fullmatch(r"\| ([^|]+) \| ([^|]+) \|", line)
+        if match and match[1] in ROLE_REVERSAL_FIELDS:
+            require(match[1] not in values, "duplicate role-policy field: " + match[1])
+            values[match[1]] = match[2]
+    require(values == ROLE_REVERSAL_FIELDS, "role authority/effectivity/model boundary changed/missing")
+    require("Formal role reversal: NOT_ACTIVATED" in section,
+            "candidate must not declare activation")
+    require(not re.search(r"Formal role reversal:\s*ACTIVE\b", section),
+            "premature role activation")
+    for phrase in ("No additional or historical CI retry", "Technical Review is an external",
+                   "accepted closeout/ancestry", "No product acceptance is waived",
+                   "Evidence-preserving rollback"):
+        require(phrase in section, "missing role-transition safeguard: " + phrase)
+    allocation_heading = "## 6. Antigravity implementation and independent review"
+    require(body.count(allocation_heading) == 1, "missing/ambiguous allocation section")
+    allocation = body.split(allocation_heading, 1)[1].split("\n## ", 1)[0]
+    for row in (
+        "| Application/website implementation and routine remediation | Gemini 4 Neon Medium |",
+        "| Independent low-risk Security | Gemini 4 Neon Low |",
+        "| Independent standard/high-risk Security | Gemini 4 Neon Medium |",
+        "| Independent Quality | Gemini 4 Hydrogen Medium |",
+        "| Exceptional technical escalation | Gemini 4 Carbon Medium, justified authorization only |",
+    ):
+        require(allocation.count(row) == 1, "missing/ambiguous canonical model allocation: " + row)
+    require("before TECHNICAL_REVIEW_PASS" in body, "missing independent-dispatch ordering")
+    require("NEVER independent Security/Quality" in body, "Technical Review cannot replace independent review")
+
+
 def validate_repository(root: Path):
     policy = read_marker((root / MARKER).read_text(encoding="utf-8"))
     validate_policy(policy)
@@ -289,15 +344,17 @@ def validate_repository(root: Path):
     adoption = "| Version | 0.6.2 |" in agents or any(
         (root / relative).exists() and heading in (root / relative).read_text(encoding="utf-8")
         for relative, heading in ADOPTION_SECTIONS.items())
-    agent_version = "0.6.2" if adoption else "0.5.0"
-    protocol_version = "0.3.1" if adoption else "0.2.0"
+    role_candidate = ROLE_REVERSAL_HEADING in agents
+    agent_version = "0.7.0" if role_candidate else "0.6.2" if adoption else "0.5.0"
+    protocol_version = "0.4.0" if role_candidate else "0.3.1" if adoption else "0.2.0"
+    manual_version = "1.1.0" if role_candidate else "1.0.0"
     for relative, phrases in {
         "AGENTS.md": (f"| Version | {agent_version} |", "## 24. Conditional Workflow V2 governance",
             "WORKFLOW_V2_ACTIVATION_COMMIT", "MANUAL_EXTERNAL", "PROCEDURAL_TRUST_BASED",
             "SECURITY_REVIEWER", "QUALITY_REVIEWER", "Historical V1", "Section 19 stop condition"),
         "docs/operations/AUTONOMOUS_AGENT_PROTOCOL.md": (f"Version: {protocol_version}", "APPROVED -> CLAIMED",
             "WORKFLOW_V2_ACTIVATION_COMMIT", "Remaining <=8", "external", "never"),
-        "docs/operations/WORKFLOW_V2_MANUAL_VERIFICATION.md": ("Version: 1.0.0",
+        "docs/operations/WORKFLOW_V2_MANUAL_VERIFICATION.md": (f"Version: {manual_version}",
             "E-01", "E-02", "E-03", "E-04", "E-05", "E-06", "Required authoritative pre-merge procedure",
             "PHASE E BRANCH PRESENT != WORKFLOW V2 ACTIVATED", "provisional_ready != authoritative_merge_eligible",
             "RECORDED != VERIFIED", "fresh", "rollback", "not a cryptographic", "Phase F is NOT STARTED"),
@@ -315,9 +372,13 @@ def validate_repository(root: Path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--role-reversal", action="store_true",
+                        help="also inspect controlled early role-transition declarations; static only")
     args = parser.parse_args(argv)
     try:
         validate_repository(args.root)
+        if args.role_reversal:
+            validate_role_reversal_declarations(args.root)
     except (ValidationError, OSError, ValueError, TypeError, KeyError) as error:
         print(f"BLOCKED: {error}", file=sys.stderr)
         return 1

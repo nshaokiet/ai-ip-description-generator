@@ -8,18 +8,31 @@
 |---|---|
 | Document ID | SPEC-002 |
 | Document title | Project Context — AI Intellectual Property Description Generator |
-| Version | 0.4.38 |
-| Status | Approved baseline |
+| Version | 0.5.0 |
+| Status | Role-transition candidate; NOT_ACTIVATED; historical baseline preserved |
 | Owner | Human / Product Owner |
 | Author | ChatGPT |
 | Reviewer | Human / Product Owner |
 | Created date | 18/09/2026 |
-| Last updated | 05/11/2026 — documentary reconciliation candidate |
+| Last updated | 01/12/2026 — GOV-ROLE-REVERSAL-001 candidate |
 | Related task ID | SPEC-002 |
 | Source of Truth | GitHub — `PROJECT_CONTEXT.md` |
 | Confidentiality level | Internal; research inputs are Confidential by default |
 
-### Current resume pointer — 05/11/2026
+### Current governance pointer — 01/12/2026
+
+Early GOV-ROLE-REVERSAL-001 candidate is authorized; NOT_ACTIVATED. [Task](docs/tasks/GOV-ROLE-REVERSAL-001.md)
+and [Control Center](docs/operations/01_PROJECT_CONTROL_CENTER.md) retain actual scope/status.
+Product baseline e01886e6/TREE5a801b91 remains postmerge blocked, retry allowance0,
+DEP-001 NOT_PRODUCED, PR172 superseding baseline NOT_READY. C1–C8/11 probes NOT_RUN;
+precommit runtime NOT_STARTED. Architecture23d847f3 and approved decisions remain.
+Future governance-main changes require product/runtime/CI attribution reconciliation.
+Older pointers below are historical, not current model/role overrides.
+
+0.4.38 ->0.5.0,2026-12-01,Codex: prospective Human-authorized actor/authority
+reconciliation; breaking governance change; no runtime/product change.
+
+### Historical resume pointer — 05/11/2026
 
 Human RESUME-FOUNDATION-001 xác nhận hướng **website Next.js + FastAPI**.
 Local/offline/synthetic là môi trường/chế độ test; MCP là coordination, không
@@ -322,16 +335,26 @@ P0-010 final closeout decision (DEC-020, 29/09/2026): Human / Product Owner prio
 
 ## 20. AI / Agent Roles
 
-- **Human / Product Owner — Governance & Final Approval Authority:** quyết định scope, architecture/security/data/provider policy, approve task/gate, merge và release.
-- **ChatGPT — Technical Coordinator & Architecture Advisor:** specification, architecture guidance, prompt/handoff, governance và evidence reconciliation.
-- **Codex (VS Code) — Primary Implementation Agent:** implement/test/debug/commit/push approved tasks trên branch/worktree riêng; không tự approve hoặc merge.
-- **Antigravity Reviewer Agent — Independent Review & QA:** review độc lập branch/SHA; exact model/profile phải được ghi trong từng review record; không sửa production artefact khi đang reviewer.
-- **Project Orchestrator MCP — Coordination & State Management Layer:** task queue/lifecycle, lease, budget guard, checkpoint/handoff và shared state; không code/review/approve/merge.
-- **GitHub — Technical Source of Truth:** canonical technical artefacts và evidence.
+[AGENTS.md Sections4–12 and26](AGENTS.md) is the single canonical allocation/model/
+authority source. GOV-ROLE-REVERSAL-001 preparation is authorized early; general
+roles remain NOT_ACTIVATED until accepted governance merge/postmerge. Predecessor
+Codex-builder/Antigravity-review-only authority is preserved in Git/history and
+continues absent actual later Human task exceptions.
 
-**NotebookLM không thuộc toolchain/workflow hiện tại.** Tham chiếu Gemini/NotebookLM trong historical changelog/review evidence được giữ nguyên để bảo toàn provenance.
+- Human: Product Owner and Final Decision Authority, including exact-candidate merge.
+- ChatGPT: Project Advisor, Strategic Planning Assistant and Prompt Engineer; advisory
+  drafts need Human adoption and cannot replace technical/review/CI evidence.
+- Codex: Technical Lead, orchestrator, mandatory Technical Reviewer and integration
+  owner; its Technical Review is never independent Security or Quality approval.
+- Antigravity: authorized builder and separate fresh independent STRICT READ-ONLY
+  Security/Quality sessions; no self-review or builder self-merge.
+- Project Orchestrator MCP: existing operational task/lease/evidence coordination;
+  no authority generation, authenticated identity, agent launcher or Git merge.
+- GitHub: technical source of truth; no unsupported access or evidence invented.
 
-Chi tiết quyền hạn nằm trong `AGENTS.md`.
+Historical models/verdicts remain attributed. Unavailable Argon is not a prospective
+active default after accepted transition. Actual model/session provenance is required.
+No product/provider authorization follows. NotebookLM stays outside the workflow.
 
 ## 21. Source of Truth
 
@@ -368,7 +391,7 @@ Project Orchestrator MCP là lớp điều phối dùng chung giữa VS Code/Cod
 7. Không mô tả output là tài liệu pháp lý hoàn chỉnh.
 8. Không tự thay scope, deadline, tech stack hoặc architecture.
 9. Mỗi nội dung kỹ thuật quan trọng phải có evidence hoặc nhãn thiếu/suy luận.
-10. Codex implement; Antigravity review độc lập; MCP điều phối state; Human quyết định gate/merge/release.
+10. Follow AGENTS.md Sections4–12/26 effectivity: authorized builder, Codex Technical Review, independent Security/Quality, exact-candidate Human merge approval and postmerge; MCP records create no authority.
 
 ## 25. Current artefacts
 

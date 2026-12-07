@@ -1,6 +1,6 @@
 # Workflow V2 Agent Role Contracts
 
-Version: 0.2.2
+Version: 0.3.0
 Phase: GOV-AGENT-001-C/D installation; Phase E governance reference only
 Status: C/D MERGED — installation is not global activation
 
@@ -13,6 +13,29 @@ that role for the task.
 Installing or merging this package does not activate Workflow V2, enroll a task,
 assign a role, freeze a specification, authorize implementation, or grant merge
 permission. Phase D adds the complete P0 skill inventory from §22 while keeping activation separate.
+
+## Conditional clients and mandatory Technical Review
+
+[AGENTS.md Sections4–12/26](../AGENTS.md) is the single client/model/authority source.
+The transition candidate is NOT_ACTIVATED before accepted governance merge/postmerge.
+Codex plans/orchestrates/directly technically reviews; the authorized Antigravity
+builder implements; separate fresh Security/Quality sessions stay read-only. Follow
+actual requested/runtime model/session provenance; no silent substitution.
+
+General role contracts remain client/model independent. TECHNICAL_REVIEW_PASS is
+mandatory before independent dispatch and is never independent approval, including
+for code Codex did not build. No fifth MCP role, enum, runtime tool or automatic
+enrollment is added. Implementer alone holds implementation lease; Planner cannot
+self-freeze. Builder cannot merge its own PR. Codex needs separate exact-candidate
+Human approval and every gate before merge. Codex authors THIS candidate by explicit
+transition exception; self-check cannot supply its independent review.
+
+Absent actual dispatch/MCP tools, use Human-transferred copy-ready prompts and real
+returned evidence; report BLOCKED BY TOOL CAPABILITY for unavailable operations.
+Package0.2.2 ->0.3.0; manifest0.2.1 ->0.3.0; role contracts0.1.1 ->0.2.0,
+2026-12-01,Codex: authorized prospective client/workflow references; governance
+breaking process only. Existing skills/MCP permissions and installation-stage
+activation declarations remain unchanged, not global effectivity evidence.
 
 ## Role separation
 

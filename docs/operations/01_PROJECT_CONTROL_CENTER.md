@@ -8,16 +8,30 @@
 |---|---|
 | Document ID | OPS-001 |
 | Document title | AI IP Generator – Project Control Center |
-| Version | 0.3.132 |
+| Version | 0.4.0 |
 | Status | Active — approved specification baseline |
 | Owner | Human / Product Owner |
 | Author | ChatGPT/Codex |
-| Reviewer | Historical reviewers retained; current PR170 independent Security/Quality PENDING, authorized Medium profiles |
+| Reviewer | GOV-ROLE-REVERSAL-001 independent Security/Quality NOT_RUN; historical evidence retained |
 | Created date | 18/09/2026 |
-| Last updated | 29/11/2026 — accepted PR170 / PR172 recovery |
+| Last updated | 01/12/2026 — GOV-ROLE-REVERSAL-001 candidate |
 | Related task ID | SPEC-004 |
 | Source of Truth | Operational status bridge; bản nguồn Git tại `docs/operations/01_PROJECT_CONTROL_CENTER.md` |
 | Confidentiality level | Public-safe documentary projection; original internal records retained privately |
+
+## Project status — GOV-ROLE-REVERSAL-001 (2026-12-01)
+
+| Workstream | Actual status / authority |
+|---|---|
+| GOV-ROLE-REVERSAL-001 | Human-authorized early governance candidate; Codex authorship exception. [Task](../tasks/GOV-ROLE-REVERSAL-001.md); Technical Review/self-check and local validation required; separate Neon Medium Security / Hydrogen Medium Quality NOT_RUN; hosted CI pending. Draft PR only. **NOT_ACTIVATED**; exact-candidate Human merge approval and successful postmerge required. |
+| Canonical roles | [AGENTS.md Sections4–12/26](../../AGENTS.md) alone defines prospective roles/models/authority. Earlier dated choices/statuses are historical. Preparing governance before PR172 acceptance is authorized; product gates unchanged. |
+| PR178 / PR172 | Product baseline e01886e6b6702e3da27899483bbaa0fb52b2c676 / TREE5a801b91846118f8aefe62f5ba291b0a602e2bd5. PR178 MERGED / POSTMERGE_ACCEPTANCE_BLOCKED; [CI46594896087](https://github.com/nshaokiet/ai-ip-description-generator/actions/runs/46594896087) attempts1/2 FAILURE; attempt1 native exit NOT_OBSERVED / timeout inferred; attempt2 HTTP503 confirmed. Retry allowance0, DEP-001 NOT_PRODUCED, PR172 superseding baseline NOT_READY. [Receipt](https://github.com/nshaokiet/ai-ip-description-generator/pull/178#issuecomment-7304074292). |
+| Downstream | PR164/169/170 MERGED_VERIFIED; C1–C8 and11 probes NOT_RUN; P0-WEB-PRECOMMIT-001 NOT_STARTED; PR171/173 excluded. Architecture23d847f3a441c2db8c7f6a9eced75868aefbbb87 / SL-D04/SL-D05/TTL A / Contract C / allowlist D / A01–A16 preserved. Governance merge is not product acceptance. |
+| Restrictions | API USD0; Claims OFF; live provider NOT_RUN; synthetic only; production NOT_APPROVED; Render auto-deploy OFF; no deployment/Computer Use/codex-chatgpt-web/package/pin/snapshot/mirror/timeout/retry/cache/runtime changes. No actual MCP task/lease/freeze/completion asserted. |
+
+Current dated status above supersedes pending historical snapshots below without rewriting history.
+
+Version0.3.132 ->0.4.0,2026-12-01,Codex: early governance candidate/status reconciliation; prospective governance breaking change, no runtime change.
 
 ## Historical checkpoint — dependency acceptance before PR169 merge (28/11/2026)
 

@@ -8,13 +8,13 @@
 |---|---|
 | Document ID | SPEC-001 |
 | Document title | Đặc tả hệ thống — AI Intellectual Property Description Generator |
-| Version | 0.3.7 |
-| Status | Approved baseline |
+| Version | 0.3.8 |
+| Status | Approved product baseline; actor-summary governance candidate pending acceptance |
 | Owner | Human / Product Owner |
 | Author | ChatGPT |
 | Reviewer | Human / Product Owner |
 | Created date | 18/09/2026 |
-| Last updated | 28/09/2026 |
+| Last updated | 01/12/2026 — GOV-ROLE-REVERSAL-001 candidate |
 | Related task ID | SPEC-001 |
 | Source of Truth | GitHub — `docs/system-specification.md` |
 | Confidentiality level | Internal; tài liệu nghiên cứu đầu vào phải được xử lý như Confidential |
@@ -129,9 +129,11 @@ Phạm vi tổng thể gồm giao diện upload và review, API điều phối, 
 - **Human Reviewer:** xác nhận nội dung kỹ thuật và trạng thái section.
 - **System:** kiểm tra file, điều phối pipeline, validation, lưu version và export.
 - **OpenAI Responses API:** tạo Structured Output và bản nháp theo prompt/schema có version.
-- **ChatGPT:** technical coordination, architecture guidance, specification và governance support.
-- **Codex (VS Code):** implementation, test, debug và remediation trong approved scope.
-- **Antigravity Reviewer Agent:** independent review/QA; exact model/profile được ghi theo từng review.
+- **ChatGPT:** advisory planning/prompt engineering; Human adoption supplies authority.
+- **Codex:** Technical Lead/orchestrator, mandatory Technical Review and integration owner under [AGENTS.md Section26](../AGENTS.md); role candidate NOT_ACTIVATED pending accepted merge/postmerge.
+- **Antigravity:** authorized builder plus separate independent read-only reviewer sessions under the same canonical model/effectivity rule; no self-review/self-merge.
+- Predecessor Codex-builder/Antigravity-review-only history is retained in Git. This actor-summary reconciliation changes no product requirement, provider budget or runtime behavior.
+- Version0.3.7 ->0.3.8,2026-12-01,Codex,Human GOV-ROLE-REVERSAL-001: actor pointers only; no product/API breaking change; governance effectivity remains conditional.
 - **Project Orchestrator MCP:** coordination/state layer cho task, lease, budget và handoff.
 
 ## 13. User journey
