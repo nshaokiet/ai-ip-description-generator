@@ -8,24 +8,61 @@
 |---|---|
 | Document ID | OPS-001 |
 | Document title | AI IP Generator – Project Control Center |
-| Version | 0.3.120 |
+| Version | 0.3.133 |
 | Status | Active — approved specification baseline |
 | Owner | Human / Product Owner |
 | Author | ChatGPT/Codex |
-| Reviewer | Gemini 3.1 Pro High |
+| Reviewer | Historical reviewers retained; current PR170 independent Security/Quality PENDING, authorized Medium profiles |
 | Created date | 18/09/2026 |
-| Last updated |22/11/2026 Asia/Saigon — P0-OUTPUT candidate; history preserved |
+| Last updated | 07/12/2026 Asia/Saigon — P0-OUTPUT / PR171 recovery reconciled onto accepted main 80ad566e; history preserved |
 | Related task ID | SPEC-004 |
 | Source of Truth | Operational status bridge; bản nguồn Git tại `docs/operations/01_PROJECT_CONTROL_CENTER.md` |
 | Confidentiality level | Public-safe documentary projection; original internal records retained privately |
 
-## P0-OUTPUT — existing renderer business documents22/11/2026
+## P0-OUTPUT / PR171 — recovery and integration preparation (07/12/2026)
+
+Reconciled existing `P0-OUTPUT` / PR171 candidate (`feature/p0-output-business-documents-20261122`, original `6bb947c1...87b39dc8`) onto accepted `main` `80ad566e7cf721e30a60a0d2ce47e174fb5db3a7` (TREE `896116ccd8dea9145986fdeca8fd0cc321f1c162`, PR181 `P0-WEB-PRECOMMIT-001` `MERGED_VERIFIED`, exact-main CI `47808449633` attempt 1 SUCCESS) using normal Git merge ancestry without rewriting original history. Original `business_document_outputs.py`, `test_business_document_outputs.py`, `qa_p2_006_libreoffice.py`, and `docs/tasks/P0-OUTPUT.md` retained byte-identically; only `README.md` and `docs/operations/01_PROJECT_CONTROL_CENTER.md` conflicts resolved narrowly. Local recovery candidate only: website route integration, hosted CI, and formal dual independent reviews remain pending. Claims OFF, Provider `NOT_RUN`, API budget USD 0, Production `NOT_APPROVED`, Render auto-deploy OFF; PR173/PR179 unmodified.
+
+## Historical checkpoint — P0-OUTPUT existing renderer business documents (22/11/2026)
 
 Actual Human NEXT DEVELOPMENT EXECUTION Phase2 authorizes this separate main-based task. [Task/contract/test/handoff](../tasks/P0-OUTPUT.md): extend existing byte-frozen renderer/validator/fonts and pinned LibreOffice QA; Patent/Annotated/Analysis3×DOCX/PDF plus provenance manifest.25 local PASS; VI/EN labels with source technical text unchanged, no translation semantic claim. Actual Prior Art/figure/approval gaps remain explicit; no provider/browser/Claims activation or unmerged169/170 import.
 
 IMPLEMENTED_CANDIDATE /INTEGRATION_PENDING /REVIEW_PENDING, not Completed. Hosted native/DOCX layout and final SHA/CI/visual evidence in PR receipt; no PASS inferred. Current frontend graph failure persists outside disposable165 probe; Antigravity UI tool fails, required independent streams NOT_RUN.165 historical AUTHORIZATION_PROVENANCE_NOT_VERIFIED and168 NOT_EFFECTIVE unchanged. No paid API/real paper/deploy/merge.
 
 OPS-0010.3.110→0.3.116,22/11/2026,Codex: P0-OUTPUT candidate.111–115 remain separate pending candidate revisions, not silently adopted. Breaking changeNo. Earlier baseline below is historical.
+
+## Historical checkpoint — dependency acceptance before PR169 merge (28/11/2026)
+
+| Workstream | Verified status / boundary |
+|---|---|
+| Accepted main / PR #164 | `3b3891f5452083bf09cc4f10388b7145d73ea5c4`, TREE `2252e514c339de12bd2d43a02ae5650e93b8ed13`; **MERGED_VERIFIED / POSTMERGE_CI_SECURITY_SUCCESS**. [Exact-main CI46124575472](https://github.com/nshaokiet/ai-ip-description-generator/actions/runs/46124575472) SUCCESS, both jobs/DEP-001 SUCCESS, artifact15254653794 zero full/production vulnerabilities. [Canonical closeout](https://github.com/nshaokiet/ai-ip-description-generator/pull/164#issuecomment-7236596530). |
+| P0-CONF / PR #169 | Authorized reconciliation of accepted main into existing candidate; original consent service and tests unchanged. **RECONCILED_CANDIDATE / EXACT_HEAD_CI_PENDING / FRESH_DUAL_REVIEW_PENDING**; no merge or Ready transition. [Task](../tasks/P0-CONF.md). |
+| Independent review | Gemini 4 Argon (Medium), separate STRICT READ-ONLY Security and Quality sessions on final BASE/HEAD/TREE; NOT_RUN. Computer Use prohibited by Human; prepare manual prompts if direct connector dispatch is unavailable. Prior PASS does not transfer. |
+| Remaining dependency gates | PR #170 has a verified branch/PR API HEAD+BASE metadata discrepancy; no force-push or refresh commit. PR #172 waits for the required accepted baseline. PR #171/#173 merges excluded. |
+| Preserved boundaries | SL-D04/SL-D05/TTL Option A approved; architecture commit `23d847f3a441c2db8c7f6a9eced75868aefbbb87` preserved. Precommit runtime and role reversal NOT ACTIVATED. Claims OFF; provider NOT_RUN; API USD0; synthetic only; production NOT APPROVED. |
+
+Current dated status above supersedes older pending/audit snapshots below; all historical entries remain. Component acceptance is distinct from integrated website acceptance. MCP state/lease/completion is not asserted.
+
+## P0-CONF — scoped implementation candidate22/11/2026
+
+Owner actual22/11 AUTONOMOUS PROJECT CONTINUATION C1 P0.1 permits FREE task under existing governance. Separate branch from main6bb947c, no dependency on unmerged167/168 code/policy. [P0-CONF task/review/handoff](../tasks/P0-CONF.md): native offline classification/grant/check/revoke bound to actual source revision, exact payload, owner/destination/purpose/expiry. Reuses existing digest/bounded review snapshot/tripwire. Provider routes unchanged; no claim full website confidentiality is implemented.
+
+IMPLEMENTED_CANDIDATE /INTEGRATION_PENDING /BLOCKED_REVIEW, not Completed. Final tests/HEAD/TREE/new CI in PR receipt; existing main Next audit/build fails,165 remediation pending integration. Antigravity IDE exists but computer-use runtime failed twice; actual independent Gemini4Argon(High) Security/Quality execution NOT_RUN; MCP operational task/lease NOT_VERIFIED/tool unavailable. No fake PASS, V2 migration,168 self-merge, paid call, real paper, Claims activation or deployment. Next consumer requires reviewed contract and applicable gates; preserve historical165 provenance limitation.
+
+OPS-0010.3.110→0.3.114,22/11/2026,Codex: independent P0-CONF candidate checkpoint;111–113 are separate unmerged167 documentary revisions, not overwritten or adopted. Breaking changeNo. Records below are historical source snapshots.
+
+## S2-A security remediation candidate — 18/11/2026
+
+OPS-001 0.3.110 -> 0.3.111, Codex; factual task handoff only, no policy
+expansion. Human explicitly approved S2A-PUBLICATION-COORDINATION-001 in the
+current conversation for task API-READY-WEB-GAP-001B-S2-A / PR164. The
+[task record](../tasks/API-READY-WEB-GAP-001B-S2-A.md) v0.2.0 preserves the
+previous publication defect and new scoped coordination/test contract.
+Base6bb947c1 / reviewed e22e1cd remain history; correction requires its own exact
+SHA/CI/security artifact and independent re-review. PR remains Draft; not completed,
+no merge/deploy/Gemini invocation/S2-B/R1/provider/Claims authority. MCP state/lease
+not available and not fabricated. Provider NOT_RUN, budget USD0, Claims DISABLED,
+semantic readiness NOT_DETERMINED, live spend enforcement NOT_IMPLEMENTED.
 
 ## RESUME-FOUNDATION-001 current baseline
 
@@ -1496,3 +1533,179 @@ OPS-0010.3.116→0.3.118,22/11/2026,Codex: preserve initial HD07 failure, restor
 OPS-0010.3.118→0.3.119,22/11/2026,Codex: preserve b031 LibreOffice source-fragment failure; add raw layout diagnostics, standard ligature decoding with scientific distinctions retained, standalone annotation source context and observed Title-border correction. Local24PASS; final hosted/visual checks and independent reviews still required. No CI threshold/golden/released renderer change.
 
 OPS-0010.3.119→0.3.120,22/11/2026,Codex: preserved9240 LO artifact proves identifier line wrap, not missing characters; narrow raw-line-break comparison keeps every source character and rejects altered/missing content. Actual90-fragment PDF recheck and25 local tests pass; no output adapter/released renderer/golden/CI threshold change. Fresh exact-head hosted/visual and independent reviews pending.
+
+## DEP-SEC-20261118-001 postmerge evidence — actual2026-11-22
+
+Implementation PR165 merged by actual Human authorization at `50072fc6a09d4c5fde34d95e4f63f414a31b4632`; reviewed HEAD `4186b7afd4845497decc041f3016968fada2c754`; both TREE `df22b4a6e704d0646be316ad419e369c1ddbccf9`, zero changed files. Exact merge push [CI45041622472](https://github.com/nshaokiet/ai-ip-description-generator/actions/runs/45041622472) SUCCESS, both jobs SUCCESS:backend1267PASS/2SKIP,browser81PASS,compatibility77+5PASS,demo8PASS,MCP SUCCESS; lint/typecheck/build/document QA/security gates PASS. Artifact14761739804,15457bytes,SHA256 `92a57bf9c3335946055b3fbe095910e88cc4db3c4c1ecf31bf77db41b293fd7b`, API digest/size/ZIP CRC verified; full/prod0, dependency tree and135security tests retained. Premerge44905331090 is history, not postmerge proof.
+
+Original independent Security/Quality reports and backups were read/hashed and byte-compared:Security30807bytes SHA256 `50fa49801a22654b2148269dbd2e4e94ad83757b75fd479370076d63f82a4c95`;Quality28771bytes SHA256 `b152883bc53cdc214945ff8aff09de6d981f4262106b1f9fecb9a542929d96da`. Actual separate fresh child transcripts start at step0 and record `gemini-4-argon-high` (49/67 full entries). Tool inventories show separately authored report writes and own probes, permitted scratch/report outputs, no observed tracked implementation mutation or fresh peer-report read. Original reports reside in parent evidence directory, but child tool calls author them; not inferred from IDs/location alone. This is local procedural provenance, not cryptographic identity or GitHub-native approval. Raw reports/transcripts/private paths retained privately. Both PASS apply to exact4186b7a/TREE above. Quality closes DEP-RECON-QUAL-001 VERIFIED RESOLVED; LOW DEP-SEC-F-01 and unused-import observation remain OPEN/non-blocking.
+
+Historical `AUTHORIZATION_PROVENANCE_NOT_VERIFIED` remains unresolved for2026-11-18. Actual Human2026-11-22 prospectively accepted the limitation and authorized normal merge; [merge verification](https://github.com/nshaokiet/ai-ip-description-generator/pull/165#issuecomment-7081793458). No historical approval/receipt reconstructed or backdated.
+
+Technical implementation MERGED_VERIFIED; governance documentation CLOSEOUT_PENDING this separate candidate's own review/accepted merge/postmerge gates. No fabricated MCP closeout/lease; capability unavailable. PR168 NOT_EFFECTIVE; ClaimsOFF/APIUSD0/productionNOT_APPROVED. This record grants no174 merge authority.
+
+OPS-0010.3.110→0.3.122,actual2026-11-22,Codex:postmerge factual evidence;parallel candidate history preserved, not adopted;no authority/policy change.
+
+
+## P0-SOURCE-LIFECYCLE-001 — bounded execution22/11/2026
+
+Actual Human execution instruction authorizes independent non-policy correction after reproducing nested lease failure. [Execution/interface/decision record](../tasks/P0-SOURCE-LIFECYCLE-001-execution.md). Separate accepted-main candidate; no adoption of unmerged173 specification or169–172 services. Source/TTL/deletion/auth/provider/Claims policies unchanged. Candidate implementation/review/integration pending; no Completed claim or fabricated MCP lease. Exact HEAD/TREE/tests/CI in PR receipt.
+
+OPS-0010.3.110→0.3.121,22/11/2026,Codex: append bounded source-lifecycle execution and lease remediation candidate.111–120 remain parallel unmerged candidates, not silently adopted; preserve all historical entries. Breaking change:No public API/policy change.165 historical AUTHORIZATION_PROVENANCE_NOT_VERIFIED retained;168 NOT_EFFECTIVE.
+
+
+### Current reconciliation — actual23/11/2026
+
+PR175 accepted at986c49782326487fd2b619f6f3603e618d9f806d; exact-main CI45097285617 SUCCESS. Earlier175 CLOSEOUT_PENDING paragraphs above are historical evidence, not current state. PR174 remains a separate Draft requiring fresh final-HEAD CI/reviews and Human merge decision. Accepted175 evidence is preserved; no authority transfers to174. Historical165 AUTHORIZATION_PROVENANCE_NOT_VERIFIED and prospective22Nov disposition remain distinct.
+
+OPS-0010.3.122→0.3.123,23/11/2026,Codex:combine accepted175 and174 candidate records after normal main merge; preserve both histories. Runtime/TTL/auth/retention unchanged.
+
+OPS-0010.3.123→0.3.124,23/11/2026,Codex:align current metadata date with reconciliation;accepted historical entry dates unchanged.
+
+
+## PR #174 accepted postmerge evidence — actual 2026-11-23
+
+Human-authorized normal merge with `expected_head_sha=2f79c83f2f0050591cdf8468a52dac2007382d9a`, BASE `986c49782326487fd2b619f6f3603e618d9f806d`, accepted main/merge `f988aac71bd8615c9b56ab66d352a6becd39d487`; reviewed and merged TREE `6ce55d0d3393973b361dc20a19b37efd07d54ed5` identical. [Authorization](https://github.com/nshaokiet/ai-ip-description-generator/pull/174#issuecomment-7090677535). [Closeout receipt](https://github.com/nshaokiet/ai-ip-description-generator/pull/174#issuecomment-7090856152).
+
+Exact-main `push` [CI #45105551647](https://github.com/nshaokiet/ai-ip-description-generator/actions/runs/45105551647) COMPLETED/SUCCESS; `build-and-test`, `mcp-tests`, full/prod DEP-001 security graph check and security evidence archival SUCCESS. Artifact `14787631676`, 15,461 bytes, GitHub API digest `sha256:eb56d480e197491fc4b1798b9b21e92fcd3eb1712a79d3eefbed6d1e4b2162b1`, linked to exact merge SHA. API metadata verified; ZIP CRC/bytes not independently verified by this recorder.
+
+Independent Security and Quality PASS on final reviewed HEAD/TREE are attributed to actual fresh `gemini-3.8-flash-high` Antigravity sessions; original/backup equality and transcripts were reported by the coordinator and retained privately, not independently rehashed by this connected recorder or submitted as GitHub-native review. Review Log records session/hash provenance. Earlier candidate/review-pending text remains historical and is not erased.
+
+**Bounded lease fix `MERGED_VERIFIED`; website source-lifecycle handoff `INTEGRATION_PENDING`.** Strict-age TTL admission NOT_IMPLEMENTED; SL-D04/05/expiry and PR #173 + #164/#169–172 remain unaccepted dependencies. No MCP completion claim, policy, auth, retention, paid provider, Claims or production change. PR #168 NOT_EFFECTIVE. This new documentation update is a separate draft with CI/review/merge gates.
+
+OPS-001 v0.3.124→v0.3.125 (2026-11-23): factual PR174 postmerge synchronization; preceding records preserved, Breaking change: No.
+
+
+## PR #164 official dependency recovery — 2026-11-24
+
+Human authorization: “HUMAN AUTHORIZATION — OFFICIAL DEPENDENCY RECOVERY”,
+2026-11-24, P0-WEB-PRECOMMIT-001. Normal merge of accepted main `448de79be9720d4d1fd5b6b7e1cb87a360a0d5a7`
+into original candidate `f08b071ee76468f01ad20bfa917d1b6360e5b453`; history and earlier authorization/review dates retained.
+Accepted PR165 security graph, PR174 reference-count leases and PR176 governance retained.
+Candidate business runtime is unchanged relative to the non-documentary merge projection.
+
+Current state: RECOVERY_COMMITTED / EXACT_HEAD_CI_PENDING / FRESH_DUAL_REVIEW_PENDING.
+Earlier pending/merged statements above are historical snapshots, not this recovered PR's verdict.
+Standing reviewer Gemini 4 Argon (High), separate Security/Quality sessions on this final SHA.
+No new review/PASS or original-report hashes fabricated. Desktop reviewer dispatch currently
+blocked by node_repl Windows sandbox helper setup failure before app/model selection.
+Original source-attributed authorization limitations remain; this new recovery authorization
+is prospective, not retrospective approval.
+
+No merge/Ready authority, precommit runtime, new admission hook, strict-age TTL, publicationV2,
+workspace, auth/retention change, Claims, paid API, real research or production deployment.
+Metadata version increases on this branch record recovery only; canonical acceptance pending.
+
+## PR #169 official dependency recovery — 2026-11-24
+
+Human authorization: “HUMAN AUTHORIZATION — OFFICIAL DEPENDENCY RECOVERY”,
+2026-11-24, P0-WEB-PRECOMMIT-001. Normal merge of accepted main `448de79be9720d4d1fd5b6b7e1cb87a360a0d5a7`
+into original candidate `3f34217638c0ed1fcf7e91b74fa47b163fa1cd96`; history and earlier authorization/review dates retained.
+Accepted PR165 security graph, PR174 reference-count leases and PR176 governance retained.
+Candidate business runtime is unchanged relative to the non-documentary merge projection.
+
+Current state: RECOVERY_COMMITTED / EXACT_HEAD_CI_PENDING / FRESH_DUAL_REVIEW_PENDING.
+Earlier pending/merged statements above are historical snapshots, not this recovered PR's verdict.
+Standing reviewer Gemini 4 Argon (High), separate Security/Quality sessions on this final SHA.
+No new review/PASS or original-report hashes fabricated. Desktop reviewer dispatch currently
+blocked by node_repl Windows sandbox helper setup failure before app/model selection.
+Original source-attributed authorization limitations remain; this new recovery authorization
+is prospective, not retrospective approval.
+
+No merge/Ready authority, precommit runtime, new admission hook, strict-age TTL, publicationV2,
+workspace, auth/retention change, Claims, paid API, real research or production deployment.
+Metadata version increases on this branch record recovery only; canonical acceptance pending.
+
+OPS-001 0.3.127 -> 0.3.128, 28/11/2026, Codex: preserve both recovery histories, record verified PR164 acceptance and authorized PR169 reconciliation/review gates. Breaking change: No.
+
+
+## P0-PRIOR — manual evidence candidate22/11/2026
+
+Actual Human Priority C authorizes P0-PRIOR on main6bb947c. [Task/contract/test/handoff](../tasks/P0-PRIOR.md): registered synthetic PDF/DOCX upload → manual citations/scope/limits → source/dossier-bound STOP/CONTINUE → incomplete/unverified warnings, immutable actor/time/hash-chain audit.84 local PASS; no egress/provider/browser/durable-case integration. OFFLINE_VERIFIED /IMPLEMENTED_CANDIDATE /INTEGRATION_PENDING /BLOCKED_REVIEW, not Completed. Actual Antigravity runtime failed twice after reset; no report/model/session verified; MCP operational lease NOT_VERIFIED/tool unavailable.
+
+Exact165 frontend probe on disposable169 checkout passes full/prod audit0, security135, build/lint/typecheck and browser81; no existing PR HEAD changed. This isolates the downstream dependency blocker but does not establish canonical new-head CI or merge permission.165 historical AUTHORIZATION_PROVENANCE_NOT_VERIFIED unchanged;168 NOT_EFFECTIVE/Owner decision separate. Required exact-SHA Security/Quality/CI/security/platform/authority gates still apply. ClaimsOFF, APIUSD0, no deploy/real paper.
+
+OPS-0010.3.110→0.3.115,22/11/2026,Codex: P0-PRIOR implementation checkpoint.111–114 belong to separate unmerged documentary/task candidates and are not adopted or overwritten. Breaking changeNo. Earlier baseline below is history.
+
+## PR #170 official dependency recovery — 2026-11-24
+
+Human authorization: “HUMAN AUTHORIZATION — OFFICIAL DEPENDENCY RECOVERY”,
+2026-11-24, P0-WEB-PRECOMMIT-001. Normal merge of accepted main `448de79be9720d4d1fd5b6b7e1cb87a360a0d5a7`
+into original candidate `5a8abca89889433f99199b1ca0c6a687f64433b6`; history and earlier authorization/review dates retained.
+Accepted PR165 security graph, PR174 reference-count leases and PR176 governance retained.
+Candidate business runtime is unchanged relative to the non-documentary merge projection.
+
+Current state: RECOVERY_COMMITTED / EXACT_HEAD_CI_PENDING / FRESH_DUAL_REVIEW_PENDING.
+Earlier pending/merged statements above are historical snapshots, not this recovered PR's verdict.
+Standing reviewer Gemini 4 Argon (High), separate Security/Quality sessions on this final SHA.
+No new review/PASS or original-report hashes fabricated. Desktop reviewer dispatch currently
+blocked by node_repl Windows sandbox helper setup failure before app/model selection.
+Original source-attributed authorization limitations remain; this new recovery authorization
+is prospective, not retrospective approval.
+
+No merge/Ready authority, precommit runtime, new admission hook, strict-age TTL, publicationV2,
+workspace, auth/retention change, Claims, paid API, real research or production deployment.
+Metadata version increases on this branch record recovery only; canonical acceptance pending.
+
+## Project status — PR170 recovery after accepted PR169 (28/11/2026)
+
+| Workstream | Current evidence / boundary |
+|---|---|
+| Accepted main / P0-CONF | `c891ac471d4abf596aedcc8c3aab45a2da8ed401`, TREE `a832ee9066cbc15ef24d2a505fd31b46b4460705`; PR169 **MERGED_VERIFIED / POSTMERGE_CI_SECURITY_SUCCESS**. [CI46162546814](https://github.com/nshaokiet/ai-ip-description-generator/actions/runs/46162546814) SUCCESS, both jobs/DEP-001 SUCCESS, artifact15270886461 zero full/production vulnerabilities. [Canonical closeout](https://github.com/nshaokiet/ai-ip-description-generator/pull/169#issuecomment-7242154077). QUAL-LOW-01 remains Human-accepted non-blocking documentation. |
+| Accepted bridge / PR164 | MERGED_VERIFIED; accepted history/runtime preserved through PR169. No automatic confidentiality-to-website or prior-art-to-provider wiring. |
+| P0-PRIOR / PR170 | Authorized legitimate reconciliation of actual remote candidate `fb6dab03660c90b0e054c61e21c800b9c907e76c` with accepted main; original service/tests unchanged. RECONCILED_CANDIDATE / EXACT_HEAD_CI_PENDING / FRESH_DUAL_REVIEW_PENDING. [Task](../tasks/P0-PRIOR.md). |
+| Metadata verification | Initial REST/GraphQL PR HEAD `728ecbdd0cb3ce5c891cd9dfb5744afc8d04a700` and BASE `448de79be9720d4d1fd5b6b7e1cb87a360a0d5a7` were stale against actual branch/commit. This merge adds accepted baseline behavior and resolves real documentary conflicts; it is not a refresh-only commit. Resulting branch/PR HEAD/BASE, mergeability and required PR CI attribution must be verified after push before eligibility. |
+| Review / next merge | Separate independent Security and Quality on final BASE/HEAD/TREE, Gemini 4 Neon (Medium) or Gemini 4 Argon (Medium), actual provenance/report/backup/execution evidence required. NOT_RUN; manual prompts if no direct connector. No Computer Use. New exact-candidate Human merge authorization required for PR170; keep Draft. |
+| Preserved boundaries | PR172 pending its accepted baseline; PR171/173 untouched/excluded. Architecture23d847f3a441c2db8c7f6a9eced75868aefbbb87; SL-D04/SL-D05/TTL Option A preserved. Existing roles unchanged; role reversal and precommit runtime NOT ACTIVATED. Claims OFF, API USD0, synthetic only, production NOT APPROVED. |
+
+This latest checkpoint supersedes the dated candidate/audit snapshots retained below/above. Component preservation does not establish complete website acceptance. No MCP state/lease/completion is fabricated.
+
+OPS-001 0.3.128 -> 0.3.129, 28/11/2026, Codex: preserve accepted164/169 and original170 records; reconcile accepted main and record actual metadata/review gates. Historical branch variants of0.3.128 remain in Git; this reconciliation uses a new version. Breaking change: No.
+
+
+## Preserved P0-ASSETS candidate history
+
+## P0-ASSETS — DOCX byte provenance subset22/11/2026
+
+Human NEXT DEVELOPMENT EXECUTION Phase3 authorizes this independent main-based subset. [Task/contract/test/handoff](../tasks/P0-ASSETS.md): existing registered/validated DOCX → byte-identical PNG/JPEG data/hash with member/relationship/XML-paragraph locators, caption/text-reference candidates and existing parser TABLE provenance.51 local PASS; no decode/redraw/egress/provider/browser integration. Pages, caption/spec association and image fidelity remain REVIEW_REQUIRED; PDF images unsupported. Ownership is host-authenticated, not new RBAC.
+
+IMPLEMENTED_CANDIDATE /OFFLINE_VERIFIED_DOCX_SUBSET /INTEGRATION_PENDING /REVIEW_PENDING, not Completed. Required actual final-HEAD CI/security/independent Gemini4 Argon(High) Security/Quality pending; UI runtime fails, no verdict/session invented. No unmerged169/170/171 import or168 authority;165 historical AUTHORIZATION_PROVENANCE_NOT_VERIFIED unchanged. APIUSD0, ClaimsOFF, no real paper/deploy/merge.
+
+OPS-0010.3.110→0.3.117,22/11/2026,Codex: bounded DOCX subset implementation checkpoint.111–116 are separate pending candidate revisions, not adopted or overwritten. Breaking changeNo. Prior records below are historical.
+
+
+## PR #172 official dependency recovery — 2026-11-24
+
+Human authorization: “HUMAN AUTHORIZATION — OFFICIAL DEPENDENCY RECOVERY”,
+2026-11-24, P0-WEB-PRECOMMIT-001. Normal merge of accepted main `448de79be9720d4d1fd5b6b7e1cb87a360a0d5a7`
+into original candidate `e6ed73a702e8a9fbf9126ca1a651f2e3e57d57fb`; history and earlier authorization/review dates retained.
+Accepted PR165 security graph, PR174 reference-count leases and PR176 governance retained.
+Candidate business runtime is unchanged relative to the non-documentary merge projection.
+
+Current state: RECOVERY_COMMITTED / EXACT_HEAD_CI_PENDING / FRESH_DUAL_REVIEW_PENDING.
+Earlier pending/merged statements above are historical snapshots, not this recovered PR's verdict.
+Standing reviewer Gemini 4 Argon (High), separate Security/Quality sessions on this final SHA.
+No new review/PASS or original-report hashes fabricated. Desktop reviewer dispatch currently
+blocked by node_repl Windows sandbox helper setup failure before app/model selection.
+Original source-attributed authorization limitations remain; this new recovery authorization
+is prospective, not retrospective approval.
+
+No merge/Ready authority, precommit runtime, new admission hook, strict-age TTL, publicationV2,
+workspace, auth/retention change, Claims, paid API, real research or production deployment.
+Metadata version increases on this branch record recovery only; canonical acceptance pending.
+
+
+## Project status — PR172 final dependency recovery (29/11/2026)
+
+| Workstream | Actual evidence / boundary |
+|---|---|
+| Accepted main / PR170 | `01c6d8654d4d061995c7bd6383210ae18e283942`, TREE `30412a83220df35ea4e18fd9103bd7f36f664f27`; MERGED_VERIFIED / POSTMERGE_CI_SECURITY_SUCCESS; [closeout](https://github.com/nshaokiet/ai-ip-description-generator/pull/170#issuecomment-7251243382), CI46227773172 SUCCESS; artifact15297046511 audit0. |
+| P0-ASSETS / PR172 | Legitimate reconciliation from `5db78daa628f30d079e83b5473f7e878f2035f00`; original runtime/tests unchanged. EXACT_HEAD_CI_PENDING / FRESH_DUAL_REVIEW_PENDING; final immutable results in PR receipt. Keep Draft; no merge authority. |
+| Review | Separate read-only Security/Quality, authorized Neon/Argon Medium, actual reports/provenance/execution required. Manual prompts if no direct connector; no Computer Use. |
+| Boundaries | PR171/173 unchanged; roles/architecture/SL-D04/SL-D05/TTL Option A preserved. No precommit runtime, role reversal, paid API, real paper, Claims or production. Four-component compatibility checklist prepared, NOT EXECUTED until172 merged/postmerge verified. |
+
+Historical snapshots remain history; component byte capture is not scientific fidelity or integrated website acceptance. No MCP state fabricated.
+
+OPS-001 ->0.3.132,29/11/2026,Codex: evidence-preserving final dependency recovery; prior branch variants retained in Git; no policy/runtime change, Breaking changeNo.
+
+OPS-001 0.3.132->0.3.133,07/12/2026,Antigravity Builder (Gemini 4 Neon Medium): reconcile P0-OUTPUT / PR171 onto accepted main 80ad566e7cf721e30a60a0d2ce47e174fb5db3a7 (PR181 MERGED_VERIFIED) via normal merge ancestry; preserve original renderer adapter/tests byte-identically and retain all historical records; local recovery candidate only, no push/merge/CI/review dispatch. Breaking change: No.
