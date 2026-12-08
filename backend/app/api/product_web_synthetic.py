@@ -84,7 +84,11 @@ def install_routes(app, sessions, bridge):
     @app.api_route(BASE + "/{selector}", methods=["DELETE"])
     @app.api_route(BASE + "/{selector}/{action}", methods=["GET", "POST"])
     @app.get(BASE + "/{selector}/revisions/{revision}/artifacts/{filename}")
-    async def document(request: Request, selector: str = "", action: str = "", revision: str = "", filename: str = ""):
+    @app.get(BASE + "/{selector}/revisions/{revision}/business/{template_language}/artifacts/{filename}")
+    async def document(
+        request: Request, selector: str = "", action: str = "",
+        revision: str = "", template_language: str = "", filename: str = "",
+    ):
         try:
             require(request.scope.get("raw_path") == request.url.path.encode(), 404)
             headers = request.state.s1_headers
@@ -97,8 +101,13 @@ def install_routes(app, sessions, bridge):
                         and "transfer-encoding" not in headers and "content-encoding" not in headers, 400)
             if filename:
                 require(request.method == "GET" and re.fullmatch(r"[1-9][0-9]{0,8}", revision), 404)
-                data = {"revision": int(revision), "filename": filename}
-                action = "download"
+                if template_language:
+                    require(template_language in {"en", "vi"}, 404)
+                    data = {"revision": int(revision), "template_language": template_language, "filename": filename}
+                    action = "download-business"
+                else:
+                    data = {"revision": int(revision), "filename": filename}
+                    action = "download"
             elif request.method == "GET":
                 if action == "precommit":
                     action = "precommit-view"
@@ -153,7 +162,7 @@ def install_routes(app, sessions, bridge):
                 if action in precommit_map:
                     action = precommit_map[action]
                 else:
-                    require(action in {"ack-content", "ack-claims", "render"}, 404)
+                    require(action in {"ack-content", "ack-claims", "render", "render-business"}, 404)
             result, fence = await bridge.execute(token, selector, action, data, request_path=request.url.path)
             request.state.s2_fence = fence
             return result

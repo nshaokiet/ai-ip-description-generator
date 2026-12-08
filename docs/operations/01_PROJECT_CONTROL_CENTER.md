@@ -8,16 +8,28 @@
 |---|---|
 | Document ID | OPS-001 |
 | Document title | AI IP Generator – Project Control Center |
-| Version | 0.3.132 |
+| Version | 0.3.133 |
 | Status | Active — approved specification baseline |
 | Owner | Human / Product Owner |
 | Author | ChatGPT/Codex |
 | Reviewer | Historical reviewers retained; current PR170 independent Security/Quality PENDING, authorized Medium profiles |
 | Created date | 18/09/2026 |
-| Last updated | 29/11/2026 — accepted PR170 / PR172 recovery |
+| Last updated | 07/12/2026 Asia/Saigon — P0-OUTPUT / PR171 recovery reconciled onto accepted main 80ad566e; history preserved |
 | Related task ID | SPEC-004 |
 | Source of Truth | Operational status bridge; bản nguồn Git tại `docs/operations/01_PROJECT_CONTROL_CENTER.md` |
 | Confidentiality level | Public-safe documentary projection; original internal records retained privately |
+
+## P0-OUTPUT / PR171 — recovery and integration preparation (07/12/2026)
+
+Reconciled existing `P0-OUTPUT` / PR171 candidate (`feature/p0-output-business-documents-20261122`, original `6bb947c1...87b39dc8`) onto accepted `main` `80ad566e7cf721e30a60a0d2ce47e174fb5db3a7` (TREE `896116ccd8dea9145986fdeca8fd0cc321f1c162`, PR181 `P0-WEB-PRECOMMIT-001` `MERGED_VERIFIED`, exact-main CI `47808449633` attempt 1 SUCCESS) using normal Git merge ancestry without rewriting original history. Original `business_document_outputs.py`, `test_business_document_outputs.py`, `qa_p2_006_libreoffice.py`, and `docs/tasks/P0-OUTPUT.md` retained byte-identically; only `README.md` and `docs/operations/01_PROJECT_CONTROL_CENTER.md` conflicts resolved narrowly. Local recovery candidate only: website route integration, hosted CI, and formal dual independent reviews remain pending. Claims OFF, Provider `NOT_RUN`, API budget USD 0, Production `NOT_APPROVED`, Render auto-deploy OFF; PR173/PR179 unmodified.
+
+## Historical checkpoint — P0-OUTPUT existing renderer business documents (22/11/2026)
+
+Actual Human NEXT DEVELOPMENT EXECUTION Phase2 authorizes this separate main-based task. [Task/contract/test/handoff](../tasks/P0-OUTPUT.md): extend existing byte-frozen renderer/validator/fonts and pinned LibreOffice QA; Patent/Annotated/Analysis3×DOCX/PDF plus provenance manifest.25 local PASS; VI/EN labels with source technical text unchanged, no translation semantic claim. Actual Prior Art/figure/approval gaps remain explicit; no provider/browser/Claims activation or unmerged169/170 import.
+
+IMPLEMENTED_CANDIDATE /INTEGRATION_PENDING /REVIEW_PENDING, not Completed. Hosted native/DOCX layout and final SHA/CI/visual evidence in PR receipt; no PASS inferred. Current frontend graph failure persists outside disposable165 probe; Antigravity UI tool fails, required independent streams NOT_RUN.165 historical AUTHORIZATION_PROVENANCE_NOT_VERIFIED and168 NOT_EFFECTIVE unchanged. No paid API/real paper/deploy/merge.
+
+OPS-0010.3.110→0.3.116,22/11/2026,Codex: P0-OUTPUT candidate.111–115 remain separate pending candidate revisions, not silently adopted. Breaking changeNo. Earlier baseline below is historical.
 
 ## Historical checkpoint — dependency acceptance before PR169 merge (28/11/2026)
 
@@ -1516,6 +1528,11 @@ candidate starts at existing main, not internal candidate history. Prior origina
 remain in private custody and prior Git history; redacted local-path references
 in this current projection are labelled explicitly. No new approval/PASS. Breaking change: No.
 
+OPS-0010.3.116→0.3.118,22/11/2026,Codex: preserve initial HD07 failure, restore frozen engine and use additive projection adapter;0.3.117 belongs separate ASSETS candidate. No golden/test/CI gate change.
+
+OPS-0010.3.118→0.3.119,22/11/2026,Codex: preserve b031 LibreOffice source-fragment failure; add raw layout diagnostics, standard ligature decoding with scientific distinctions retained, standalone annotation source context and observed Title-border correction. Local24PASS; final hosted/visual checks and independent reviews still required. No CI threshold/golden/released renderer change.
+
+OPS-0010.3.119→0.3.120,22/11/2026,Codex: preserved9240 LO artifact proves identifier line wrap, not missing characters; narrow raw-line-break comparison keeps every source character and rejects altered/missing content. Actual90-fragment PDF recheck and25 local tests pass; no output adapter/released renderer/golden/CI threshold change. Fresh exact-head hosted/visual and independent reviews pending.
 
 ## DEP-SEC-20261118-001 postmerge evidence — actual2026-11-22
 
@@ -1690,3 +1707,5 @@ Metadata version increases on this branch record recovery only; canonical accept
 Historical snapshots remain history; component byte capture is not scientific fidelity or integrated website acceptance. No MCP state fabricated.
 
 OPS-001 ->0.3.132,29/11/2026,Codex: evidence-preserving final dependency recovery; prior branch variants retained in Git; no policy/runtime change, Breaking changeNo.
+
+OPS-001 0.3.132->0.3.133,07/12/2026,Antigravity Builder (Gemini 4 Neon Medium): reconcile P0-OUTPUT / PR171 onto accepted main 80ad566e7cf721e30a60a0d2ce47e174fb5db3a7 (PR181 MERGED_VERIFIED) via normal merge ancestry; preserve original renderer adapter/tests byte-identically and retain all historical records; local recovery candidate only, no push/merge/CI/review dispatch. Breaking change: No.

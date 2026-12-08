@@ -408,3 +408,113 @@ def test_cleanup_failure_quarantines_and_denies_reuse(host, monkeypatch):
     monkeypatch.setattr(item.workflow, "close", original)
     host.bridge._dispose(item)
     host.bridge.quarantined = False
+
+
+def test_business_outputs_six_downloads_en_vi_and_negative_authority_gates(host):
+    from backend.app.services.business_document_outputs import BUSINESS_FILES
+
+    doc = begin(host)
+    rev = review(host, doc)
+    view_id = rev["view_id"]
+    revision = rev["revision"]
+
+    # Premature render-business before ack-content -> 409
+    early = host.http.post(
+        f"{BASE}/{doc}/render-business",
+        json={"revision": revision, "view_id": view_id, "template_language": "en"},
+        headers=host.headers,
+    )
+    assert early.status_code == 409
+
+    # Download before render-business -> 409
+    unrendered = host.http.get(
+        f"{BASE}/{doc}/revisions/{revision}/business/en/artifacts/PATENT_DRAFT.pdf",
+        headers=host.headers,
+    )
+    assert unrendered.status_code == 409
+
+    # Acknowledge content review; incomplete claims must still block render-business -> 409
+    assert host.http.post(
+        f"{BASE}/{doc}/ack-content",
+        json={"revision": revision, "view_id": view_id, "acknowledge": True},
+        headers=host.headers,
+    ).status_code == 200
+    if rev["claims_review_required"]:
+        still_blocked = host.http.post(
+            f"{BASE}/{doc}/render-business",
+            json={"revision": revision, "view_id": view_id, "template_language": "en"},
+            headers=host.headers,
+        )
+        assert still_blocked.status_code == 409
+        assert host.http.post(
+            f"{BASE}/{doc}/ack-claims",
+            json={"revision": revision, "view_id": view_id, "acknowledge": True},
+            headers=host.headers,
+        ).status_code == 200
+
+    # Invalid template language -> 400; stale revision -> 409
+    assert host.http.post(
+        f"{BASE}/{doc}/render-business",
+        json={"revision": revision, "view_id": view_id, "template_language": "de"},
+        headers=host.headers,
+    ).status_code == 400
+    assert host.http.post(
+        f"{BASE}/{doc}/render-business",
+        json={"revision": revision + 1, "view_id": view_id, "template_language": "en"},
+        headers=host.headers,
+    ).status_code == 409
+
+    # Render and download all 6 business outputs in EN and VI
+    for lang in ("en", "vi"):
+        rendered = host.http.post(
+            f"{BASE}/{doc}/render-business",
+            json={"revision": revision, "view_id": view_id, "template_language": lang},
+            headers=host.headers,
+        )
+        assert rendered.status_code == 200
+        payload = rendered.json()
+        assert payload["template_language"] == lang
+        assert payload["translation_status"] == "SOURCE_TECHNICAL_TEXT_UNCHANGED_NOT_VALIDATED"
+        assert payload["prior_art"] == "NOT_PROVIDED"
+        assert payload["figure_fidelity"] == "REVIEW_REQUIRED"
+        assert payload["filing_ready"] is False
+        assert payload["claims_runtime_enabled"] is False
+        assert {a["filename"] for a in payload["artifacts"]} == set(BUSINESS_FILES)
+        for art in payload["artifacts"]:
+            dl = host.http.get(
+                f"{BASE}/{doc}/revisions/{revision}/business/{lang}/artifacts/{art['filename']}",
+                headers=host.headers,
+            )
+            assert dl.status_code == 200
+            assert len(dl.content) == art["size_bytes"]
+            assert hashlib.sha256(dl.content).hexdigest() == art["sha256"]
+            assert dl.content[:4] == (b"%PDF" if art["filename"].endswith(".pdf") else b"PK\x03\x04")
+
+    # Wrong revision download -> 409; unknown filename -> 404
+    assert host.http.get(
+        f"{BASE}/{doc}/revisions/{revision + 1}/business/en/artifacts/PATENT_DRAFT.pdf",
+        headers=host.headers,
+    ).status_code == 409
+    assert host.http.get(
+        f"{BASE}/{doc}/revisions/{revision}/business/en/artifacts/UNKNOWN.pdf",
+        headers=host.headers,
+    ).status_code == 404
+
+    # Existing 4 canonical artifacts continue working cleanly
+    r4 = host.http.post(
+        f"{BASE}/{doc}/render",
+        json={"revision": revision, "view_id": view_id},
+        headers=host.headers,
+    )
+    assert r4.status_code == 200
+    assert {a["filename"] for a in r4.json()["artifacts"]} == set(FILES)
+
+    # Revoked session denies business download with 401
+    assert host.http.request("DELETE", PREFIX + "/session", content="{}", headers=host.headers).status_code == 200
+    denied = host.http.get(
+        f"{BASE}/{doc}/revisions/{revision}/business/en/artifacts/PATENT_DRAFT.pdf",
+        headers=host.headers,
+    )
+    assert denied.status_code == 401
+    assert host.wire.unexpected_egress_attempts == 0
+    assert host.wire.provider_api_requests == 0

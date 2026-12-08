@@ -89,7 +89,16 @@ Dự án hướng tới một **website Next.js + FastAPI** giúp nhóm nghiên 
 
 **Trạng thái chính xác:** `LOCAL/SYNTHETIC MVP COMPLETE`; `API_READY END-TO-END = NOT VERIFIED`; `LIVE SEMANTIC ACCEPTANCE = NOT DETERMINED`; `PRODUCTION = NOT APPROVED`.
 
-## Project status — P0-CONF checkpoint22/11/2026
+## Project status — P0-OUTPUT / PR171 recovery checkpoint (07/12/2026)
+
+| Workstream | Current evidence / boundary |
+|---|---|
+| Accepted main baseline | `80ad566e7cf721e30a60a0d2ce47e174fb5db3a7` (TREE `896116ccd8dea9145986fdeca8fd0cc321f1c162`): PR181 (`P0-WEB-PRECOMMIT-001`) `MERGED_VERIFIED`, exact-main CI `47808449633` attempt 1 SUCCESS, full/production audits 0 vulnerabilities |
+| P0-OUTPUT / PR171 | [Task/test/review package](docs/tasks/P0-OUTPUT.md): three business document types × DOCX/PDF and provenance manifest; reconciled onto accepted `main` with original renderer adapter and tests preserved; EN/VI template labels only, no automatic technical translation; local recovery candidate, website route integration, hosted CI, and formal dual independent reviews pending |
+| Historical PR171 candidate (22/11/2026) | Original branch `feature/p0-output-business-documents-20261122` (`6bb947c1...87b39dc8`, 25 local PASS, historical layout QA PASS, historical inherited dependency audit FAILURE, source lifecycle integration unresolved) preserved in Git ancestry |
+| Boundaries | API budget USD 0, Provider `NOT_RUN`, Claims OFF, Production `NOT_APPROVED`, Render auto-deploy OFF; PR173/PR179 unmodified |
+
+### Historical status — P0-CONF checkpoint22/11/2026
 
 | Workstream | Current evidence / boundary |
 |---|---|
@@ -100,7 +109,7 @@ Dự án hướng tới một **website Next.js + FastAPI** giúp nhóm nghiên 
 
 ### Historical status — 09/11/2026
 
-The following snapshot is historical; current P0-CONF status is the table above. This task does not independently adopt the unmerged product/governance proposals.
+The following snapshot is historical; current P0-OUTPUT / PR171 recovery status is the table above. This task does not independently adopt unmerged product/governance proposals.
 
 
 **Mốc source-of-truth:** `main` tại thời điểm đồng bộ tài liệu = `b7a82b8183de734cd8ac6d84ffbdd9a90db94a4b` (PR #142 normal merge), gồm các increment không tốn phí #161, #141 và #142. [Exact-main CI #42625564182](https://github.com/nshaokiet/ai-ip-description-generator/actions/runs/42625564182) **đang chạy ở lần đối chiếu**: MCP SUCCESS, build-and-test/chứng cứ hậu merge còn PENDING; **không ghi postmerge PASS trước khi đủ bằng chứng**. Các receipt có SHA/CI/security chi tiết nằm tại [Issue #131](https://github.com/nshaokiet/ai-ip-description-generator/issues/131) và từng PR; không tái tạo nhật ký lịch sử trong README.

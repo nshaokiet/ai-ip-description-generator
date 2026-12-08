@@ -19,6 +19,12 @@ from typing import Any, Callable, Protocol
 from uuid import uuid4
 
 from backend.app.schemas.analysis_input import ExtractionInputEnvelope
+from backend.app.services.business_document_outputs import (
+    BUSINESS_FILES,
+    BUSINESS_LABELS,
+    BUSINESS_MANIFEST,
+    render_business_document_set,
+)
 from backend.app.services.custody_review import (
     C1ReviewProjection, C1ReviewTarget, freeze_originals,
 )
@@ -123,6 +129,8 @@ class _Record:
     claims_review: ReviewAcknowledgment | None = None
     package: dict[str, Any] | None = None
     manifest: tuple[ArtifactManifest, ...] = ()
+    business_manifests: dict[str, tuple[ArtifactManifest, ...]] = field(default_factory=dict)
+    business_metadata: dict[str, dict[str, Any]] = field(default_factory=dict)
     output_directory: Path | None = None
     lock: RLock = field(default_factory=RLock, repr=False)
 
@@ -339,6 +347,8 @@ class TrustedCustodyCoordinator:
             raise
         if record.manifest:
             self._validate_manifest(record)
+        for lang in tuple(record.business_manifests):
+            self._validate_business_manifest(record, lang)
         if self.clock() >= min(record.idle_deadline, record.committed_at + ABSOLUTE_SECONDS):
             self._revoke(record, "EXPIRED")
             raise CustodyError("SESSION_UNAVAILABLE")
@@ -362,6 +372,42 @@ class TrustedCustodyCoordinator:
                 if path.is_symlink() or not path.is_file() or path.stat().st_size != item.size_bytes:
                     raise ValueError("artifact invalid")
                 if compute_sha256(path) != item.sha256:
+                    raise ValueError("artifact digest invalid")
+        except Exception:
+            self._revoke(record, "ABORTED")
+            raise CustodyError("EXPORT_UNAVAILABLE") from None
+
+    def _validate_business_manifest(self, record: _Record, template_language: str) -> None:
+        try:
+            manifest = record.business_manifests.get(template_language)
+            meta = record.business_metadata.get(template_language)
+            if (record.package is None or record.output_directory is None
+                    or manifest is None or meta is None
+                    or {item.filename for item in manifest} != set(BUSINESS_FILES)):
+                raise ValueError("business manifest incomplete")
+            parent = record.output_directory
+            if (parent.is_symlink() or parent.parent != self.output_root
+                    or parent.name != record.custody_id or not parent.is_dir()):
+                raise ValueError("artifact parent invalid")
+            directory = parent / (record.package["package_id"] + "-business-v1-" + template_language)
+            if (directory.is_symlink()
+                    or {item.name for item in directory.iterdir()} != set(BUSINESS_FILES) | {BUSINESS_MANIFEST}):
+                raise ValueError("business artifact directory invalid")
+            manifest_path = directory / BUSINESS_MANIFEST
+            if (manifest_path.is_symlink() or not manifest_path.is_file()
+                    or compute_sha256(manifest_path) != meta["manifest_sha256"]):
+                raise ValueError("business manifest file invalid")
+            manifest_json = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if manifest_json.get("package_id") != record.package["package_id"]:
+                raise ValueError("business manifest package mismatch")
+            for item in manifest:
+                if item.custody_id != record.custody_id or item.owner != record.owner or item.revision != record.revision:
+                    raise ValueError("manifest authority invalid")
+                path = directory / item.filename
+                if path.is_symlink() or not path.is_file() or path.stat().st_size != item.size_bytes:
+                    raise ValueError("artifact invalid")
+                actual_sha = compute_sha256(path)
+                if actual_sha != item.sha256 or manifest_json.get("outputs", {}).get(item.filename) != item.sha256:
                     raise ValueError("artifact digest invalid")
         except Exception:
             self._revoke(record, "ABORTED")
@@ -487,6 +533,8 @@ class TrustedCustodyCoordinator:
                 raise CustodyError("INVALID_REVISION_INPUT") from None
             # Revoke the old manifest before touching its files.
             record.manifest = ()
+            record.business_manifests.clear()
+            record.business_metadata.clear()
             record.review = None
             record.claims_review = None
             record.package = None
@@ -564,8 +612,11 @@ class TrustedCustodyCoordinator:
                 package = assemble_uspto_document_package(**deepcopy(record.originals))
                 validate_uspto_document_package(package, **deepcopy(record.originals))
                 parent = self.output_root / record.custody_id
-                parent.mkdir(mode=0o700)
-                record.output_directory = parent
+                if record.output_directory is None:
+                    parent.mkdir(mode=0o700)
+                    record.output_directory = parent
+                elif record.output_directory != parent or parent.is_symlink() or not parent.is_dir():
+                    raise CustodyError("RENDER_INCOMPLETE")
                 outputs = render_uspto_document_package(package, **deepcopy(record.originals), output_dir=parent)
                 self._validate_originals(record)
                 validate_uspto_document_package(package, **deepcopy(record.originals))
@@ -624,6 +675,168 @@ class TrustedCustodyCoordinator:
             self._refresh(record)
             return data
 
+    def render_business(
+        self, custody_id: str, *, owner: str, revision_token: str, template_language: str = "en",
+    ) -> tuple[CustodyReceipt, tuple[ArtifactManifest, ...], dict[str, Any]]:
+        if type(template_language) is not str or template_language not in BUSINESS_LABELS:
+            raise CustodyError("INVALID_TEMPLATE_LANGUAGE")
+        record = self._find(custody_id)
+        with record.lock:
+            self._require(record, owner, revision_token)
+            if record.state == "CLAIMS_REVIEW_REQUIRED":
+                raise CustodyError("CLAIMS_REVIEW_REQUIRED")
+            if record.state not in {"REVIEW_RECORDED", "RENDERED", "DOWNLOADED"} or record.review is None:
+                raise CustodyError("REVIEW_REQUIRED")
+            if record.review.revision != record.revision or record.review.revision_token != record.revision_token:
+                raise CustodyError("STALE_REVISION")
+            if self._claims_incomplete(record) and (
+                record.claims_review is None or record.claims_review.revision != record.revision
+                or record.claims_review.revision_token != record.revision_token
+            ):
+                raise CustodyError("CLAIMS_REVIEW_REQUIRED")
+            self._validate_originals(record)
+            if template_language in record.business_manifests:
+                self._validate_business_manifest(record, template_language)
+                self._refresh(record)
+                return (
+                    self._receipt(record),
+                    record.business_manifests[template_language],
+                    deepcopy(record.business_metadata[template_language]),
+                )
+            created_parent = False
+            expected_directory: Path | None = None
+            try:
+                package = (
+                    deepcopy(record.package)
+                    if record.package is not None
+                    else assemble_uspto_document_package(**deepcopy(record.originals))
+                )
+                validate_uspto_document_package(package, **deepcopy(record.originals))
+                parent = self.output_root / record.custody_id
+                if record.output_directory is None:
+                    parent.mkdir(mode=0o700)
+                    record.output_directory = parent
+                    created_parent = True
+                elif record.output_directory != parent or parent.is_symlink() or not parent.is_dir():
+                    raise CustodyError("RENDER_INCOMPLETE")
+                expected_directory = parent / (package["package_id"] + "-business-v1-" + template_language)
+                outputs = render_business_document_set(
+                    package,
+                    **deepcopy(record.originals),
+                    output_dir=parent,
+                    template_language=template_language,
+                )
+                self._validate_originals(record)
+                validate_uspto_document_package(package, **deepcopy(record.originals))
+                if (parent.is_symlink() or expected_directory.is_symlink()
+                        or set(outputs) != set(BUSINESS_FILES) | {BUSINESS_MANIFEST}):
+                    raise CustodyError("RENDER_INCOMPLETE")
+                manifest_path = outputs[BUSINESS_MANIFEST]
+                if manifest_path.parent != expected_directory or manifest_path.is_symlink() or not manifest_path.is_file():
+                    raise CustodyError("RENDER_INCOMPLETE")
+                manifest_json = json.loads(manifest_path.read_text(encoding="utf-8"))
+                manifest: list[ArtifactManifest] = []
+                for name in BUSINESS_FILES:
+                    path = outputs[name]
+                    if path.parent != expected_directory or path.is_symlink() or path.stat().st_size == 0:
+                        raise CustodyError("RENDER_INCOMPLETE")
+                    with path.open("rb") as stream:
+                        signature = stream.read(4)
+                    if signature != (b"%PDF" if name.endswith(".pdf") else b"PK\x03\x04"):
+                        raise CustodyError("RENDER_INCOMPLETE")
+                    file_sha = compute_sha256(path)
+                    if manifest_json.get("outputs", {}).get(name) != file_sha:
+                        raise CustodyError("RENDER_INCOMPLETE")
+                    manifest.append(ArtifactManifest(
+                        record.custody_id, record.owner, record.revision, name,
+                        MIME[path.suffix], path.stat().st_size, file_sha,
+                    ))
+                if self.clock() >= min(record.idle_deadline, record.committed_at + ABSOLUTE_SECONDS):
+                    self._revoke(record, "EXPIRED")
+                    raise CustodyError("SESSION_UNAVAILABLE")
+                record.package = package
+                manifest_tuple = tuple(manifest)
+                meta = {
+                    "manifest_sha256": compute_sha256(manifest_path),
+                    "contract_version": manifest_json["contract_version"],
+                    "template_language": template_language,
+                    "translation_status": manifest_json["translation_status"],
+                    "prior_art": manifest_json["prior_art"],
+                    "figure_fidelity": manifest_json["figure_fidelity"],
+                    "claims_product_runtime_enabled": manifest_json["claims_product_runtime_enabled"],
+                    "source_identity": deepcopy(manifest_json["source_identity"]),
+                    "package_id": manifest_json["package_id"],
+                }
+                record.business_manifests[template_language] = manifest_tuple
+                record.business_metadata[template_language] = meta
+                self._refresh(record)
+                return self._receipt(record), manifest_tuple, deepcopy(meta)
+            except CustodyError:
+                if record.state not in {"EXPIRED", "ABORTED"}:
+                    if created_parent:
+                        if not self._cleanup_output(record):
+                            self._revoke(record, "ABORTED")
+                            raise CustodyError("CLEANUP_FAILED") from None
+                    elif expected_directory is not None and expected_directory.exists() and not expected_directory.is_symlink():
+                        shutil.rmtree(expected_directory, ignore_errors=True)
+                raise
+            except Exception:
+                if created_parent:
+                    if not self._cleanup_output(record):
+                        self._revoke(record, "ABORTED")
+                        raise CustodyError("CLEANUP_FAILED") from None
+                elif expected_directory is not None and expected_directory.exists() and not expected_directory.is_symlink():
+                    shutil.rmtree(expected_directory, ignore_errors=True)
+                raise CustodyError("RENDER_INCOMPLETE") from None
+
+    def get_business_manifest(
+        self, custody_id: str, *, owner: str, revision_token: str, template_language: str,
+    ) -> tuple[CustodyReceipt, tuple[ArtifactManifest, ...], dict[str, Any]]:
+        if type(template_language) is not str or template_language not in BUSINESS_LABELS:
+            raise CustodyError("EXPORT_UNAVAILABLE")
+        record = self._find(custody_id)
+        with record.lock:
+            self._require(record, owner, revision_token)
+            if template_language not in record.business_manifests:
+                raise CustodyError("EXPORT_UNAVAILABLE")
+            self._validate_business_manifest(record, template_language)
+            return (
+                self._receipt(record),
+                record.business_manifests[template_language],
+                deepcopy(record.business_metadata[template_language]),
+            )
+
+    def download_business(
+        self, custody_id: str, *, owner: str, revision_token: str, template_language: str, filename: str,
+    ) -> bytes:
+        if type(template_language) is not str or template_language not in BUSINESS_LABELS:
+            raise CustodyError("EXPORT_UNAVAILABLE")
+        if type(filename) is not str or filename not in BUSINESS_FILES:
+            raise CustodyError("EXPORT_UNAVAILABLE")
+        record = self._find(custody_id)
+        with record.lock:
+            self._require(record, owner, revision_token)
+            manifest = record.business_manifests.get(template_language)
+            if manifest is None or record.package is None or len(manifest) != len(BUSINESS_FILES):
+                raise CustodyError("EXPORT_UNAVAILABLE")
+            self._validate_business_manifest(record, template_language)
+            validate_uspto_document_package(record.package, **deepcopy(record.originals))
+            entry = next((item for item in manifest if item.filename == filename), None)
+            if entry is None or record.output_directory is None:
+                raise CustodyError("EXPORT_UNAVAILABLE")
+            path = (
+                record.output_directory
+                / (record.package["package_id"] + "-business-v1-" + template_language)
+                / filename
+            )
+            if path.is_symlink() or not path.is_file():
+                raise CustodyError("EXPORT_UNAVAILABLE")
+            data = path.read_bytes()
+            if len(data) != entry.size_bytes or hashlib.sha256(data).hexdigest() != entry.sha256:
+                raise CustodyError("EXPORT_UNAVAILABLE")
+            self._refresh(record)
+            return data
+
     def abort(self, custody_id: str, *, owner: str, revision_token: str) -> None:
         record = self._find(custody_id)
         with record.lock:
@@ -651,6 +864,8 @@ class TrustedCustodyCoordinator:
         record.review = None
         record.claims_review = None
         record.manifest = ()
+        record.business_manifests.clear()
+        record.business_metadata.clear()
         record.package = None
         record.originals.clear()
         record.digests.clear()

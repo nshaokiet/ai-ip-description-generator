@@ -468,3 +468,114 @@ def test_optional_entry_validator_exception_fails_closed_before_runtime(setup, t
     assert exc.value.code == "ENTRY_DENIED"
     assert registry.get(doc_id) is None
     assert not storage.path_for(doc_id).exists()
+
+
+def test_business_document_render_download_tamper_revise_and_expiry_gates(setup):
+    import hashlib
+    from backend.app.services.business_document_outputs import BUSINESS_FILES, BUSINESS_MANIFEST
+
+    client, app, custody, clock = setup
+    doc_id = upload(client)
+    p3 = {"source_document_synthetic": True}
+    p4 = {
+        "language": "en", "target_jurisdiction": "US",
+        "requested_claim_types": ["SYSTEM", "METHOD", "COMPOSITION"],
+        "max_dependent_claims_per_family": 4, "source_document_synthetic": True,
+        "selected_solution_id": "IR-SOL-0001", "p2_003_generation_config": dict(p3),
+    }
+    receipt = custody.commit_upload(
+        doc_id, owner="owner-a", extraction_runtime=SyntheticRuntime(),
+        p2_003_generation_config=p3, p2_004_generation_config=p4,
+    )
+    # Raw upload must already be deleted after C1 commit.
+    assert app.state.document_registry.get(doc_id) is None
+    assert not app.state.document_storage.path_for(doc_id).exists()
+
+    # Premature business render before content review ack -> REVIEW_REQUIRED
+    with pytest.raises(CustodyError) as exc:
+        custody.render_business(receipt.custody_id, owner="owner-a", revision_token=receipt.revision_token)
+    assert exc.value.code == "REVIEW_REQUIRED"
+
+    # After content ack, incomplete claims still blocks business render -> CLAIMS_REVIEW_REQUIRED
+    custody.acknowledge_review(
+        receipt.custody_id, owner="owner-a", revision_token=receipt.revision_token,
+        actor="synthetic-human", context="offline-fixture",
+    )
+    if receipt.claims_review_required:
+        with pytest.raises(CustodyError) as exc:
+            custody.render_business(receipt.custody_id, owner="owner-a", revision_token=receipt.revision_token)
+        assert exc.value.code == "CLAIMS_REVIEW_REQUIRED"
+        custody.acknowledge_incomplete_claims(
+            receipt.custody_id, owner="owner-a", revision_token=receipt.revision_token,
+            actor="synthetic-human", context="offline-fixture", acknowledge=True,
+        )
+
+    # Unsupported template language fails closed
+    with pytest.raises(CustodyError) as exc:
+        custody.render_business(
+            receipt.custody_id, owner="owner-a", revision_token=receipt.revision_token, template_language="fr",
+        )
+    assert exc.value.code == "INVALID_TEMPLATE_LANGUAGE"
+
+    # Stale revision token fails closed
+    with pytest.raises(CustodyError) as exc:
+        custody.render_business(receipt.custody_id, owner="owner-a", revision_token="0" * 32)
+    assert exc.value.code == "STALE_REVISION"
+
+    # Render business outputs BEFORE original 4-format render (both en & vi)
+    for lang in ("en", "vi"):
+        _, manifest, meta = custody.render_business(
+            receipt.custody_id, owner="owner-a", revision_token=receipt.revision_token, template_language=lang,
+        )
+        assert {item.filename for item in manifest} == set(BUSINESS_FILES)
+        assert meta["template_language"] == lang
+        assert meta["translation_status"] == "SOURCE_TECHNICAL_TEXT_UNCHANGED_NOT_VALIDATED"
+        assert meta["prior_art"] == "NOT_PROVIDED"
+        assert meta["figure_fidelity"] == "REVIEW_REQUIRED"
+        assert meta["claims_product_runtime_enabled"] is False
+        for item in manifest:
+            payload = custody.download_business(
+                receipt.custody_id, owner="owner-a", revision_token=receipt.revision_token,
+                template_language=lang, filename=item.filename,
+            )
+            assert len(payload) == item.size_bytes
+            assert hashlib.sha256(payload).hexdigest() == item.sha256
+            assert payload[:4] == (b"%PDF" if item.filename.endswith(".pdf") else b"PK\x03\x04")
+
+    # Original 4-format render & download still succeed cleanly alongside business outputs
+    rendered4 = custody.render(receipt.custody_id, owner="owner-a", revision_token=receipt.revision_token)
+    assert {item.filename for item in rendered4.manifest} == set(FILES)
+    for name in FILES:
+        assert len(custody.download(receipt.custody_id, owner="owner-a", revision_token=receipt.revision_token, filename=name)) > 0
+
+    # Tampering a business artifact on disk revokes custody and denies download
+    record = custody._records[receipt.custody_id]
+    tamper_target = record.output_directory / (record.package["package_id"] + "-business-v1-en") / BUSINESS_MANIFEST
+    tamper_target.write_text('{"tampered": true}\n', encoding="utf-8")
+    with pytest.raises(CustodyError) as exc:
+        custody.download_business(
+            receipt.custody_id, owner="owner-a", revision_token=receipt.revision_token,
+            template_language="en", filename="PATENT_DRAFT.pdf",
+        )
+    assert exc.value.code == "EXPORT_UNAVAILABLE"
+
+    # Expiry denial on fresh custody record
+    doc_id2 = upload(client)
+    r2 = custody.commit_upload(
+        doc_id2, owner="owner-b", extraction_runtime=SyntheticRuntime(),
+        p2_003_generation_config=p3, p2_004_generation_config=p4,
+    )
+    custody.acknowledge_review(r2.custody_id, owner="owner-b", revision_token=r2.revision_token, actor="synthetic-human", context="offline-fixture")
+    if r2.claims_review_required:
+        custody.acknowledge_incomplete_claims(
+            r2.custody_id, owner="owner-b", revision_token=r2.revision_token,
+            actor="synthetic-human", context="offline-fixture", acknowledge=True,
+        )
+    custody.render_business(r2.custody_id, owner="owner-b", revision_token=r2.revision_token, template_language="en")
+    clock[0] += IDLE_SECONDS + 1
+    with pytest.raises(CustodyError) as exc:
+        custody.download_business(
+            r2.custody_id, owner="owner-b", revision_token=r2.revision_token,
+            template_language="en", filename="PATENT_DRAFT.docx",
+        )
+    assert exc.value.code == "SESSION_UNAVAILABLE"

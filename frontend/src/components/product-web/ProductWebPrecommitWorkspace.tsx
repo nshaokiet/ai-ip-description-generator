@@ -5,6 +5,9 @@ import {
   acknowledgeCustody,
   artifactDownloadPath,
   bootstrapSession,
+  businessArtifactDownloadPath,
+  BusinessRenderResult,
+  BusinessTemplateLanguage,
   ClassificationLevel,
   commitPrecommit,
   completeLogin,
@@ -17,6 +20,7 @@ import {
   PriorArtStatus,
   ProductWebApiError,
   recordDecision,
+  renderBusinessDocuments,
   renderCustodyDraft,
   RenderResult,
   savePriorArt,
@@ -30,6 +34,8 @@ export function ProductWebPrecommitWorkspace() {
   const [view, setView] = useState<PrecommitView | null>(null);
   const [review, setReview] = useState<CustodyReviewView | null>(null);
   const [renderResult, setRenderResult] = useState<RenderResult | null>(null);
+  const [businessLang, setBusinessLang] = useState<BusinessTemplateLanguage>("en");
+  const [businessResult, setBusinessResult] = useState<BusinessRenderResult | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>("Ready.");
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [busy, setBusy] = useState<boolean>(false);
@@ -101,6 +107,7 @@ export function ProductWebPrecommitWorkspace() {
       setView(null);
       setReview(null);
       setRenderResult(null);
+      setBusinessResult(null);
       setContentAcked(false);
       setClaimsAcked(false);
     });
@@ -113,6 +120,7 @@ export function ProductWebPrecommitWorkspace() {
       setView(prepared);
       setReview(null);
       setRenderResult(null);
+      setBusinessResult(null);
       setAckUnverified(false);
       setAckIncomplete(false);
       setContentAcked(false);
@@ -221,6 +229,18 @@ export function ProductWebPrecommitWorkspace() {
     });
   };
 
+  const handleRenderBusiness = () => {
+    if (!review) return;
+    void runAction(`Six business document outputs rendered (${businessLang.toUpperCase()} labels only).`, async () => {
+      const res = await renderBusinessDocuments(review.document, csrf, {
+        revision: review.revision,
+        view_id: review.view_id,
+        template_language: businessLang,
+      });
+      setBusinessResult(res);
+    });
+  };
+
   const handleDelete = () => {
     if (!view) return;
     void runAction("Document cancelled and cleaned up.", async () => {
@@ -228,6 +248,7 @@ export function ProductWebPrecommitWorkspace() {
       setView(null);
       setReview(null);
       setRenderResult(null);
+      setBusinessResult(null);
       setContentAcked(false);
       setClaimsAcked(false);
     });
@@ -535,6 +556,72 @@ export function ProductWebPrecommitWorkspace() {
               ))}
             </ul>
           )}
+
+          <div className="mt-4 space-y-3 border-t border-slate-200 pt-4">
+            <h3 className="text-base font-medium">Business Document Outputs (3 Types &times; DOCX/PDF)</h3>
+            <p className="text-xs text-slate-600">
+              EN/VI selects template labels only; source technical prose is unchanged and not automatically translated.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                data-testid="business-lang-select"
+                value={businessLang}
+                onChange={(e) => {
+                  setBusinessLang(e.target.value as BusinessTemplateLanguage);
+                  setBusinessResult(null);
+                }}
+                className="rounded border border-slate-300 px-2 py-1 text-sm"
+              >
+                <option value="en">EN (English template labels only)</option>
+                <option value="vi">VI (Vietnamese template labels only)</option>
+              </select>
+              <button
+                type="button"
+                data-testid="btn-render-business"
+                disabled={busy || !contentAcked || (review.claims_review_required && !claimsAcked)}
+                onClick={handleRenderBusiness}
+                className="rounded bg-indigo-700 px-3 py-1 text-sm text-white disabled:opacity-50"
+              >
+                Render 6 Business Outputs
+              </button>
+            </div>
+            {businessResult && businessResult.revision === review.revision && (
+              <div className="space-y-2">
+                <div data-testid="business-limitations" className="rounded bg-amber-50 p-3 text-xs text-amber-900 space-y-1">
+                  <div><strong>Status:</strong> DRAFT — HUMAN REVIEW REQUIRED (Not filing-ready)</div>
+                  <div><strong>Template Language:</strong> {businessResult.template_language.toUpperCase()} | <strong>Translation:</strong> {businessResult.translation_status}</div>
+                  <div><strong>Missing Information Items:</strong> {businessResult.missing_information_count} | <strong>Claims:</strong> {businessResult.claims_review_required ? "INCOMPLETE (runtime OFF)" : "PRESENT"}</div>
+                  <div>
+                    <strong>Prior Art:</strong> {businessResult.prior_art} — {businessResult.prior_art_limitation_notice}
+                    {businessResult.prior_art_dossier_recorded && (
+                      <span> (Precommit manual dossier rev {businessResult.prior_art_dossier_revision} is recorded separately and not consumed by the business renderer.)</span>
+                    )}
+                  </div>
+                  <div><strong>Figure Fidelity:</strong> {businessResult.figure_fidelity}</div>
+                </div>
+                <ul data-testid="business-artifact-list" className="space-y-1 text-sm">
+                  {businessResult.artifacts.map((art) => (
+                    <li key={art.filename}>
+                      <a
+                        data-testid={`download-business-${art.filename}`}
+                        href={businessArtifactDownloadPath(
+                          businessResult.document,
+                          businessResult.revision,
+                          businessResult.template_language,
+                          art.filename,
+                        )}
+                        download={art.filename}
+                        className="text-indigo-700 underline"
+                      >
+                        {art.filename}
+                      </a>{" "}
+                      ({art.media_type}, {art.size_bytes} bytes, sha256: <code>{art.sha256.slice(0, 12)}...</code>)
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         </section>
       )}
     </main>

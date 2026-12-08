@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from backend.app.core.config import Settings
+from backend.app.services.business_document_outputs import BUSINESS_FILES, BUSINESS_LABELS
 from backend.app.services.confidentiality import CLASSIFICATIONS, ConsentError, OfflineConfidentialityGate
 from backend.app.services.custody_review import review_documents
 from backend.app.services.document_assets import AssetInspectionError, DocumentAssetInspector
@@ -76,6 +77,7 @@ class Document:
     view: str | None = None
     digest: str | None = None
     export: object = None
+    business_exports: dict[str, object] = field(default_factory=dict)
     root: Path | None = None
     upload_id: str | None = None
     storage: object = None
@@ -114,6 +116,7 @@ class SyntheticBridge:
                 item.retired = True
                 item.epoch += 1
                 item.view = item.export = None
+                item.business_exports.clear()
 
     def flush_revocations(self):
         # Called only after releasing Sessions/gateway/custody locks. The gate
@@ -247,7 +250,10 @@ class SyntheticBridge:
                         self.documents[owner] = item
                     require(item is not None and not item.retired
                             and (action in {"intake", "precommit-intake"} or item.selector == selector), 404)
-                    if self.precommit_enabled and action in {"review", "ack-content", "ack-claims", "render", "download"}:
+                    if self.precommit_enabled and action in {
+                        "review", "ack-content", "ack-claims", "render", "download",
+                        "render-business", "download-business",
+                    }:
                         require(item.ref is not None, 409, "precommit_required")
                     epoch = item.epoch
                     item.operation += 1
@@ -689,12 +695,19 @@ class SyntheticBridge:
                     enabled=True, clock=self.sessions.clock)
                 item.ref = item.workflow.start(item.upload_id)
             else:
-                if action != "review" and action != "download":
-                    fields = {"revision", "view_id"} | ({"acknowledge"} if action in {"ack-content", "ack-claims"} else set())
+                if action not in {"review", "download", "download-business"}:
+                    fields = (
+                        {"revision", "view_id"}
+                        | ({"acknowledge"} if action in {"ack-content", "ack-claims"} else set())
+                        | ({"template_language"} if action == "render-business" else set())
+                    )
                     require(set(data) == fields and type(data.get("revision")) is int
                             and type(data.get("view_id")) is str, 400, "invalid_input")
                     if action in {"ack-content", "ack-claims"}:
                         require(data["acknowledge"] is True, 400, "invalid_input")
+                    if action == "render-business":
+                        require(type(data.get("template_language")) is str
+                                and data["template_language"] in BUSINESS_LABELS, 400, "invalid_input")
                     require(type(data.get("revision")) is int and data["revision"] == item.ref.revision
                             and item.view is not None and data.get("view_id") == item.view)
                 if action in {"ack-content", "ack-claims"}:
@@ -709,6 +722,17 @@ class SyntheticBridge:
                         # Verify every file before exposing ANY part of the bundle.
                         item.workflow.download(item.ref, filename=artifact.filename,
                                                manifest_sha256=item.export.manifest_sha256)
+                elif action == "render-business":
+                    lang = data["template_language"]
+                    biz_export = item.workflow.render_business(item.ref, template_language=lang)
+                    require(len(biz_export.artifacts) == 6)
+                    for artifact in biz_export.artifacts:
+                        require(0 < artifact.size_bytes <= ARTIFACT_LIMIT, 503, "response_limit")
+                        item.workflow.download_business(
+                            item.ref, template_language=lang, filename=artifact.filename,
+                            manifest_sha256=biz_export.manifest_sha256,
+                        )
+                    item.business_exports[lang] = biz_export
                 elif action == "download":
                     require(item.export is not None and data["revision"] == item.ref.revision, 409)
                     require(data["filename"] in FILES, 404)
@@ -716,6 +740,20 @@ class SyntheticBridge:
                                                     manifest_sha256=item.export.manifest_sha256)
                     require(0 < len(payload) <= ARTIFACT_LIMIT, 503, "response_limit")
                     artifact = next(a for a in item.export.artifacts if a.filename == data["filename"])
+                    self._live(item, epoch, deadline)
+                    return Response(payload, media_type=artifact.media_type,
+                        headers={"Content-Disposition": 'attachment; filename="' + artifact.filename + '"'})
+                elif action == "download-business":
+                    lang = data.get("template_language")
+                    require(lang in BUSINESS_LABELS and data["filename"] in BUSINESS_FILES, 404)
+                    biz_export = item.business_exports.get(lang)
+                    require(biz_export is not None and data["revision"] == item.ref.revision, 409)
+                    payload = item.workflow.download_business(
+                        item.ref, template_language=lang, filename=data["filename"],
+                        manifest_sha256=biz_export.manifest_sha256,
+                    )
+                    require(0 < len(payload) <= ARTIFACT_LIMIT, 503, "response_limit")
+                    artifact = next(a for a in biz_export.artifacts if a.filename == data["filename"])
                     self._live(item, epoch, deadline)
                     return Response(payload, media_type=artifact.media_type,
                         headers={"Content-Disposition": 'attachment; filename="' + artifact.filename + '"'})
@@ -732,8 +770,31 @@ class SyntheticBridge:
             if action == "render":
                 value["artifacts"] = [{"filename": a.filename, "media_type": a.media_type,
                     "size_bytes": a.size_bytes, "sha256": a.sha256} for a in item.export.artifacts]
+            if action == "render-business":
+                lang = data["template_language"]
+                biz_export = item.business_exports[lang]
+                unfrozen_originals = review_documents(projection.originals)
+                missing_items = unfrozen_originals.get("structured_analysis", {}).get("missing_information", [])
+                dossier_rev = item.precommit.dossier_revision if item.precommit is not None else 0
+                value.update(
+                    template_language=biz_export.template_language,
+                    translation_status=biz_export.translation_status,
+                    prior_art=biz_export.prior_art,
+                    prior_art_dossier_recorded=dossier_rev >= 1,
+                    prior_art_dossier_revision=dossier_rev,
+                    prior_art_limitation_notice=(
+                        "Exported business documents do not consume the precommit manual prior-art dossier "
+                        "(renderer prior_art=NOT_PROVIDED); search completeness and patentability are NOT verified."
+                    ),
+                    figure_fidelity=biz_export.figure_fidelity,
+                    claims_review_required=projection.claims_review_required,
+                    missing_information_count=len(missing_items),
+                    artifacts=[{"filename": a.filename, "media_type": a.media_type,
+                        "size_bytes": a.size_bytes, "sha256": a.sha256} for a in biz_export.artifacts],
+                )
             body = json.dumps(value, ensure_ascii=False, allow_nan=False).encode()
-            require(len(body) <= (REVIEW_LIMIT if action == "review" else 8192), 503, "response_limit")
+            limit = REVIEW_LIMIT if action == "review" else 16384 if action == "render-business" else 8192
+            require(len(body) <= limit, 503, "response_limit")
             self._live(item, epoch, deadline)
             return Response(body, media_type="application/json", status_code=201 if action == "intake" else 200)
         except Exception as exc:
