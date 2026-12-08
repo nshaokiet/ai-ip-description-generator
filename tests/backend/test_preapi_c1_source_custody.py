@@ -579,3 +579,128 @@ def test_business_document_render_download_tamper_revise_and_expiry_gates(setup)
             template_language="en", filename="PATENT_DRAFT.docx",
         )
     assert exc.value.code == "SESSION_UNAVAILABLE"
+
+
+def test_business_document_revise_invalidates_old_outputs_and_requires_fresh_acks(setup):
+    """S2-B permanent custody.revise() regression for business outputs (replaces ad-hoc probe)."""
+    import hashlib
+    from backend.app.services.business_document_outputs import BUSINESS_FILES, BUSINESS_MANIFEST
+
+    tripwire = ProviderTripwire().install()
+    try:
+        client, app, custody, _ = setup
+        doc_id = upload(client)
+        p3 = {"source_document_synthetic": True}
+        p4 = {
+            "language": "en", "target_jurisdiction": "US",
+            "requested_claim_types": ["SYSTEM", "METHOD", "COMPOSITION"],
+            "max_dependent_claims_per_family": 4, "source_document_synthetic": True,
+            "selected_solution_id": "IR-SOL-0001", "p2_003_generation_config": dict(p3),
+        }
+        rev1 = custody.commit_upload(
+            doc_id, owner="owner-rev", extraction_runtime=SyntheticRuntime(),
+            p2_003_generation_config=p3, p2_004_generation_config=p4,
+        )
+        assert rev1.revision == 1
+        assert rev1.document_id == doc_id
+        assert app.state.document_registry.get(doc_id) is None
+        assert not app.state.document_storage.path_for(doc_id).exists()
+
+        # Acknowledge & render/download all 6 business outputs on revision 1.
+        custody.acknowledge_review(
+            rev1.custody_id, owner="owner-rev", revision_token=rev1.revision_token,
+            actor="synthetic-human", context="offline-fixture",
+        )
+        assert rev1.claims_review_required is True
+        custody.acknowledge_incomplete_claims(
+            rev1.custody_id, owner="owner-rev", revision_token=rev1.revision_token,
+            actor="synthetic-human", context="offline-fixture", acknowledge=True,
+        )
+        _, manifest_v1, meta_v1 = custody.render_business(
+            rev1.custody_id, owner="owner-rev", revision_token=rev1.revision_token, template_language="en",
+        )
+        assert {item.filename for item in manifest_v1} == set(BUSINESS_FILES)
+        assert meta_v1["template_language"] == "en"
+        assert meta_v1["claims_product_runtime_enabled"] is False
+        record = custody._records[rev1.custody_id]
+        rev1_dir = record.output_directory / (record.package["package_id"] + "-business-v1-en")
+        assert (rev1_dir / BUSINESS_MANIFEST).is_file()
+        for item in manifest_v1:
+            payload = custody.download_business(
+                rev1.custody_id, owner="owner-rev", revision_token=rev1.revision_token,
+                template_language="en", filename=item.filename,
+            )
+            assert len(payload) == item.size_bytes
+            assert hashlib.sha256(payload).hexdigest() == item.sha256
+
+        # Create authorized revision 2 via custody.revise().
+        p3_v2 = deepcopy(record.originals["p2_003_generation_config"])
+        p3_v2["selected_title_candidate_id"] = "IR-TITLE-0001"
+        rev2 = custody.revise(
+            rev1.custody_id, owner="owner-rev", revision_token=rev1.revision_token,
+            p2_003_generation_config=p3_v2,
+        )
+        assert rev2.revision == 2
+        assert rev2.document_id == doc_id
+        assert rev2.source_sha256 == rev1.source_sha256
+        assert rev2.revision_token != rev1.revision_token
+        assert rev2.state == "REVIEW_PENDING"
+        assert rev2.manifest == ()
+
+        # Old revision 1 authority is invalid; old output/manifest cannot be downloaded.
+        assert_code(
+            "STALE_REVISION", custody.render_business,
+            rev1.custody_id, owner="owner-rev", revision_token=rev1.revision_token, template_language="en",
+        )
+        assert_code(
+            "STALE_REVISION", custody.download_business,
+            rev1.custody_id, owner="owner-rev", revision_token=rev1.revision_token,
+            template_language="en", filename="PATENT_DRAFT.pdf",
+        )
+        assert_code(
+            "EXPORT_UNAVAILABLE", custody.download_business,
+            rev2.custody_id, owner="owner-rev", revision_token=rev2.revision_token,
+            template_language="en", filename="PATENT_DRAFT.pdf",
+        )
+        assert not rev1_dir.exists()
+
+        # Fresh content and Claims-incomplete acknowledgments are required on revision 2.
+        assert_code(
+            "REVIEW_REQUIRED", custody.render_business,
+            rev2.custody_id, owner="owner-rev", revision_token=rev2.revision_token, template_language="en",
+        )
+        custody.acknowledge_review(
+            rev2.custody_id, owner="owner-rev", revision_token=rev2.revision_token,
+            actor="synthetic-human", context="offline-fixture",
+        )
+        assert rev2.claims_review_required is True
+        assert_code(
+            "CLAIMS_REVIEW_REQUIRED", custody.render_business,
+            rev2.custody_id, owner="owner-rev", revision_token=rev2.revision_token, template_language="en",
+        )
+        custody.acknowledge_incomplete_claims(
+            rev2.custody_id, owner="owner-rev", revision_token=rev2.revision_token,
+            actor="synthetic-human", context="offline-fixture", acknowledge=True,
+        )
+
+        # Regenerate business outputs for revision 2 and verify source/revision identity & bytes.
+        receipt_v2, manifest_v2, meta_v2 = custody.render_business(
+            rev2.custody_id, owner="owner-rev", revision_token=rev2.revision_token, template_language="en",
+        )
+        assert receipt_v2.revision == 2
+        assert receipt_v2.document_id == doc_id
+        assert receipt_v2.source_sha256 == rev1.source_sha256
+        assert {item.filename for item in manifest_v2} == set(BUSINESS_FILES)
+        assert meta_v2["claims_product_runtime_enabled"] is False
+        for item in manifest_v2:
+            payload = custody.download_business(
+                rev2.custody_id, owner="owner-rev", revision_token=rev2.revision_token,
+                template_language="en", filename=item.filename,
+            )
+            assert len(payload) == item.size_bytes
+            assert hashlib.sha256(payload).hexdigest() == item.sha256
+            assert payload[:4] == (b"%PDF" if item.filename.endswith(".pdf") else b"PK\x03\x04")
+        tripwire.assert_no_unexpected_activity()
+    finally:
+        tripwire.close()
+
