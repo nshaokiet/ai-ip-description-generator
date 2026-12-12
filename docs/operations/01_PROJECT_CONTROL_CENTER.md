@@ -8,16 +8,31 @@
 |---|---|
 | Document ID | OPS-001 |
 | Document title | AI IP Generator – Project Control Center |
-| Version | 0.3.133 |
+| Version | 0.3.134 |
 | Status | Active — approved specification baseline |
 | Owner | Human / Product Owner |
 | Author | ChatGPT/Codex |
 | Reviewer | Historical reviewers retained; current PR170 independent Security/Quality PENDING, authorized Medium profiles |
 | Created date | 18/09/2026 |
-| Last updated | 07/12/2026 Asia/Saigon — P0-OUTPUT / PR171 recovery reconciled onto accepted main 80ad566e; history preserved |
+| Last updated | 12/12/2026 Asia/Saigon — S2-B / PR182 postmerge verification |
 | Related task ID | SPEC-004 |
 | Source of Truth | Operational status bridge; bản nguồn Git tại `docs/operations/01_PROJECT_CONTROL_CENTER.md` |
 | Confidentiality level | Public-safe documentary projection; original internal records retained privately |
+
+## Phase A — S2-B offline website E2E (12/12/2026)
+
+**MERGED_VERIFIED** for the test-only S2-B implementation. [PR #182](https://github.com/nshaokiet/ai-ip-description-generator/pull/182) · [Human decision](https://github.com/nshaokiet/ai-ip-description-generator/pull/182#issuecomment-7654582342) · [main CI](https://github.com/nshaokiet/ai-ip-description-generator/actions/runs/48992661453).
+
+| Check | Result |
+|---|---|
+| Normal merge | `40504d14ae3de2293f1b792bc086c545934a7343` with parents `162a8daa470f553460428a34ada17ae91dc2ea4a` and reviewed `94fdc4f7126bc50a804ffd4be27ce4bff390d617`. Reviewed and merged tree `1bbcc69be53ca923235375fab010b36d0f31586a` |
+| Evidence | PR CI 48703004799 failed on attempt 1 and passed on attempt 2. Push/main CI 48992661453 passed on attempt 1, all 14 gates, both artifact digests verified and both dependency audits zero |
+| Acceptance | Three independent Gemini PASS reports. Human accepted the Quality profile exception only for PR182. See [review record](02_GEMINI_REVIEW_LOG.md#s2-b-pr182-2026-12-12) |
+| Phase A | A1 and A2 accepted via PR181 and PR171. A3 requires no additional implementation. A4 verified. A5 Runtime API Guard handoff only. A6 and A7 pending |
+
+Scope remains offline and synthetic with two admitted documents. Revision testing covers backend custody only. EN/VI templates carry no technical translation validation. Manual page inspection is outstanding. Claims OFF, Provider NOT_RUN, API budget USD 0, Production NOT_APPROVED, Render auto-deploy OFF. BLK-003 remains open and EVAL-001 PRODUCT_RUNTIME deferred awaiting funding. No MCP transition asserted.
+
+OPS-001 0.3.133 → 0.3.134, 12/12/2026, Codex. Synchronized README and Control Center after PR182 acceptance and recorded the review evidence. Breaking change No.
 
 ## P0-OUTPUT / PR171 — recovery and integration preparation (07/12/2026)
 

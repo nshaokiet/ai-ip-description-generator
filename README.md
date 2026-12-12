@@ -1,3 +1,15 @@
+## Project status — Phase A (2026-12-12)
+
+| Workstream | Verified status |
+|---|---|
+| A1–A3 | Website precommit [#181](https://github.com/nshaokiet/ai-ip-description-generator/pull/181) and business outputs [#171](https://github.com/nshaokiet/ai-ip-description-generator/pull/171) accepted. No additional source lifecycle implementation required for this phase. |
+| A4 · S2-B | **MERGED_VERIFIED** at [40504d14](https://github.com/nshaokiet/ai-ip-description-generator/commit/40504d14ae3de2293f1b792bc086c545934a7343). [PR #182](https://github.com/nshaokiet/ai-ip-description-generator/pull/182) · [Human decision](https://github.com/nshaokiet/ai-ip-description-generator/pull/182#issuecomment-7654582342) · [main CI](https://github.com/nshaokiet/ai-ip-description-generator/actions/runs/48992661453). All 14 gates passed on attempt 1. Expanded synthetic website tests and backend revision coverage only. |
+| A5–A7 | Runtime API Guard, integration preflight and API-READY acceptance pending. A5 implementation has not started. |
+
+Only `controller.pdf` and `research-b.docx` are admitted. Interactive browser revision, manual visual QA, validated translation and live semantic acceptance remain outstanding. Claims OFF, Provider NOT_RUN, API budget USD 0, Production NOT_APPROVED, Render auto-deploy OFF. BLK-003 remains open and EVAL-001 PRODUCT_RUNTIME awaits funding.
+
+Earlier checkpoints below retain their original dates and scope.
+
 <p align="center">
 
 ## Project status — CI-PACKAGE-DOWNLOAD-RESILIENCE-001 (2026-12-01)
