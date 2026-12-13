@@ -17,9 +17,11 @@ from backend.app.services.extraction_runtime import (
     OpenAIExtractionRuntime,
 )
 from backend.app.services.provider_schema import PROVIDER_SCHEMA_NAME
+from backend.app.services.runtime_api_guard import MockTransport
 from tests.backend.runtime_test_support import (
     CANONICAL_SCHEMA,
     FakeClient,
+    contract_access,
     fake_response,
     minimal_analysis,
     synthetic_envelope,
@@ -37,7 +39,9 @@ class OpenAIExtractionRuntimeTests(unittest.TestCase):
 
     def runtime(self, *, response=None, error=None, **kwargs) -> tuple[OpenAIExtractionRuntime, FakeClient]:
         client = FakeClient(response=response, error=error)
-        return OpenAIExtractionRuntime(self.settings, client=client, **kwargs), client
+        return OpenAIExtractionRuntime(
+            self.settings, client=client.responses, **contract_access("upload", "doc-runtime-001"), **kwargs,
+        ), client
 
     def assert_runtime_error(self, runtime, expected_code: str) -> None:
         with self.assertRaises(ExtractionRuntimeError) as captured:
@@ -89,19 +93,45 @@ class OpenAIExtractionRuntimeTests(unittest.TestCase):
         self.assertIn("Synthetic optical sensor source evidence", request["input"])
         self.assertNotEqual(request["instructions"], request["input"])
 
+    def test_key_helper_and_cached_client_have_no_authority(self) -> None:
+        from backend.app.services.extraction_runtime import run_extraction
+
+        configured = Settings(storage_root=self.settings.storage_root, openai_api_key="mock-only")
+        client = FakeClient(response=fake_response(minimal_analysis()))
+        with patch("backend.app.services.extraction_runtime.OpenAI") as constructor:
+            with self.assertRaises(ExtractionRuntimeError) as error:
+                run_extraction(self.envelope, settings=configured)
+            self.assertEqual(error.exception.code, "runtime_not_configured")
+            runtime = OpenAIExtractionRuntime(configured, client=client.responses)
+            self.assert_runtime_error(runtime, "runtime_not_configured")
+            constructor.assert_not_called()
+            self.assertFalse(client.responses.calls)
+
+    def test_provider_exception_is_redacted(self) -> None:
+        runtime, _ = self.runtime(error=RuntimeError("exception_CANARY"))
+        with self.assertLogs("backend.app.services.extraction_runtime") as logs:
+            with self.assertRaises(ExtractionRuntimeError) as caught:
+                runtime.run_extraction(self.envelope)
+        self.assertEqual(caught.exception.code, "provider_error")
+        self.assertTrue(caught.exception.__suppress_context__)
+        self.assertNotIn("CANARY", str(caught.exception) + repr(logs.output) + repr(runtime._guard.events))
+
     def test_sdk_client_uses_timeout_and_exact_retry_policy(self) -> None:
         configured = Settings(
             storage_root=Path(self.temporary_directory.name),
             openai_api_key="synthetic-key-for-construction-only",
         )
         client = FakeClient(response=fake_response(minimal_analysis()))
-        with patch("backend.app.services.extraction_runtime.OpenAI", return_value=client) as constructor:
-            OpenAIExtractionRuntime(configured).run_extraction(self.envelope)
-        constructor.assert_called_once_with(
-            api_key="synthetic-key-for-construction-only",
-            timeout=180.0,
-            max_retries=2,
-        )
+        with (
+            patch("backend.app.services.extraction_runtime.OpenAI") as constructor,
+            patch.object(MockTransport, "create", autospec=True, side_effect=MockTransport.create) as create,
+        ):
+            OpenAIExtractionRuntime(
+                configured, client=client.responses, **contract_access("upload", "doc-runtime-001"),
+            ).run_extraction(self.envelope)
+        constructor.assert_not_called()
+        create.assert_called_once()
+        self.assertEqual(create.call_args.kwargs, {"timeout": 180.0, "max_retries": 2})
         self.assertEqual(1, len(client.responses.calls))
 
     def test_missing_api_key_without_injected_client_fails_configured_boundary(self) -> None:
@@ -227,7 +257,7 @@ class OpenAIExtractionRuntimeTests(unittest.TestCase):
         self.assert_runtime_error(runtime, "grounding_validation_failed")
         self.assertEqual(1, len(client.responses.calls))
 
-    def test_optional_input_sha_failure_is_mapped_without_second_call(self) -> None:
+    def test_missing_input_sha_is_denied_before_dispatch(self) -> None:
         metadata = self.envelope.document_metadata.model_dump(exclude={"sha256"})
         self.envelope = self.envelope.model_copy(
             update={
@@ -237,8 +267,8 @@ class OpenAIExtractionRuntimeTests(unittest.TestCase):
             }
         )
         runtime, client = self.runtime(response=fake_response(minimal_analysis()))
-        self.assert_runtime_error(runtime, "grounding_validation_failed")
-        self.assertEqual(1, len(client.responses.calls))
+        self.assert_runtime_error(runtime, "runtime_not_configured")
+        self.assertEqual([], client.responses.calls)
 
     def test_logs_exclude_source_prompt_provider_output_and_secret(self) -> None:
         analysis = minimal_analysis(with_evidence=True)
@@ -246,8 +276,8 @@ class OpenAIExtractionRuntimeTests(unittest.TestCase):
         with self.assertLogs("backend.app.services.extraction_runtime", level="INFO") as captured:
             runtime.run_extraction(self.envelope, correlation_id="corr-safe")
         logs = "\n".join(captured.output)
-        self.assertIn("corr-safe", logs)
-        self.assertIn("doc-runtime-001", logs)
+        self.assertNotIn("corr-safe", logs)
+        self.assertNotIn("doc-runtime-001", logs)
         self.assertNotIn("Synthetic optical sensor source evidence", logs)
         self.assertNotIn("Return exactly one JSON object", logs)
         self.assertNotIn(json.dumps(analysis), logs)

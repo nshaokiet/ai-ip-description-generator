@@ -4,11 +4,17 @@ from __future__ import annotations
 
 import copy
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+from backend.app.core.config import OPENAI_EXTRACTION_MODEL
 from backend.app.schemas.analysis_input import ExtractionInputEnvelope
+from backend.app.services.confidentiality import SourceRevision
+from backend.app.services.runtime_api_guard import (
+    Binding, MockPrice, MockTransport, RuntimeGuard, Units,
+)
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -73,22 +79,29 @@ def minimal_analysis(*, with_evidence: bool = False) -> dict[str, Any]:
     return analysis
 
 
-class FakeResponses:
-    def __init__(self, response: Any = None, error: Exception | None = None) -> None:
-        self.response = response
-        self.error = error
-        self.calls: list[dict[str, Any]] = []
-
-    def create(self, **kwargs: Any) -> Any:
-        self.calls.append(kwargs)
-        if self.error is not None:
-            raise self.error
-        return self.response
-
-
 class FakeClient:
     def __init__(self, response: Any = None, error: Exception | None = None) -> None:
-        self.responses = FakeResponses(response, error)
+        self.responses = MockTransport((error if error is not None else response,))
+
+
+class _ContractFixture(RuntimeGuard):
+    """Test-only host approving the exact synthetic contract-test request once."""
+
+    def invoke(self, binding, purpose, request, lookup, **options):
+        self.grant(binding, purpose, request, actor="tester",
+                   expires_at=datetime.now(timezone.utc) + timedelta(minutes=1))
+        return super().invoke(binding, purpose, request, lookup, **options)
+
+
+def contract_access(stage: str, document: str, digest: str = "b" * 64) -> dict:
+    binding = Binding(SourceRevision(document, digest, 1), "tester", stage, 100_000)
+    guard = _ContractFixture(
+        mock_enabled=True, authorizer=lambda action: action.owner == action.actor == "tester",
+        limits=Units(3, 500_000, 500_000),
+        price=MockPrice(OPENAI_EXTRACTION_MODEL, "synthetic-v1", 1, 2),
+    )
+    guard.classify(binding, actor="tester", classification="PUBLIC")
+    return {"binding": binding, "guard": guard}
 
 
 def fake_response(
