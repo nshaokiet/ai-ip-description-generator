@@ -24,7 +24,8 @@ from backend.app.services.draft_validation import (
     validate_canonical_draft,
 )
 from backend.app.services.draft_business_validation import validate_draft_business_rules
-from tests.backend.runtime_test_support import FakeClient, fake_response, load_json
+from backend.app.services.runtime_api_guard import MockTransport
+from tests.backend.runtime_test_support import FakeClient, contract_access, fake_response, load_json
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -61,7 +62,10 @@ class OpenAIDraftRuntimePlumbingTests(unittest.TestCase):
         **kwargs,
     ) -> tuple[OpenAIDraftRuntime, FakeClient]:
         client = FakeClient(response=response, error=error)
-        return OpenAIDraftRuntime(self.settings, client=client, **kwargs), client
+        document = kwargs.pop("document", "doc-draft-representative")
+        return OpenAIDraftRuntime(
+            self.settings, client=client.responses, **contract_access("custody", document), **kwargs,
+        ), client
 
     def assert_runtime_error(
         self,
@@ -199,22 +203,51 @@ class OpenAIDraftRuntimePlumbingTests(unittest.TestCase):
         self.assertIn("Temperature-dependent drift", request["input"])
         self.assertNotIn("Temperature-dependent drift", request["instructions"])
 
+    def test_key_helper_and_cached_client_have_no_authority(self) -> None:
+        from backend.app.services.draft_runtime import run_draft_generation
+
+        configured = Settings(storage_root=self.settings.storage_root, openai_api_key="mock-only")
+        client = FakeClient(response=fake_response(self.expected_draft))
+        with (
+            patch("backend.app.services.draft_runtime.OpenAI") as constructor,
+            patch.object(Settings, "from_environment", return_value=configured),
+        ):
+            with self.assertRaises(DraftRuntimeError) as error:
+                run_draft_generation(self.source_analysis)
+            self.assertEqual(error.exception.code, "draft_runtime_not_configured")
+            runtime = OpenAIDraftRuntime(configured, client=client.responses)
+            self.assert_runtime_error(runtime, "draft_runtime_not_configured")
+            constructor.assert_not_called()
+            self.assertFalse(client.responses.calls)
+
+    def test_provider_exception_is_redacted(self) -> None:
+        runtime, _ = self.runtime(error=RuntimeError("exception_CANARY"))
+        with self.assertLogs("backend.app.services.draft_runtime") as logs:
+            with self.assertRaises(DraftRuntimeError) as caught:
+                runtime.run_draft_generation(self.source_analysis)
+        self.assertEqual(caught.exception.code, "provider_error")
+        self.assertTrue(caught.exception.__suppress_context__)
+        self.assertNotIn("CANARY", str(caught.exception) + repr(logs.output) + repr(runtime._guard.events))
+
     def test_sdk_client_uses_draft_timeout_and_retry_policy(self) -> None:
         configured = Settings(
             storage_root=Path(self.temporary_directory.name),
             openai_api_key="synthetic-key-for-construction-only",
         )
         client = FakeClient(response=fake_response(self.expected_draft))
-        with patch("backend.app.services.draft_runtime.OpenAI", return_value=client) as constructor:
-            OpenAIDraftRuntime(configured).run_draft_generation(
+        with (
+            patch("backend.app.services.draft_runtime.OpenAI") as constructor,
+            patch.object(MockTransport, "create", autospec=True, side_effect=MockTransport.create) as create,
+        ):
+            OpenAIDraftRuntime(
+                configured, client=client.responses, **contract_access("custody", "doc-draft-representative"),
+            ).run_draft_generation(
                 self.source_analysis,
                 self.selected_title_candidate_id,
             )
-        constructor.assert_called_once_with(
-            api_key="synthetic-key-for-construction-only",
-            timeout=240.0,
-            max_retries=2,
-        )
+        constructor.assert_not_called()
+        create.assert_called_once()
+        self.assertEqual(create.call_args.kwargs, {"timeout": 240.0, "max_retries": 2})
         self.assertEqual(1, len(client.responses.calls))
 
     def test_timeout_and_connection_errors_are_mapped(self) -> None:
@@ -337,9 +370,13 @@ class OpenAIDraftRuntimePlumbingTests(unittest.TestCase):
         fixture = self.missing_information_fixture
         source_analysis = fixture["input"]["source_analysis"]
         expected_draft = fixture["expected_output"]
+        # This legacy fixture predates mandatory source binding. Supply the
+        # synthetic hash in memory on both sides of the metadata comparison.
+        source_analysis["document_metadata"]["sha256"] = "b" * 64
+        expected_draft["document_metadata"]["source_document"]["sha256"] = "b" * 64
         for selected_title_candidate_id in (None, "unknown-title"):
             with self.subTest(selected_title_candidate_id=selected_title_candidate_id):
-                runtime, client = self.runtime(response=fake_response(expected_draft))
+                runtime, client = self.runtime(response=fake_response(expected_draft), document="doc-missing")
                 result = runtime.run_draft_generation(
                     source_analysis,
                     selected_title_candidate_id,
@@ -421,15 +458,17 @@ class OpenAIDraftRuntimePlumbingTests(unittest.TestCase):
             openai_api_key="synthetic-secret-that-must-not-be-logged",
         )
         client = FakeClient(response=fake_response(self.expected_draft))
-        runtime = OpenAIDraftRuntime(configured, client=client)
+        runtime = OpenAIDraftRuntime(
+            configured, client=client.responses, **contract_access("custody", "doc-draft-representative"),
+        )
         with self.assertLogs("backend.app.services.draft_runtime", level="INFO") as captured:
             runtime.run_draft_generation(
                 self.source_analysis,
                 self.selected_title_candidate_id,
             )
         logs = "\n".join(captured.output)
-        self.assertIn("doc-draft-representative", logs)
-        self.assertIn("resp_synthetic_001", logs)
+        self.assertNotIn("doc-draft-representative", logs)
+        self.assertNotIn("resp_synthetic_001", logs)
         self.assertIn("gpt-5.6-sol", logs)
         self.assertNotIn("Temperature-dependent drift", logs)
         self.assertNotIn("synthetic-secret-that-must-not-be-logged", logs)

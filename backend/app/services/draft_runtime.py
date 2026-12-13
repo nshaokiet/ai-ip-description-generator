@@ -13,9 +13,12 @@ from typing import Any, Mapping
 import openai
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
-from openai import OpenAI
+from openai import OpenAI  # retained for the existing provider tripwire
 
 from backend.app.core.config import Settings
+from backend.app.services.runtime_api_guard import (
+    DRAFT, Binding, Denied, RuntimeGuard, guarded_response,
+)
 from backend.app.services.draft_business_validation import (
     DraftBusinessValidationError,
     validate_draft_business_rules,
@@ -120,12 +123,15 @@ class OpenAIDraftRuntime:
         settings: Settings,
         *,
         client: Any | None = None,
+        guard: RuntimeGuard | None = None,
+        binding: Binding | None = None,
         source_schema_path: Path = SOURCE_SCHEMA_PATH,
         draft_schema_path: Path = DRAFT_SCHEMA_PATH,
         prompt_path: Path = DRAFT_PROMPT_PATH,
     ) -> None:
         self.settings = settings
         self._client = client
+        self._guard, self._binding = guard, binding
         self.source_schema_path = source_schema_path
         self.draft_schema_path = draft_schema_path
         self.prompt_path = prompt_path
@@ -150,7 +156,6 @@ class OpenAIDraftRuntime:
             ) from exc
 
         prompt = self._load_prompt()
-        client = self._get_client()
         serialized_input = json.dumps(
             envelope,
             ensure_ascii=False,
@@ -178,7 +183,15 @@ class OpenAIDraftRuntime:
 
         started = time.monotonic()
         try:
-            response = client.responses.create(**request)
+            response = guarded_response(
+                self._guard, self._binding, DRAFT, request, lambda: self._client,
+                timeout=float(self.settings.openai_draft_timeout_seconds),
+                max_retries=self.settings.openai_draft_max_retries,
+            )
+        except Denied:
+            raise DraftRuntimeError(
+                "draft_runtime_not_configured", "Offline provider admission denied.",
+            ) from None
         except openai.APITimeoutError as exc:
             self._raise_provider_error("provider_timeout", source_analysis, exc)
         except openai.APIConnectionError as exc:
@@ -323,21 +336,6 @@ class OpenAIDraftRuntime:
             )
         return prompt
 
-    def _get_client(self) -> Any:
-        if self._client is not None:
-            return self._client
-        if not self.settings.openai_api_key:
-            raise DraftRuntimeError(
-                "draft_runtime_not_configured",
-                "The OpenAI Draft runtime is not configured.",
-            )
-        self._client = OpenAI(
-            api_key=self.settings.openai_api_key,
-            timeout=float(self.settings.openai_draft_timeout_seconds),
-            max_retries=self.settings.openai_draft_max_retries,
-        )
-        return self._client
-
     def _raise_provider_error(
         self,
         code: str,
@@ -352,7 +350,7 @@ class OpenAIDraftRuntime:
             "provider_request_rejected": "The Draft provider rejected the request.",
             "provider_error": "The Draft provider request failed.",
         }
-        raise DraftRuntimeError(code, messages[code]) from cause
+        raise DraftRuntimeError(code, messages[code]) from None
 
     def _raise_parse_error(
         self,
@@ -377,9 +375,7 @@ class OpenAIDraftRuntime:
         request_id: str | None = None,
     ) -> None:
         LOGGER.warning(
-            "draft_runtime_failed document_id=%s provider_request_id=%s model=%s code=%s",
-            _safe_document_id(source_analysis),
-            request_id or "none",
+            "draft_runtime_failed model=%s code=%s",
             self.settings.openai_draft_model,
             code,
         )
@@ -390,10 +386,8 @@ class OpenAIDraftRuntime:
         runtime: DraftRuntimeMetadata,
     ) -> None:
         LOGGER.info(
-            "draft_runtime_completed document_id=%s provider_request_id=%s model=%s "
+            "draft_runtime_completed model=%s "
             "status=%s duration_ms=%s input_tokens=%s output_tokens=%s total_tokens=%s",
-            _safe_document_id(source_analysis),
-            runtime.request_id or "none",
             runtime.model,
             runtime.status,
             runtime.duration_ms,
@@ -443,16 +437,6 @@ def _safe_usage(usage: Any) -> dict[str, int]:
         for field in safe_fields
         if isinstance((value := usage.get(field)), int) and not isinstance(value, bool)
     }
-
-
-def _safe_document_id(source_analysis: Any) -> str:
-    if not isinstance(source_analysis, Mapping):
-        return "none"
-    metadata = source_analysis.get("document_metadata")
-    if not isinstance(metadata, Mapping):
-        return "none"
-    document_id = metadata.get("document_id")
-    return document_id if isinstance(document_id, str) and document_id else "none"
 
 
 def _json_path(path: Any) -> str:

@@ -10,11 +10,14 @@ from pathlib import Path
 from typing import Any
 
 import openai
-from openai import OpenAI
+from openai import OpenAI  # retained for the existing provider tripwire
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
 from backend.app.core.config import Settings
+from backend.app.services.runtime_api_guard import (
+    ANALYSIS, Binding, Denied, RuntimeGuard, guarded_response,
+)
 from backend.app.schemas.analysis_input import ExtractionInputEnvelope
 from backend.app.services.extraction_validation import (
     ExtractionValidationError,
@@ -73,11 +76,14 @@ class OpenAIExtractionRuntime:
         settings: Settings,
         *,
         client: Any | None = None,
+        guard: RuntimeGuard | None = None,
+        binding: Binding | None = None,
         schema_path: Path = CANONICAL_SCHEMA_PATH,
         prompt_path: Path = CANONICAL_PROMPT_PATH,
     ) -> None:
         self.settings = settings
         self._client = client
+        self._guard, self._binding = guard, binding
         self.schema_path = schema_path
         self.prompt_path = prompt_path
 
@@ -98,7 +104,6 @@ class OpenAIExtractionRuntime:
             ) from exc
 
         prompt = self._load_canonical_prompt()
-        client = self._get_client()
         serialized_input = json.dumps(
             envelope.model_dump(exclude_none=True, mode="json"),
             ensure_ascii=False,
@@ -126,7 +131,15 @@ class OpenAIExtractionRuntime:
 
         started = time.monotonic()
         try:
-            response = client.responses.create(**request)
+            response = guarded_response(
+                self._guard, self._binding, ANALYSIS, request, lambda: self._client,
+                timeout=float(self.settings.openai_timeout_seconds),
+                max_retries=self.settings.openai_max_retries,
+            )
+        except Denied:
+            raise ExtractionRuntimeError(
+                "runtime_not_configured", "Offline provider admission denied.",
+            ) from None
         except openai.APITimeoutError as exc:
             self._raise_provider_error("provider_timeout", envelope, correlation_id, exc)
         except openai.APIConnectionError as exc:
@@ -193,31 +206,13 @@ class OpenAIExtractionRuntime:
             usage=_safe_usage(_field(response, "usage")),
         )
         LOGGER.info(
-            "extraction_runtime_completed correlation_id=%s document_id=%s provider_request_id=%s "
+            "extraction_runtime_completed "
             "model=%s status=%s duration_ms=%s",
-            correlation_id or "none",
-            envelope.document_metadata.document_id,
-            request_id or "none",
             self.settings.openai_model,
             status,
             duration_ms,
         )
         return ExtractionRuntimeResult(analysis=analysis, runtime=runtime_metadata)
-
-    def _get_client(self) -> Any:
-        if self._client is not None:
-            return self._client
-        if not self.settings.openai_api_key:
-            raise ExtractionRuntimeError(
-                "runtime_not_configured",
-                "The OpenAI extraction runtime is not configured.",
-            )
-        self._client = OpenAI(
-            api_key=self.settings.openai_api_key,
-            timeout=float(self.settings.openai_timeout_seconds),
-            max_retries=self.settings.openai_max_retries,
-        )
-        return self._client
 
     def _load_canonical_prompt(self) -> str:
         try:
@@ -272,7 +267,7 @@ class OpenAIExtractionRuntime:
             "provider_request_rejected": "The extraction provider rejected the request.",
             "provider_error": "The extraction provider request failed.",
         }
-        raise ExtractionRuntimeError(code, messages[code]) from cause
+        raise ExtractionRuntimeError(code, messages[code]) from None
 
     def _log_failure(
         self,
@@ -283,11 +278,8 @@ class OpenAIExtractionRuntime:
         request_id: str | None = None,
     ) -> None:
         LOGGER.warning(
-            "extraction_runtime_failed correlation_id=%s document_id=%s provider_request_id=%s "
+            "extraction_runtime_failed "
             "model=%s code=%s",
-            correlation_id or "none",
-            envelope.document_metadata.document_id,
-            request_id or "none",
             self.settings.openai_model,
             code,
         )
