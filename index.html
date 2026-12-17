@@ -235,11 +235,13 @@ a{color:var(--primary)} a:hover{color:var(--accent-dark)}
 .notice-empty{padding:24px 16px;text-align:center;margin:0}
 .notice-foot{padding-block:0}
 @keyframes ringBell{
-  0%,60%,100%{transform:rotate(0)}
-  8%{transform:rotate(17deg)}18%{transform:rotate(-15deg)}
-  28%{transform:rotate(11deg)}38%{transform:rotate(-7deg)}48%{transform:rotate(4deg)}
+  from{transform:rotate(-12deg)}
+  to{transform:rotate(12deg)}
 }
-.motion-on :is(#bellBtn,#navBell).has-alert[aria-expanded="false"] svg{transform-origin:50% 12%;animation:ringBell 1.35s ease-in-out 2}
+.motion-on :is(#bellBtn,#navBell).has-alert svg{
+  transform-origin:50% 12%;
+  animation:ringBell .48s ease-in-out infinite alternate;
+}
 .demo-notice{background:var(--accent-tint);color:var(--text-primary);border:1px solid #e5dacc;border-left:4px solid var(--accent);border-radius:12px;padding:12px 15px;gap:8px;box-shadow:var(--shadow-sm)}
 .demo-notice strong{color:var(--accent-dark);white-space:nowrap;font-size:11px;letter-spacing:.025em}
 .guide-card{border:1px solid #dfe5eb;box-shadow:var(--shadow-sm);border-radius:14px;background:var(--bg-surface);padding:14px 17px;margin-bottom:16px}
