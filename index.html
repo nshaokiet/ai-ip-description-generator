@@ -557,6 +557,28 @@ body:has(.ov.show){overflow:hidden}
  .asset-list .row{justify-content:center}
  .asset-list .row .na{width:100%;text-align:center}
 }
+
+/* Use one column layout across all months, including those without actions. */
+@media(min-width:601px){
+ .deadline-table{table-layout:fixed;width:100%}
+ .deadline-table .dl-date{width:clamp(108px,10cqi,144px)}
+ .deadline-table .dl-task{width:28%}
+ .deadline-table .dl-owner{width:clamp(120px,13cqi,176px)}
+ .deadline-table .dl-action{width:108px}
+ .deadline-table :is(th,td){vertical-align:middle;overflow-wrap:anywhere;text-wrap:pretty}
+ .deadline-table :is(th,td):nth-child(n+4){text-align:center;text-wrap:balance}
+ .deadline-table .btn.sm{white-space:nowrap}
+ .deadline-table small.due{white-space:normal}
+}
+@media(min-width:601px) and (max-width:1100px){
+ .deadline-table :is(th,td){padding:12px 6px}
+ .deadline-table .dl-date{width:92px}
+ .deadline-table .dl-task{width:26%}
+ .deadline-table .dl-owner{width:108px}
+ .deadline-table .dl-action{width:92px}
+ .deadline-table .btn.sm{padding-inline:8px}
+}
+@media(max-width:600px){.deadline-table colgroup{display:none}}
 </style>
 </head>
 <body>
@@ -1050,7 +1072,9 @@ function vDeadlines() {
   return `<div class="top"><div><h1>Lịch hạn</h1><p>Hạn của các đơn đang theo đuổi và văn bằng còn hiệu lực</p></div></div>
   <div class="card"><div class="tabs">${[['open','Chưa xử lý'],['soon','Trong 30 ngày'],['done','Đã xử lý'],['all','Tất cả']].map(([k,l]) => `<button data-df="${k}" class="${DF === k ? 'on' : ''}">${l}</button>`).join('')}</div>
   ${Object.entries(groups).map(([m, xs]) => `<h3 style="margin:16px 0 6px">Tháng ${m.slice(5)}/${m.slice(0,4)}</h3>
-    <div class="scroll"><table class="stack"><thead><tr><th>Ngày</th><th>Việc cần làm</th><th>Tài sản</th><th>Phụ trách</th><th></th></tr></thead><tbody>
+    <div class="scroll"><table class="stack deadline-table">
+      <colgroup><col class="dl-date"><col class="dl-task"><col><col class="dl-owner"><col class="dl-action"></colgroup>
+      <thead><tr><th>Ngày</th><th>Việc cần làm</th><th>Tài sản</th><th>Phụ trách</th><th aria-label="Thao tác"></th></tr></thead><tbody>
     ${xs.map(({a,d}) => { const n = days(d.d); return `<tr><td><span class="due ${d.done ? 'later' : dueCls(n)}">${vn(d.d)}</span><br><small class="due ${d.done ? 'later' : dueCls(n)}">${d.done ? 'Đã xử lý' : dueTxt(n)}</small></td><td>${esc(d.t)}</td><td><a href="#${esc(a.id)}">${esc(a.name)}</a></td><td>${esc(a.handler)}</td><td>${d.done ? '' : `<button class="btn sm" data-done2="${esc(a.id)}|${esc(d.id)}">Đã xử lý</button>`}</td></tr>`; }).join('')}
     </tbody></table></div>`).join('') || '<div class="empty">Không có hạn nào</div>'}</div>`;
 }
