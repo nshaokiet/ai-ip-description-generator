@@ -490,6 +490,52 @@ body:has(.ov.show){overflow:hidden}
 .portable-tools input[type=file] {position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .portable-tools-actions label:focus-within {outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:600px){.portable-tools-actions{width:100%}.portable-tools-actions .btn{flex:1}}
+
+/* Asset list: size short values first and share remaining space between text columns. */
+.asset-list{container-type:inline-size}
+.asset-list .filters{display:grid;grid-template-columns:minmax(256px,1.6fr) repeat(3,minmax(0,1fr)) minmax(0,1.22fr)}
+.asset-list .filters>*{width:100%;min-width:0;padding-inline:10px}
+.assets-table{table-layout:fixed}
+.assets-table .asset-type{width:clamp(116px,10cqi,140px)}
+.assets-table .asset-number{width:112px}
+.assets-table .asset-unit{width:clamp(120px,11cqi,170px)}
+.assets-table .asset-stage{width:clamp(126px,12cqi,184px)}
+.assets-table .asset-due{width:100px}
+.assets-table .asset-level{width:68px}
+.assets-table .asset-progress{width:60px}
+.assets-table .asset-state{width:124px}
+.asset-list .assets-table :is(th,td){
+  text-align:center;vertical-align:middle;padding:12px 6px;
+  min-width:0;overflow-wrap:anywhere;text-wrap:balance;
+}
+.assets-table td:first-child b{display:inline-block;text-wrap:balance}
+.assets-table td small{font-size:11px}
+.assets-table td .pill{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;min-height:28px;padding:4px 10px}
+@container (min-width:1220px){
+ .assets-table .asset-number{width:136px}
+ .assets-table .asset-due{width:116px}
+ .assets-table .asset-level,.assets-table .asset-progress{width:76px}
+ .assets-table .asset-state{width:144px}
+}
+@container (max-width:979px){
+ .asset-list .filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .asset-list .filters input{grid-column:1/-1}
+ .assets-table,.assets-table tbody{display:block}
+ .assets-table :is(thead,colgroup){display:none}
+ .asset-list .assets-table tr.click{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px;padding:16px 0;border-top:1px solid var(--line);border-bottom:0}
+ .asset-list .assets-table tr.click td{display:block;border:0;padding:0;font-size:13px}
+ .asset-list .assets-table tr.click td:first-child{grid-column:1/-1;font-size:14px}
+ .asset-list .assets-table tr.click td::before{content:attr(data-l);display:block;float:none;width:auto;margin:0 0 4px;color:var(--mute);font-size:12px;font-weight:600}
+ .asset-list .assets-table tr.click td:first-child::before,.asset-list .assets-table tr.click td:first-child::after{display:none}
+ .assets-table tr.click:hover,.assets-table tr.click:focus-visible{background:#f7f3ed}
+ .assets-table .empty{display:block}
+}
+@container (max-width:640px){
+ .asset-list .filters,.asset-list .assets-table tr.click{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .asset-list .filters select{font-size:13px;padding-inline:6px}
+ .asset-list .row{justify-content:center}
+ .asset-list .row .na{width:100%;text-align:center}
+}
 </style>
 </head>
 <body>
@@ -855,9 +901,9 @@ function vAssets() {
   const rows = visibleData().filter(a => (!F.type || a.type === F.type) && (!F.unit || a.unit === F.unit) && (!F.st || a.status === F.st) && (!F.origin || a.origin === F.origin) && (!F.due || due30(a)) && (!F.inc || incomplete(a)) && (!F.pct || !!a.pctNo)
     && (!q || [a.name,a.code,a.appNo,a.certNo,a.owners,a.applicant,a.classif,a.authors.map(x => x.n).join(' ')].join(' ').toLowerCase().includes(q)));
   return `<div class="top"><div><h1>Tài sản</h1><p>${rows.length} / ${visibleData().length} hồ sơ</p></div>${canWrite() ? '<a class="btn pri" href="#new">+ Thêm tài sản</a>' : ''}</div>
-  <div class="card">
+  <div class="card asset-list">
   <div class="filters">
-    <input id="fq" type="search" placeholder="Tìm theo tên, số đơn, số bằng, tác giả, phân loại…" value="${esc(F.q)}" aria-label="Tìm kiếm">
+    <input id="fq" type="search" placeholder="Tìm tên, số đơn, số bằng, tác giả…" title="Tìm theo tên, số đơn, số bằng, tác giả, phân loại…" value="${esc(F.q)}" aria-label="Tìm kiếm">
     <select id="ft" aria-label="Loại tài sản"><option value="">Loại tài sản</option>${Object.entries(TYPES).map(([k,v]) => `<option value="${k}" ${F.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
     <select id="fs" aria-label="Trạng thái"><option value="">Trạng thái</option>${Object.entries(STATUS).map(([k,v]) => `<option value="${k}" ${F.st === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
     <select id="fo" aria-label="Nguồn gốc"><option value="">Nguồn gốc</option>${ORIGINS.map(o => `<option ${F.origin === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>
@@ -867,7 +913,9 @@ function vAssets() {
     <button class="btn sm ${F.due ? 'pri' : ''}" data-chip="due" aria-pressed="${F.due}">Có hạn trong 30 ngày (${visibleData().filter(due30).length})</button>
     <button class="btn sm ${F.inc ? 'pri' : ''}" data-chip="inc" aria-pressed="${F.inc}">Chưa hoàn thiện (${visibleData().filter(incomplete).length})</button>
     <button class="btn sm ${F.pct ? 'pri' : ''}" data-chip="pct" aria-pressed="${F.pct}">Có đơn PCT (${visibleData().filter(a => a.pctNo).length})</button></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Tài sản</th><th>Loại</th><th>Số đơn / số bằng</th><th>Đơn vị</th><th>Bước hiện tại</th><th>Hạn gần nhất</th><th>TRL/CRL</th><th>Đầy đủ</th><th>Trạng thái</th></tr></thead><tbody>
+  <div class="scroll"><table class="stack assets-table"><colgroup>
+    <col class="asset-name"><col class="asset-type"><col class="asset-number"><col class="asset-unit"><col class="asset-stage"><col class="asset-due"><col class="asset-level"><col class="asset-progress"><col class="asset-state">
+  </colgroup><thead><tr><th>Tài sản</th><th>Loại</th><th>Số đơn / số bằng</th><th>Đơn vị</th><th>Bước hiện tại</th><th>Hạn gần nhất</th><th>TRL/CRL</th><th>Đầy đủ</th><th>Trạng thái</th></tr></thead><tbody>
   ${rows.map(a => { const nx = openDl(a)[0]; const t = lastTrl(a); const c = full(a); return `<tr class="click" data-go="${esc(a.id)}">
     <td><small style="color:var(--mute)">${esc(a.code)}</small><br><b>${esc(a.name)}</b></td>
     <td>${TYPES[a.type]}</td>

@@ -11,3 +11,9 @@ Mở file index.html bằng Chrome hoặc Edge để thử giao diện offline. 
 ## AI Patent Draft
 
 ![Bố cục hai phân hệ IP Portfolio và AI-IP](1440-ai.png)
+
+## Danh sách tài sản
+
+[Mở trực tiếp](https://nshaokiet.github.io/ai-ip-description-generator/#assets)
+
+![Bảng tài sản SHTT](assets.png)
