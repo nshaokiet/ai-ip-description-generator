@@ -1,3 +1,68 @@
+# SHTT Hub — Nền tảng quản lý tài sản trí tuệ & hỗ trợ soạn thảo sáng chế
+
+> **Định hướng sản phẩm được yêu cầu ngày 17/12/2026 — documentation proposal, chưa phải phê duyệt triển khai production.**
+> README bên dưới giữ nguyên lịch sử AI-IP, review, CI và trạng thái nghiệm thu. Mọi workstream mới cần kế hoạch, phân quyền, review và quyết định Human riêng.
+
+## Định hướng thống nhất — một website, hai phân hệ
+
+**SHTT Hub** mở rộng hệ thống `ai-ip-description-generator` hiện có thành một nền tảng quản lý tài sản trí tuệ nội bộ của ĐHQG-HCM, thay vì thay thế các thành phần Phase A.
+
+| Phân hệ | Công việc | Trạng thái hiện tại |
+|---|---|---|
+| **IP Portfolio Management** | Dashboard, đơn tồn đọng, hồ sơ đơn/văn bằng xuyên suốt, tiếp nhận Excel, vòng đời và hạn, tài liệu, phí, TRL/CRL, phê duyệt loại bỏ, báo cáo theo đơn vị | **PROPOSED**; bản HTML mô phỏng chỉ dùng dữ liệu giả lập / localStorage |
+| **AI Patent Draft** | Phân tích theo nguồn được phép, Patent Draft, Annotated Draft, Analysis Report và DOCX/PDF có human review | **EXISTING / PHASE A**; giữ nguyên hạn chế và acceptance gates |
+
+**Nguyên tắc thiết kế nguồn:** Brief nền tảng quản lý SHTT (15 trang, ngày nhận 17/12/2026), cùng prototype `SHTT_Hub_Mo_O_Nhieu_May_Offline.html` (tài liệu ngoài repository; **không phải** production source). Dùng Next.js/FastAPI hiện có để tích hợp giao diện mới; không đưa file demo vào runtime như thể đã có backend. Bốn vai trò nghiệp vụ đề xuất theo brief: **Admin, Chuyên viên SHTT, Lãnh đạo, Đầu mối SHTT đơn vị**. Backend phải kiểm tra quyền tới từng hồ sơ và tệp; nhóm đầu mối chỉ xem tài sản thuộc đơn vị mình.
+
+### Giao diện chuẩn theo prototype Sand & Slate
+
+| Token | Màu |
+|---|---|
+| Page / Surface / Subtle | `#F4F6F8` / `#FFFFFF` / `#E6EBF0` |
+| Border | `#CBD4DE` |
+| Text primary / secondary | `#243447` / `#526071` |
+| Primary / hover | `#243447` / `#354A63` |
+| Accent / dark / tint | `#9C7E61` / `#82664B` / `#F0E9E1` |
+
+Mẫu dashboard có sidebar, KPI, biểu đồ, danh sách tài sản, lịch hạn, hồ sơ chi tiết, hành động theo vai trò và đường dẫn tới AI Patent Draft. Hiệu ứng đếm KPI, hiện biểu đồ, chuyển trang, thu gọn sidebar và thông báo chỉ là UI enhancement; phải tôn trọng `prefers-reduced-motion`, responsive và accessibility. **Không lấy số mẫu (bao gồm mốc 155 hồ sơ) làm dữ liệu thực nếu chưa được xác nhận.**
+
+### Đề xuất hạ tầng và backup — chưa kích hoạt
+
+**Phương án ưu tiên:** hạ tầng server/VM của ĐHQG-HCM hoặc đơn vị CNTT được ủy quyền, nếu đáp ứng yêu cầu vận hành và bảo mật.
+
+- Frontend Next.js + API FastAPI qua HTTPS; môi trường staging và production tách biệt.
+- **PostgreSQL riêng** lưu asset/filing/grant, lifecycle, deadlines, fees, users/roles/unit scope, document metadata và audit.
+- **Private object storage** (S3-compatible/MinIO hoặc giải pháp được duyệt) lưu PDF, DOCX, scan, chứng từ; versioning, checksum, mã hóa, quyền truy cập tài liệu độc lập.
+- Tích hợp SSO/IdP tổ chức qua OIDC/SAML nếu được xác nhận; không dựa riêng vào tên miền email để cấp quyền.
+- **Backup tách hệ thống và quyền quản trị:** DB base backup + WAL/PITR khi triển khai; versioned object backup; offsite encrypted/immutable copy; theo dõi job và diễn tập restore định kỳ. Mục tiêu RPO/RTO chỉ chốt sau khảo sát IT.
+- Phương án B: managed cloud/private hosting có hợp đồng, kiểm soát vị trí dữ liệu và quyền export/restore; phương án C: demo/staging **synthetic only**. Render Free hiện tại **không** phải nơi lưu hồ sơ thật hoặc backup sản xuất.
+
+Chi tiết kỹ thuật, phương án vận hành, tiêu chí backup và thứ tự triển khai: [SHTT Hub — Architecture, Infrastructure & Roadmap](docs/proposals/SHTT-HUB-INFRASTRUCTURE-ROADMAP-20261217.md).
+
+### Trạng thái kỹ thuật xác minh, tách khỏi workstream dashboard
+
+| Mốc | Trạng thái tại 17/12/2026 |
+|---|---|
+| Phase A A1–A4 | **4/7 (57,1%) — complete / MERGED_VERIFIED**. PR182 và PR183 đã merge, exact-main CI PASS tại `61896c01bb0767e9164b56e5c4a34b7c7bd55167`. |
+| A5 Runtime API Guard | **Draft PR [#184](https://github.com/nshaokiet/ai-ip-description-generator/pull/184), NOT MERGED**; candidate `00533e2b8d00e6c1960b8829daeef479d4939842`, reported offline AC1–AC8 PASS, 235 targeted tests PASS và hosted CI SUCCESS; Gemini Security **REQUEST_CHANGES (3 MEDIUM blocking, 2 LOW)**. Remediation + fresh exact-head review/CI required. |
+| A6–A7 | PENDING; no funded provider pilot or production acceptance. |
+| Dashboard workstream | PROPOSED / REQUIREMENTS & ARCHITECTURE; **không** được tính vào Phase A và không được nhập dữ liệu thật khi chưa có approval. |
+
+### Thứ tự triển khai được đề xuất (chưa tự động phê duyệt)
+
+1. **P0 — Quyết định sản phẩm và IT:** chốt bộ trường/Excel, chủ sở hữu dữ liệu, 4 vai trò, SSO, 155 đơn có phải số thật không, quy tắc hạn, hosting/backup/RPO/RTO. Tiếp tục xử lý blocker A5 riêng trong PR184.
+2. **P1 — Dashboard MVP mock:** tái tạo giao diện prototype trong Next.js, routes và role-based mock navigation; KPI/danh sách/chi tiết/hạn từ dữ liệu synthetic. PR riêng, không sửa PR184.
+3. **P2 — Data + Auth:** PostgreSQL schema/migrations, backend RBAC & unit isolation, API, nhập Excel, audit, thử nghiệm với dữ liệu synthetic.
+4. **P3 — Workflow + File + Backup:** private file upload/download, tài liệu/vòng đời/loại bỏ có phê duyệt, deadline engine theo quy tắc chuyên gia xác nhận, cảnh báo và diễn tập khôi phục.
+5. **P4 — UAT / Operations:** test liên đơn vị, reporting/export, security/privacy review, monitoring và sign-off riêng trước khi có dữ liệu thật/production.
+6. **P5 — AI linkage (separately gated):** liên kết hồ sơ hợp lệ với Patent Draft qua consent và confidentiality guard; API trả phí/Claims/live provider **không** được cấp quyền bởi đề xuất này.
+
+**Ranh giới giữ nguyên:** Claims OFF, Provider NOT_RUN, API USD 0, Production NOT APPROVED, Render auto-deploy OFF; manual visual QA, BLK-003 và EVAL-001 PRODUCT_RUNTIME còn mở; không đổi AGENTS.md/governance/CI gate. Không merge hoặc bypass blocker PR184 chỉ vì có roadmap dashboard.
+
+---
+
+## Historical AI-IP README (preserved verbatim below)
+
 ## Project status — Phase A (2026-12-12)
 
 | Workstream | Verified status |
