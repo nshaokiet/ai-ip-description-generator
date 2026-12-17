@@ -309,12 +309,12 @@ h1{font-size:clamp(26px,2.1vw,30px)}
 .brand{font-size:21px;font-weight:700;line-height:1.2;padding:0 8px 20px}
 .nav-caption:has(+ a[hidden]){display:none}.brand small{display:block;margin-top:4px;font-size:11px;letter-spacing:.1em;color:var(--mute);opacity:1}
 .nav-caption{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);padding:20px 12px 8px}
-.side a{padding:12px;text-decoration:none;border-radius:10px;min-height:44px;font-size:14px;font-weight:600;white-space:nowrap;transition:background .18s}
+.side a{justify-content:flex-start;text-align:left;padding:12px;text-decoration:none;border-radius:10px;min-height:44px;font-size:14px;font-weight:600;white-space:nowrap;transition:background .18s}
 .side a span{white-space:normal;text-wrap:balance}
 .side a:hover,.btn:not(.pri,.acc):hover{background:var(--soft);color:var(--primary-hover)}
 .side a.on{background:var(--primary);color:white}
 .deadline-nav{position:relative}
-.app:not(.sidebar-collapsed) .deadline-nav a{padding-inline:48px}
+.app:not(.sidebar-collapsed) .deadline-nav a{padding-right:48px}
 #navBell{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--mute)}
 #navBell:hover{background:#9c7e6126}
 .deadline-nav a.on + #navBell{color:white}
@@ -325,7 +325,7 @@ h1{font-size:clamp(26px,2.1vw,30px)}
 #reset{display:flex;margin:8px auto 0}
 .sidebar-collapsed{grid-template-columns:76px minmax(0,1fr)}
 .sidebar-collapsed :is(.brand div,.nav-caption,.side a span,.foot){display:none}
-.sidebar-collapsed :is(.brand,.side a){padding-inline:0}
+.sidebar-collapsed :is(.brand,.side a){padding-inline:0;justify-content:center}
 main{width:100%;max-width:1520px;margin-inline:auto;padding:0 32px 32px;container-type:inline-size}
 .platform-head{position:relative;z-index:4;border:0;flex-wrap:nowrap;padding:12px 0;margin:0}
 .header-icon-btn{height:44px;width:44px}
