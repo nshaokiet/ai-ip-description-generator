@@ -218,13 +218,27 @@ a{color:var(--primary)} a:hover{color:var(--accent-dark)}
 .header-icon-btn:focus-visible,.motion-controls button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .bell-indicator{position:absolute;right:-4px;top:-5px;background:var(--accent-dark);color:#fff;font-size:10px;min-width:19px;height:19px;border-radius:99px;display:grid;place-items:center;padding:0 4px;border:2px solid #fff}
 .notification-wrap{position:relative}
-.notice-popover{position:absolute;z-index:12;top:47px;right:0;width:min(365px,calc(100vw - 30px));background:white;border:1px solid var(--border-default);border-radius:14px;box-shadow:0 20px 60px rgba(36,52,71,.18);padding:15px}
-.notice-popover[hidden]{display:none!important}
-.notice-popover strong{display:block;margin-bottom:11px;font-size:13px}
-.notice-item{display:block;text-decoration:none;padding:11px;border:1px solid #e0e5ea;border-radius:10px;margin-bottom:7px;background:#fcfcfd;color:var(--text-primary)}
-.notice-item:hover{background:var(--accent-tint);border-color:#dfd2c5}
-.notice-item b{font-size:12px;display:block}.notice-item small{font-size:11px;color:var(--text-secondary)}
-.notice-count{font-size:11px;color:var(--accent-dark);margin-top:9px}
+.notice-popover{position:absolute;z-index:12;top:52px;right:0;width:min(408px,calc(100vw - 40px));background:white;border:1px solid var(--border-default);border-radius:14px;box-shadow:0 16px 48px #24344726;overscroll-behavior:contain}
+.notice-head,.notice-row,.notice-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px;background:white}
+.notice-head{position:sticky;top:0;border-bottom:1px solid var(--line);min-height:56px;z-index:1}
+.notice-row{border-bottom:1px solid var(--bg-subtle)}
+.notice-row:hover,.notice-foot{background:var(--soft)}
+.notice-item{text-wrap:balance;flex:1;text-decoration:none;padding:4px 0}
+.notice-item b,.notice-item small{display:block;font-size:13px;line-height:1.5}
+.notice-item small,.notice-foot,.notice-empty{font-size:12px;color:var(--mute)}
+.notice-item small{margin-top:4px}
+.notice-item .due{font-size:12px;white-space:normal}
+.notice-popover button,.notice-foot a{font-size:12px;line-height:1.4;font-weight:600;min-height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--accent-dark);flex:none}
+.notice-popover button{background:transparent;border:0;border-radius:8px;padding:0 8px}
+.notice-popover button:hover{background:var(--accent-tint);color:var(--ink)}
+.notice-empty{padding:24px 16px;text-align:center;margin:0}
+.notice-foot{padding-block:0}
+@keyframes ringBell{
+  0%,60%,100%{transform:rotate(0)}
+  8%{transform:rotate(17deg)}18%{transform:rotate(-15deg)}
+  28%{transform:rotate(11deg)}38%{transform:rotate(-7deg)}48%{transform:rotate(4deg)}
+}
+.motion-on :is(#bellBtn,#navBell).has-alert[aria-expanded="false"] svg{transform-origin:50% 12%;animation:ringBell 1.35s ease-in-out 2}
 .demo-notice{background:var(--accent-tint);color:var(--text-primary);border:1px solid #e5dacc;border-left:4px solid var(--accent);border-radius:12px;padding:12px 15px;gap:8px;box-shadow:var(--shadow-sm)}
 .demo-notice strong{color:var(--accent-dark);white-space:nowrap;font-size:11px;letter-spacing:.025em}
 .guide-card{border:1px solid #dfe5eb;box-shadow:var(--shadow-sm);border-radius:14px;background:var(--bg-surface);padding:14px 17px;margin-bottom:16px}
@@ -291,10 +305,17 @@ h1{font-size:clamp(26px,2.1vw,30px)}
 .nav-caption:has(+ a[hidden]){display:none}.brand small{display:block;margin-top:4px;font-size:11px;letter-spacing:.1em;color:var(--mute);opacity:1}
 .nav-caption{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);padding:20px 12px 8px}
 .side a{padding:12px;text-decoration:none;border-radius:10px;min-height:44px;font-size:14px;font-weight:600;white-space:nowrap;transition:background .18s}
-.side a svg{flex:none}.side a span:not(.n){white-space:normal}
+.side a svg{flex:none}.side a span{white-space:normal}
 .side a:hover,.btn:not(.pri,.acc):hover{background:var(--soft);color:var(--primary-hover)}
 .side a.on{background:var(--primary);color:white}
-.side .n{margin-left:auto;background:var(--accent-tint);color:#704f32;border-radius:12px;padding:1px 8px;font-size:12px}
+.deadline-nav{position:relative}
+.app:not(.sidebar-collapsed) .deadline-nav a{padding-right:54px}
+#navBell{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--mute)}
+#navBell:hover{background:#9c7e6126}
+.deadline-nav a.on + #navBell{color:white}
+#navBell svg{margin-right:8px}#navBell .bell-indicator{top:3px;right:0;border:0;background:var(--accent-tint);color:#704f32}
+.sidebar-collapsed #navBell{display:none}
+.sidebar-collapsed .deadline-nav:has(.has-alert) a:after{content:"";position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--accent);border:1px solid white}
 .side .foot{opacity:1;margin-top:auto;background:var(--soft);color:var(--mute);border-radius:12px;padding:16px;font-size:12px}
 #reset{margin-top:8px}
 .sidebar-collapsed{grid-template-columns:76px minmax(0,1fr)}
@@ -546,7 +567,10 @@ body:has(.ov.show){overflow:hidden}
     <a href="#dashboard" data-r="dashboard">Tổng quan</a>
     <a href="#intake" data-r="intake">Tiếp nhận hồ sơ</a>
     <a href="#assets" data-r="assets">Danh sách tài sản</a>
-    <a href="#deadlines" data-r="deadlines">Lịch hạn <span class="n" id="navDue">0</span></a>
+    <div class="deadline-nav">
+      <a href="#deadlines" data-r="deadlines">Lịch hạn</a>
+      <button id="navBell" type="button" aria-controls="noticePopover" aria-expanded="false" aria-label="Thông báo lịch hạn"><span id="navDue" class="bell-indicator" hidden></span></button>
+    </div>
     <a href="#new" data-r="new">Thêm tài sản</a>
     <div class="nav-caption">Công cụ AI sáng chế</div>
     <a href="#ai-lab" data-r="ai-lab">AI Patent Draft</a>
@@ -1265,7 +1289,7 @@ function render() {
   const h = location.hash.slice(1) || 'dashboard', r = ROUTES.includes(h) ? h : h.startsWith('batch-') ? 'batch' : 'profile';
   document.querySelectorAll('nav.side a').forEach(x => x.classList.toggle('on', x.dataset.r === (r === 'profile' ? 'assets' : r === 'batch' || r === 'intake-new' ? 'intake' : r)));
   view.innerHTML = r === 'dashboard' ? vDashboard() : r === 'assets' ? vAssets() : r === 'deadlines' ? vDeadlines() : r === 'new' ? vNew() : r === 'intake' ? vIntake() : r === 'intake-new' ? vIntakeNew() : r === 'ai-lab' ? vAiLab() : r === 'admin' ? vAdmin() : r === 'batch' ? vBatch(h.slice(6)) : vProfile(h);
-  $('#navDue').textContent = live().flatMap(openDl).filter(d => days(d.d) <= 30).length;
+
   document.querySelector('[data-r="new"]').hidden = !canWrite();
   document.querySelector('[data-r="admin"]').hidden = demoRole !== 'admin';
   $('#roleHint').textContent = ROLE_INFO[demoRole] + ' · chỉ là giao diện demo';
@@ -1397,11 +1421,11 @@ const paths={
 function icon(k){return `<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`}
 const menu=document.querySelector('#menu'),toggle=document.querySelector('#sidebarToggle'),toolsPanel=document.querySelector('#tools');
 for(const link of menu.querySelectorAll('a')){
- const badge=link.querySelector('.n');
+
  const name=link.firstChild.textContent.trim();
  link.title=name;link.setAttribute('aria-label',name);
  link.innerHTML=icon(link.dataset.r)+'<span>'+name+'</span>';
- if(badge)link.append(badge);
+
 }
 const compact=matchMedia('(max-width:860px)');
 let folded=false;
@@ -1455,28 +1479,84 @@ function decorate(route){
 const bellBtn=document.querySelector('#bellBtn');
 const bellCount=document.querySelector('#bellCount');
 const noticePopover=document.querySelector('#noticePopover');
+const navBell=document.querySelector('#navBell');
+navBell.prepend(bellBtn.querySelector('svg').cloneNode(true));
+const navDue=document.querySelector('#navDue');
+const readKey=KEY+'-read-deadlines-v1';
+let seenByRole={};
+try{
+ const saved=JSON.parse(localStorage.getItem(readKey));
+ if(saved && typeof saved==='object' && !Array.isArray(saved))seenByRole=saved;
+}catch{}
+let unread=[];
 function showNotice(open){
+  navBell.setAttribute('aria-expanded',String(open));
+  if(open)requestAnimationFrame(()=>{noticePopover.scrollTop=0});
   noticePopover.hidden=!open;
   bellBtn.setAttribute('aria-expanded',String(open));
 }
 bellBtn.addEventListener('click',()=>showNotice(noticePopover.hidden));
 document.addEventListener('click',ev=>{
-  if(!ev.target.closest('.notification-wrap'))showNotice(false);
+  if(!ev.composedPath().includes(noticePopover)&&!ev.target.closest('.notification-wrap,#navBell'))showNotice(false);
 });
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'&&!noticePopover.hidden){showNotice(false);bellBtn.focus();}
 });
+navBell.addEventListener('click',()=>{
+  if(compact.matches)setMenu(false);
+  const open=noticePopover.hidden;
+  if(open)bellBtn.scrollIntoView({block:'nearest'});
+  showNotice(open);
+  bellBtn.focus({preventScroll:true});
+});
 function refreshDashboardNotification(){
-  const upcoming=live().flatMap(a=>openDl(a).map(d=>({a,d,delta:days(d.d)})))
-    .filter(x=>x.delta<=30).sort((x,y)=>x.delta-y.delta);
-  const count=upcoming.length;
-  bellBtn.setAttribute('aria-label',count+' hạn cần xử lý');
-  bellCount.hidden=count===0;
-  bellCount.textContent=count>99?'99+':String(count);
-  bellBtn.classList.toggle('has-alert',count>0);
-  const items=upcoming.slice(0,4).map(x=>`<a class="notice-item" href="#${esc(x.a.id)}"><b>${esc(x.d.t)}</b><small>${esc(x.a.name)} · ${vn(x.d.d)} · ${x.delta<0?'Quá hạn '+(-x.delta)+' ngày':x.delta===0?'Hôm nay':'Còn '+x.delta+' ngày'}</small></a>`).join('');
-  noticePopover.innerHTML=`<strong>Các hạn cần lưu ý</strong>${items||'<div class="sample">Không có hạn trong 30 ngày.</div>'}<div class="notice-count">${count} hạn trong 30 ngày · Dữ liệu giả lập</div>`;
+  const seen=new Set(Array.isArray(seenByRole[demoRole])?seenByRole[demoRole]:[]);
+  unread=live().flatMap(a=>openDl(a).map(d=>{
+    const delta=days(d.d);
+    // A changed deadline or a newly overdue one should notify again.
+    return {a,d,delta,key:JSON.stringify([a.id,d.id,d.d,d.t,delta<0])};
+  })).filter(x=>x.delta<=30&&!seen.has(x.key)).sort((a,b)=>a.delta-b.delta);
+  const count=unread.length;
+  for(const [button,badge] of [[bellBtn,bellCount],[navBell,navDue]]){
+    badge.hidden=!count;
+    badge.textContent=count>99?'99+':String(count);
+    button.classList.toggle('has-alert',count>0);
+    button.title=`Thông báo lịch hạn · ${count} chưa xem`;
+    button.setAttribute('aria-label',button.title);
+  }
+  const items=unread.map(({a,d,delta},i)=>`
+    <div class="notice-row">
+      <a class="notice-item" href="#${esc(a.id)}"><b>${esc(d.t)}</b><small>${esc(a.name)}</small>
+        <span class="due ${dueCls(delta)}">${vn(d.d)} · ${dueTxt(delta)}</span></a>
+      <button type="button" data-read="${i}" aria-label="Đã xem: ${esc(d.t)}">Đã xem</button>
+    </div>`).join('');
+  noticePopover.innerHTML=`
+    <div class="notice-head"><strong>Thông báo lịch hạn</strong>${count?'<button type="button" data-read="all">Đã xem tất cả</button>':''}</div>
+    ${items||'<p class="notice-empty">Không còn thông báo chưa xem.</p>'}
+    <div class="notice-foot"><span>${count} chưa xem · Demo</span><a href="#deadlines">Xem lịch hạn</a></div>`;
 }
+noticePopover.addEventListener('click',ev=>{
+  const button=ev.target.closest('[data-read]');
+  if(!button){
+    if(ev.target.closest('a'))showNotice(false);
+    return;
+  }
+  const index=button.dataset.read;
+  const selected=index==='all'?unread:[unread[Number(index)]];
+  const seen=new Set(Array.isArray(seenByRole[demoRole])?seenByRole[demoRole]:[]);
+  selected.forEach(x=>seen.add(x.key));
+  seenByRole[demoRole]=[...seen];
+  try{localStorage.setItem(readKey,JSON.stringify(seenByRole))}catch{}
+  refreshDashboardNotification();
+  if(!unread.length){
+    showNotice(false);
+    bellBtn.focus({preventScroll:true});
+    toast('Đã xem tất cả thông báo');
+  }else{
+    const next=noticePopover.querySelectorAll('.notice-row button')[Math.min(+index,unread.length-1)];
+    next?.focus({preventScroll:true});
+  }
+});
 let frame;
 function scheduleDashboardEffects(route,force=false){
  cancelAnimationFrame(frame);
