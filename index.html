@@ -579,6 +579,33 @@ body:has(.ov.show){overflow:hidden}
  .deadline-table .btn.sm{padding-inline:8px}
 }
 @media(max-width:600px){.deadline-table colgroup{display:none}}
+
+/* One count scale for all units and statuses. Totals are outside the scale. */
+.unit-plot{container-type:inline-size;gap:8px;--low:#dcecf9;--mid:#a2c9ed;--high:#376fa9;--peak:#1c4679}
+.unit-map{table-layout:fixed;border-collapse:separate;border-spacing:4px}
+.unit-name{width:36%}.unit-total{width:10%}
+.unit-map :is(td,th){padding:4px 0;border:0;background:transparent;text-align:center;vertical-align:middle;line-height:1.35;white-space:normal;overflow-wrap:normal}
+.unit-map th{font-weight:600;font-size:12px;text-wrap:balance}
+.unit-map th:first-child{text-align:left;padding-right:4px}
+.unit-map tbody th{color:var(--ink);font-size:13px;font-weight:500}
+.unit-map td{font-weight:700;height:32px;border-radius:6px}
+.unit-plot [data-tone="0"]{color:var(--mute);font-weight:400;background:var(--soft)}
+.unit-plot [data-tone="1"]{background:var(--low)}
+.unit-plot [data-tone="2"]{background:var(--mid)}
+.unit-plot [data-tone="3"]{background:var(--high);color:white}
+.unit-plot [data-tone="4"]{background:var(--peak);color:white}
+.unit-map tbody tr:hover th,.unit-map tbody tr:hover td:last-child{background:var(--accent-tint)}
+#unit-scale{display:flex;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:12px;gap:8px 12px;padding:0 4px}
+#unit-scale span{display:flex;align-items:center;gap:4px}
+#unit-scale span:first-child{margin-right:auto}
+#unit-scale i{width:12px;height:12px;border:1px solid #24344720;border-radius:3px}
+.motion-on .reveal .unit-map tbody tr{animation:appear .45s ease-out calc(var(--row)*50ms) backwards}
+@container (max-width:440px){
+ .unit-map{border-spacing:3px}
+ .unit-name{width:34%}
+ .unit-map th{font-size:11px}
+ .unit-map tbody th,.unit-map td{font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -884,7 +911,15 @@ function vDashboard() {
   const byType = Object.keys(TYPES).map(k => [TYPES[k], records.filter(a => a.type === k).length, TYPECOL[k]]);
   const sCol = {pursuing:'#9C7E61', protected:'#527A66', expired:'#9AA6B3', removed:'#AD6158'};
   const byUnit = UNITS.map(u => { const r = records.filter(a => a.unit === u); return [u, r.length, Object.keys(sCol).map(s => r.filter(a => a.status === s).length)]; });
-  const maxU = Math.max(...byUnit.map(x => x[1]), 1);
+  const unitPeak = Math.max(0,...byUnit.flatMap(([, ,counts])=>counts));
+  const unitLabels = ['Theo đuổi','Bảo hộ','Hết hiệu lực','Loại bỏ'];
+  const unitTone = value => value ? Math.ceil(4*value/unitPeak) : 0;
+  const unitScale = [0,1,2,3,4].map(i=>Math.floor(i*unitPeak/4))
+    .map((end,i,levels)=>{
+      const start=i ? levels[i-1]+1 : 0;
+      if(start>end)return '';
+      return `<span><i data-tone="${unitTone(end)}"></i>${start===end?end:start+'–'+end}</span>`;
+    }).join('');
   const pur = records.filter(a => a.status === 'pursuing');
   const stage = STAGES.SC.slice(0, 7).map(s => [s, pur.filter(a => (a.type === 'SC' || a.type === 'GPHI') && STAGES[a.type][a.stage] === s).length, 'var(--nav)']);
   const verdict = [['Tiếp tục theo đuổi','#243447'],['Cần sửa đổi, bổ sung','#9C7E61'],['Chưa đánh giá','#CBD4DE']].map(([v,c]) => [v, pur.filter(a => a.verdict === v).length, c]);
@@ -935,9 +970,20 @@ function vDashboard() {
     <div class="card"><h2>Tình trạng xử lý</h2><div class="plot">${bars(Object.entries(sCol).map(([k,c])=>[STATUS[k],n(k),c]),records.length)}</div></div>
 
     <div class="card"><h2>Đánh giá tiếp tục theo đuổi</h2><div class="plot">${bars(verdict,pur.length)}</div></div>
-    <div class="card"><h2>Phân bố theo đơn vị</h2><div class="plot">
-      ${byUnit.map(([u,c,s]) => `<div class="bar"><span>${esc(u)}</span><div class="track" style="width:${100*c/maxU}%">${s.map((v,i) => `<i title="${Object.values(STATUS)[i]}: ${v}" style="width:${c ? 100*v/c : 0}%;background:${Object.values(sCol)[i]}"></i>`).join('')}</div><span class="num">${c}</span></div>`).join('')}
-      <div class="legend">${Object.entries(sCol).map(([k,c]) => `<span><i style="background:${c}"></i>${STATUS[k]}</span>`).join('')}</div></div></div>
+    <div class="card"><h2 id="unit-title">Phân bố theo đơn vị</h2>
+      <div class="plot unit-plot">
+        <table class="unit-map" aria-labelledby="unit-title" aria-describedby="unit-scale">
+          <colgroup><col class="unit-name"><col span="4"><col class="unit-total"></colgroup>
+          <thead><tr><th>Đơn vị</th>${Object.keys(sCol).map((key,i)=>`<th title="${STATUS[key]}" aria-label="${STATUS[key]}">${unitLabels[i]}</th>`).join('')}<th>Tổng</th></tr></thead>
+          <tbody>${byUnit.map(([unit,total,counts],row)=>`
+            <tr style="--row:${row}"><th scope="row">${esc(unit)}</th>
+              ${counts.map((value,i)=>`<td data-tone="${unitTone(value)}" title="${esc(unit)} · ${STATUS[Object.keys(sCol)[i]]}: ${value}">${value}</td>`).join('')}
+              <td>${total}</td></tr>`).join('')}
+          </tbody>
+        </table>
+        <div id="unit-scale">${unitPeak?`<span>Số tài sản mỗi ô</span>${unitScale}`:'Chưa có tài sản tại các đơn vị.'}</div>
+      </div>
+    </div>
     <div class="card"><h2>Giai đoạn sáng chế &amp; giải pháp hữu ích</h2><div class="plot">${bars(stage, Math.max(...stage.map(x => x[1])))}</div></div>
 
   </div>
