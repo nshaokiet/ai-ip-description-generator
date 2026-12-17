@@ -484,7 +484,7 @@ body:has(.ov.show){overflow:hidden}
 .motion-on .toast.show{animation:riseToast .24s ease-out}
 @keyframes riseToast{from{opacity:0;bottom:12px}}
 @media(min-width:601px){
- .stack:has(th:nth-child(8)) td:first-child{min-width:195px}
+ .intake-table td:first-child{white-space:nowrap}
  .stack:has(th:nth-child(8)) td{overflow-wrap:normal}
 }
 @media(max-width:860px){
@@ -535,7 +535,9 @@ body:has(.ov.show){overflow:hidden}
   text-align:center;vertical-align:middle;padding:12px 6px;
   min-width:0;overflow-wrap:anywhere;text-wrap:balance;
 }
-.assets-table td:first-child b{display:inline-block;text-wrap:balance}
+.asset-list .assets-table tr.click td:first-child{text-align:left;padding-inline:12px;text-wrap:pretty}
+.assets-table td:first-child b{display:block;text-wrap:pretty}
+.assets-table td:first-child br{display:none}
 .assets-table td small{font-size:11px}
 .assets-table td .pill{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;min-height:28px;padding:4px 10px}
 @container (min-width:1220px){
@@ -571,13 +573,24 @@ body:has(.ov.show){overflow:hidden}
  .deadline-table .dl-task{width:28%}
  .deadline-table .dl-owner{width:clamp(120px,13cqi,176px)}
  .deadline-table .dl-action{width:108px}
- .deadline-table :is(th,td){vertical-align:middle;overflow-wrap:anywhere;text-wrap:pretty}
- .deadline-table :is(th,td):nth-child(n+4){text-align:center;text-wrap:balance}
+ /* Center headings and short values, keep asset names aligned to the left. */
+ :is(.deadline-table,.upcoming-table,.intake-table) :is(th,td){
+   text-align:center;vertical-align:middle;overflow-wrap:anywhere;text-wrap:balance
+ }
+ :is(.deadline-table,.upcoming-table) td:nth-child(3){text-align:left;text-wrap:pretty}
+ .upcoming-table th:first-child{width:clamp(112px,12%,156px)}
+ .upcoming-table th:nth-child(2){width:35%}
+ .upcoming-table small.due{white-space:normal}
+ .intake-table th{white-space:normal;overflow-wrap:normal}
+ .intake-table td:nth-child(n+5){white-space:nowrap}
+ .intake-table th:nth-child(n+6){width:9%;padding-inline:4px}
+
  .deadline-table .btn.sm{white-space:nowrap}
  .deadline-table small.due{white-space:normal}
 }
 @media(min-width:601px) and (max-width:1100px){
- .deadline-table :is(th,td){padding:12px 6px}
+ :is(.deadline-table,.upcoming-table,.intake-table) :is(th,td){padding:12px 6px}
+ .intake-table th:nth-child(n+6){width:8%}
  .deadline-table .dl-date{width:92px}
  .deadline-table .dl-task{width:26%}
  .deadline-table .dl-owner{width:108px}
@@ -998,7 +1011,7 @@ function vDashboard() {
 
   </div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>Hạn sắp tới</h2><a href="#deadlines">Xem lịch hạn</a></div>
-      <div class="scroll"><table class="stack"><thead><tr><th>Hạn</th><th>Việc cần làm</th><th>Tài sản</th></tr></thead><tbody>
+      <div class="scroll"><table class="stack upcoming-table"><thead><tr><th>Hạn</th><th>Việc cần làm</th><th>Tài sản</th></tr></thead><tbody>
       ${dl.slice(0, 7).map(x => { const d = days(x.d.d); return `<tr class="click" data-go="${esc(x.a.id)}"><td><span class="due ${dueCls(d)}">${vn(x.d.d)}</span><br><small class="due ${dueCls(d)}">${dueTxt(d)}</small></td><td>${esc(x.d.t)}</td><td>${esc(x.a.name)}</td></tr>`; }).join('') || '<tr><td colspan="3" class="empty">Không có hạn nào</td></tr>'}
       </tbody></table></div></div>
   `;
@@ -1154,7 +1167,7 @@ function vIntake() {
     <div class="kpi"><b>${all.reduce((s,a) => s + DOC_ORDER.filter(k => docSt(a, k) === 'miss').length, 0)}</b><span>Tài liệu còn thiếu</span></div>
     <div class="kpi"><b>${all.reduce((s,a) => s + unverified(a), 0)}</b><span>Tài liệu chưa xác minh</span></div>
   </div>
-  <div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Mã đợt</th><th>Đơn vị bàn giao</th><th>Người bàn giao</th><th>Người tiếp nhận</th><th>Ngày nhận</th><th>Số hồ sơ</th><th>Hoàn thiện</th><th>Tài liệu thiếu</th><th>Chưa xác minh</th></tr></thead><tbody>
+  <div class="card"><div class="scroll"><table class="stack intake-table"><thead><tr><th>Mã đợt</th><th>Đơn vị bàn giao</th><th>Người bàn giao</th><th>Người tiếp nhận</th><th>Ngày nhận</th><th>Số hồ sơ</th><th>Hoàn thiện</th><th>Tài liệu thiếu</th><th>Chưa xác minh</th></tr></thead><tbody>
   ${rows.map(b => { const as = inBatch(b), ok = as.filter(a => full(a) === 100).length; return `<tr class="click" data-go="batch-${esc(b.id)}"><td><b>${esc(b.id)}</b></td><td>${esc(b.unit)}</td><td>${esc(b.giver)}</td><td>${esc(b.receiver)}</td><td>${vn(b.date)}</td><td>${as.length}</td><td><b style="color:${col(as.length ? Math.round(100*ok/as.length) : 100)}">${ok}/${as.length}</b></td><td>${as.reduce((s,a) => s + DOC_ORDER.filter(k => docSt(a, k) === 'miss').length, 0)}</td><td>${as.reduce((s,a) => s + unverified(a), 0)}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Chưa có đợt tiếp nhận nào</td></tr>'}
   </tbody></table></div></div>`;
 }
