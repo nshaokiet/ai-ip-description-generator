@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHTT Hub | Demo đa thiết bị (offline)</title>
+<meta name="claude:search" content="Bản demo giao diện nền tảng quản lý tài sản trí tuệ: dashboard số liệu, danh sách sáng chế, giải pháp hữu ích, kiểu dáng, nhãn hiệu và quyền tác giả, hồ sơ chi tiết từng tài sản với vòng đời xử lý đơn, các hạn cần lưu ý, TRL-CRL, tài liệu scan, chi phí và lý do loại bỏ. Giao diện kiểu ứng dụng quản trị với thanh điều hướng, dùng dữ liệu mẫu giả lập. Còn gọi là IP portfolio tracker, hệ thống quản lý văn bằng bảo hộ.">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;margin:0;line-height:1.15}
+h1{font-size:clamp(24px,3vw,32px)}h2{font-size:19px}h3{font-size:16px}
+a{color:inherit}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:20px}
+.top p{margin:8px 0 0;color:var(--mute)}
+.sample{font-size:13px;color:var(--mute)}
+.btn{border:1px solid var(--line);background:var(--panel);padding:9px 14px;border-radius:8px;min-height:44px;font-size:15px;text-decoration:none;display:inline-flex;align-items:center}
+.btn.pri{background:var(--nav);color:#fff;border-color:var(--nav)}
+.btn.acc{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.sm{min-height:36px;font-size:13px;padding:8px 12px;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px;margin-bottom:16px}
+.bar{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr) 40px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.track{height:14px;background:var(--soft);border-radius:4px;display:flex;overflow:hidden}
+.track i{display:block;height:100%}
+.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.pill{display:inline-block;padding:4px 8px;border-radius:99px;font-size:12px;line-height:1.5;font-weight:600;white-space:nowrap}
+.s-pursuing{background:light-dark(#fff4d6,#3a2c05);color:light-dark(#8a5a00,#f6c453)}
+.s-urgent{background:light-dark(#ffe3d6,#3d1606);color:light-dark(#b23c00,#ff9a62)}
+.s-protected{background:light-dark(#d9f3e6,#0a3322);color:var(--ok)}
+.s-expired{background:light-dark(#e8eaf0,#202a48);color:var(--mute)}
+.s-removed{background:light-dark(#fde0e5,#3d0b16);color:var(--bad)}
+.s-plain{background:var(--soft);color:var(--ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:700;color:var(--mute);font-size:12.5px;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs button{border:0;background:none;padding:10px 14px;min-height:44px;border-bottom:3px solid transparent;color:var(--mute);font-weight:500}
+.tabs button.on{color:var(--ink);border-color:var(--acc);font-weight:700}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.filters input,.filters select,.f input,.f select,.f textarea{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 12px;min-height:44px;width:100%}
+.filters input{flex:1 1 240px;width:auto}.filters select{width:auto}
+.due{font-variant-numeric:tabular-nums;font-weight:700}
+.due.over{color:var(--bad)}.due.soon{color:var(--warn)}.due.later{color:var(--mute)}
+.hdr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start}
+.meta{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px;margin-top:10px}
+.meta b{color:var(--ink)}
+.gauges{display:flex;gap:10px;flex-wrap:wrap}
+.gauge{border:1px solid var(--line);border-radius:10px;padding:10px 14px;text-align:center;min-width:80px}
+.gauge b{font:700 26px "Red Hat Display";display:block}
+.gauge span{font-size:12px;color:var(--mute)}
+.kv{width:100%}.kv td:first-child{color:var(--mute);width:40%}
+.miss{color:var(--bad);font-weight:700}
+.na{color:var(--mute);font-size:13px}
+.steps{display:flex;padding:8px 0 16px}.steps .step{flex:1 1 0;overflow-wrap:anywhere}
+.step{flex:1 0 105px;position:relative;text-align:center;font-size:12.5px;padding:0 4px}
+.step::before{content:"";position:absolute;top:13px;left:-50%;width:100%;height:3px;background:var(--line)}
+.step:first-child::before{display:none}
+.step .dot{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;font-weight:700;font-size:12px;background:var(--soft);border:2px solid var(--line);color:var(--mute)}
+.step.done .dot{background:var(--nav);border-color:var(--nav);color:#fff}
+.step.done::before,.step.cur::before{background:var(--nav)}
+.step.cur .dot{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 0 0 5px var(--acc2)}
+.step.cur{font-weight:700}
+.step small{display:block;color:var(--mute);font-weight:400}
+.tl{list-style:none;padding:0;margin:0;border-left:2px solid var(--line);margin-left:6px}
+.tl li{padding:0 0 14px 18px;position:relative}
+.tl li::before{content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--panel);border:2px solid var(--nav)}
+.tl time{font-size:13px;color:var(--mute)}
+.docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}
+.doc{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;gap:10px;align-items:start}
+.doc .ic{width:34px;height:42px;border-radius:4px;flex:none;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;background:var(--nav)}
+.doc.no{border-style:dashed;background:var(--soft)}
+.doc.no .ic{background:transparent;border:2px dashed var(--mute);color:var(--mute)}
+.doc small{display:block;color:var(--mute)}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.f label{display:grid;gap:8px;font-weight:500;font-size:14px;align-content:start}
+.f .wide{grid-column:1/-1}
+.req::after{content:" *";color:var(--acc)}
+.need::after{content:" •";color:var(--warn);font-weight:700}
+.mx td,.mx th{text-align:center}.mx td:first-child{min-width:230px}.mx td:first-child,.mx th:first-child{text-align:left}
+.legend .pill{margin-right:4px}
+.grp{margin:22px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+.grp:first-of-type{border:0;padding-top:0;margin-top:0}
+.ov{position:fixed;inset:0;background:#0009;display:none;place-items:center;padding:16px;z-index:50}
+.ov.show{display:grid}
+.dlg{background:var(--panel);border-radius:14px;padding:22px;width:min(720px,100%);max-height:90vh;overflow:auto}
+.chk{display:flex;gap:10px;align-items:center;padding:6px 0;min-height:40px;font-weight:400!important}
+.chk input{width:20px;height:20px;min-height:0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--nav);color:#fff;padding:12px 18px;border-radius:10px;display:none;z-index:60}
+.toast.show{display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.empty{padding:30px;text-align:center;color:var(--mute)}
+.alert{border:1px solid var(--bad);border-radius:12px;padding:14px 16px;margin-bottom:16px;background:light-dark(#fff5f7,#2a0a14)}
+@media(max-width:860px){
+ .hdr{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+[hidden]{display:none!important}
+/* Integrated simulation overlay — built on the supplied IP management demo */
+.platform-head{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:10px 0 16px;border-bottom:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap}
+.platform-head .workspace{font-weight:800;font-size:15px;letter-spacing:-.025em}
+.platform-head .workspace small{font-size:12px;color:var(--mute);font-weight:400;display:block}
+.role-switch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.role-switch label{font-size:12px;color:var(--mute);font-weight:600}
+.role-switch select{min-height:44px;border:1px solid #cbd6e7;border-radius:9px;background:#fff;padding:5px 28px 5px 10px;font-size:13px;font-weight:700}
+.demo-notice{background:#eef4ff;border:1px solid #d9e5ff;color:#2b487a;border-radius:10px;padding:10px 14px;font-size:12.5px;margin-bottom:15px;display:flex;align-items:center;gap:9px;line-height:1.5}
+.guide-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:13px 16px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.guide-card b{font-size:13px}
+.guide-links{display:flex;gap:6px;flex-wrap:wrap}
+.guide-links a{font-size:12px;padding:7px 10px;border-radius:7px;background:#f0f4fa;color:#324967;text-decoration:none;font-weight:600}
+.guide-links a:hover{background:#e1eaff}
+.simnote{font-size:12px;color:var(--mute);margin:12px 0 0;line-height:1.6}
+.mod-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin-block:var(--gap)}
+.mod-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:var(--pad);overflow-wrap:anywhere}
+.mod-card h3{font-size:17px;margin:0}
+.mod-card p{font-size:14px;line-height:1.5;color:var(--mute);margin:0}
+.mod-card:has(.btn) p{padding-bottom:8px}
+.mod-card .btn{margin-top:auto;min-height:44px;width:min(100%,164px)}
+@supports(grid-template-rows:subgrid){
+ .mod-card{display:grid;grid-row:span 3;grid-template-rows:subgrid;justify-items:start;align-items:start}
+ .mod-card:has(.btn){grid-row:span 4}
+ .mod-card .btn{align-self:stretch;margin:0}
+}
+@container (max-width:660px){
+ .mod-grid{grid-template-columns:1fr}
+ .mod-card{display:flex;grid-row:auto}
+ .mod-card .btn{width:100%}
+}
+.feature-tag{font-size:11px;line-height:1.5;font-weight:700;letter-spacing:.05em;text-transform:uppercase;background:#e7f0ff;color:#2152a0;padding:4px 8px;border-radius:6px;display:inline-block}
+.feature-tag.standalone{background:#e7f8f2;color:#08704f}
+.approval-box{border:1px solid #ecc984;border-radius:11px;background:#fff9ec;padding:14px 17px;margin-bottom:15px}
+.approval-box p{font-size:13px;margin:8px 0;color:#684a16}
+.auth-strip{font-size:12px;color:#5d677c;background:#f7f9fc;border:1px solid var(--line);border-radius:9px;padding:10px;margin:12px 0}
+.role-denied{background:#fff;border:1px dashed #d2dcec;border-radius:14px;text-align:center;padding:35px 22px;max-width:700px;margin:24px auto}
+.role-denied h2{margin-bottom:9px}
+.role-denied p{color:var(--mute);font-size:13px}
+.ai-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.ai-grid>.card{display:flex;flex-direction:column;overflow-wrap:anywhere}
+.ai-grid h2{margin-bottom:16px}
+.ai-grid h3{margin:16px 0 8px;font-size:16px}
+.ai-grid label.simnote{margin:0}
+.ai-grid .auth-strip{margin:0;padding:12px;font-size:13px;line-height:1.6}
+.ai-grid .ai-placeholder{flex:1;display:grid;place-content:center;padding:32px 16px}
+.ai-placeholder p{max-width:42ch;margin:8px auto 0}
+.ai-grid .ai-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.ai-grid .ai-tabs button{overflow-wrap:anywhere;padding:8px;font-size:13px}
+.eyebrow{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;margin-bottom:4px}
+.top:has(.eyebrow)>div{flex:1 1 500px}
+.top:has(.eyebrow){align-items:start}
+.ai-grid .demo-field{text-overflow:ellipsis;margin:8px 0 12px;min-height:44px;padding:8px;font-size:14px}
+@container (max-width:740px){.ai-grid{grid-template-columns:1fr}}
+
+.ai-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+.ai-step{background:#f0f4fa;border-radius:10px;padding:12px;font-size:13px;color:#4c607e}
+.ai-step strong{display:block;color:#2455a3;font-size:15px;margin-bottom:2px}
+.ai-placeholder{padding:33px 15px;border:1px dashed #bdd0ed;background:#f5f8fe;border-radius:11px;text-align:center;color:#587194;font-size:13px}
+.ai-preview{font-size:13px;line-height:1.7}
+.ai-preview h3{margin:14px 0 6px}
+.ai-preview p{margin:6px 0 12px}
+.ai-bad{color:#a04728;font-weight:700}
+.ai-note{padding:10px 12px;border-left:3px solid #efa839;background:#fff8e9;font-size:12px;color:#7c5417;margin:12px 0}
+.ai-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 13px}
+.ai-tabs button{padding:8px 11px;border-radius:8px;border:1px solid var(--line);background:#f5f8fd;color:#3b526e;font-weight:700;font-size:12px}
+.ai-tabs button.on{background:#1d4078;color:#fff}
+.demo-field{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;margin:5px 0 12px}
+.ai-safeguard{border:1px solid #bfdacb;background:#f0faf4;color:#245b42;border-radius:10px;padding:11px;font-size:12px;margin-top:14px}
+.proposal{display:inline-flex;padding:2px 8px;border-radius:99px;background:#fff1cc;color:#7c590e;font-size:12px;font-weight:700}
+@media(max-width:1000px){.ai-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.ai-steps{grid-template-columns:1fr 1fr}.guide-card{align-items:start}.platform-head .workspace{max-width:100%}}
+/* =======================================================================
+  SHTT HUB / SAND & SLATE DESIGN SYSTEM
+  Adapted animation patterns from the user-supplied dashboard-kit.zip.
+  All application logic remains demo-only and uses synthetic localStorage data.
+  ======================================================================= */
+:root {
+  color-scheme:light;
+  --bg-page:#F4F6F8;
+  --bg-surface:#FFFFFF;
+  --bg-subtle:#E6EBF0;
+  --border-default:#CBD4DE;
+  --text-primary:#243447;
+  --text-secondary:#526071;
+  --primary:#243447;
+  --primary-hover:#354A63;
+  --primary-foreground:#FFFFFF;
+  --accent:#9C7E61;
+  --accent-dark:#82664B;
+  --accent-tint:#F0E9E1;
+  --shadow-sm:0 1px 2px rgba(36,52,71,.05);
+  --shadow-md:0 4px 12px rgba(36,52,71,.08);
+  --bg:var(--bg-page);--panel:var(--bg-surface);--ink:var(--text-primary);
+  --mute:var(--text-secondary);--line:var(--border-default);
+  --nav:var(--primary);--acc:var(--accent);--acc2:var(--accent-tint);
+  --soft:#F4F6F8;--ok:#527A66;--warn:var(--accent-dark);--bad:#AD6158;
+}
+html,body{background:var(--bg-page);color:var(--text-primary);scroll-behavior:smooth}
+
+h1,h2,h3{color:var(--primary);letter-spacing:-.035em}
+h1{font-size:clamp(23px,2.25vw,32px)}h2{font-size:18px}h3{font-size:15px}
+a{color:var(--primary)} a:hover{color:var(--accent-dark)}
+.platform-head .workspace{font-size:15px;font-weight:800;flex:1;letter-spacing:-.035em}
+.platform-head .workspace small{font-size:11px;margin-top:3px;color:var(--text-secondary);font-weight:500}
+.role-switch{gap:8px}
+.role-switch label{font-size:11px;white-space:nowrap}
+.role-switch select,.filters select{background:#fff;border:1px solid var(--border-default);color:var(--text-primary);border-radius:10px;box-shadow:var(--shadow-sm)}
+.header-icon-btn{width:39px;height:39px;display:grid;place-items:center;background:#fff;color:var(--primary);border:1px solid var(--border-default);border-radius:10px;transition:transform .2s,background .2s;flex:0 0 auto;position:relative}
+.header-icon-btn:hover{transform:translateY(-2px);background:var(--accent-tint)}
+.header-icon-btn:focus-visible,.motion-controls button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.bell-indicator{position:absolute;right:-4px;top:-5px;background:var(--accent-dark);color:#fff;font-size:10px;min-width:19px;height:19px;border-radius:99px;display:grid;place-items:center;padding:0 4px;border:2px solid #fff}
+.notification-wrap{position:relative}
+.notice-popover{position:absolute;z-index:12;top:47px;right:0;width:min(365px,calc(100vw - 30px));background:white;border:1px solid var(--border-default);border-radius:14px;box-shadow:0 20px 60px rgba(36,52,71,.18);padding:15px}
+.notice-popover[hidden]{display:none!important}
+.notice-popover strong{display:block;margin-bottom:11px;font-size:13px}
+.notice-item{display:block;text-decoration:none;padding:11px;border:1px solid #e0e5ea;border-radius:10px;margin-bottom:7px;background:#fcfcfd;color:var(--text-primary)}
+.notice-item:hover{background:var(--accent-tint);border-color:#dfd2c5}
+.notice-item b{font-size:12px;display:block}.notice-item small{font-size:11px;color:var(--text-secondary)}
+.notice-count{font-size:11px;color:var(--accent-dark);margin-top:9px}
+.demo-notice{background:var(--accent-tint);color:var(--text-primary);border:1px solid #e5dacc;border-left:4px solid var(--accent);border-radius:12px;padding:12px 15px;gap:8px;box-shadow:var(--shadow-sm)}
+.demo-notice strong{color:var(--accent-dark);white-space:nowrap;font-size:11px;letter-spacing:.025em}
+.guide-card{border:1px solid #dfe5eb;box-shadow:var(--shadow-sm);border-radius:14px;background:var(--bg-surface);padding:14px 17px;margin-bottom:16px}
+.guide-card b{font-size:12px;color:var(--text-primary)}
+.guide-links a{background:#F4F6F8;border:1px solid #e3e7ec;color:var(--text-primary);font-size:11px;border-radius:9px;transition:background .2s,transform .2s}
+.guide-links a:hover{background:var(--accent-tint);transform:translateY(-2px);color:var(--primary)}
+.motion-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0 0 15px;color:var(--text-secondary)}
+.motion-controls .motion-subtitle{font-size:11px}
+.motion-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.motion-actions button{font-size:11px;color:var(--primary);border:1px solid var(--border-default);background:#fff;border-radius:9px;padding:7px 12px;font-weight:700;min-height:34px;transition:transform .2s,background .2s}
+.motion-actions button:hover{transform:translateY(-2px);background:var(--accent-tint)}
+.motion-switch{font-size:11px;display:inline-flex;gap:8px;align-items:center;cursor:pointer;font-weight:650}
+.motion-switch input{accent-color:var(--accent);height:16px;width:16px}
+.card,.kpi,.mod-card{border:1px solid #dce2e8;background:var(--bg-surface);border-radius:var(--radius);box-shadow:var(--shadow-sm);transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s,border-color .24s}
+.card:hover,.mod-card:hover{box-shadow:var(--shadow-md)}
+.card{padding:var(--pad)}.card h2{font-weight:700}
+.bar{grid-template-columns:minmax(100px,180px) minmax(0,1fr) 35px;gap:8px;font-size:12px}
+.track{background:var(--bg-subtle);height:13px;border-radius:6px}
+.track i{border-radius:6px;background:var(--accent)}
+.num{color:var(--text-primary);font-size:12px}
+.legend i{border-radius:2px}
+.table-wrap, .scroll{scrollbar-color:#c5cfd8 transparent}
+tr.click:hover td{background:var(--accent-tint)}
+th{color:var(--text-secondary);font-weight:750;font-size:11.5px;border-bottom:1px solid var(--border-default);background:#FAFBFC}
+td{border-bottom:1px solid #ebedf0}
+.btn,.ai-tabs button,.tabs button{transition:transform .18s,background .18s,color .18s,border-color .18s}
+.btn:hover,.ai-tabs button:hover{transform:translateY(-2px)}
+.btn.pri,.btn.acc,.ai-tabs button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn.pri:hover,.btn.acc:hover{background:var(--primary-hover);color:#fff}
+.ai-tabs button.on{background:var(--accent-dark);border-color:var(--accent-dark)}
+.tabs button.on{border-color:var(--accent);color:var(--primary)}
+.tab-title,.feature-tag{color:var(--accent-dark)}
+.feature-tag{background:var(--accent-tint);border:1px solid #e3d4c5}
+.feature-tag.standalone{background:var(--bg-subtle);color:var(--primary)}
+.ai-step{background:var(--bg-page);color:var(--text-secondary);border:1px solid #e4e8ed}
+.ai-step strong{color:var(--accent-dark)}
+.ai-placeholder{background:#faf8f5;color:var(--text-secondary);border-color:#ddcbb8}
+.ai-note,.approval-box{background:var(--accent-tint);color:var(--accent-dark);border-color:#dfcdb7}
+.ai-safeguard{background:#f0f4f1;color:#395d4a;border-color:#cbdccf}
+.auth-strip{background:#fafbfc;color:var(--text-secondary)}
+.role-denied{border-color:var(--border-default)}
+.pill.s-pursuing{background:#f4ecde;color:#82664B}.pill.s-protected{background:#e8f0eb;color:#527A66}
+.pill.s-expired{background:var(--bg-subtle);color:var(--text-secondary)}
+.pill.s-removed,.pill.s-urgent{background:#f8e8e5;color:#9d534c}
+.pill.s-plain{background:var(--bg-subtle);color:var(--text-primary)}
+.due.soon{color:var(--accent-dark)}.due.over{color:var(--bad)}
+.step.done .dot{background:var(--primary);border-color:var(--primary)}
+.step.done::before,.step.cur::before{background:var(--primary)}
+.step.cur .dot{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 5px var(--accent-tint)}
+.f input:focus,.f textarea:focus,.f select:focus,.filters input:focus,.filters select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.toast{background:var(--primary);box-shadow:var(--shadow-md)}
+.dlg{box-shadow:0 22px 70px rgba(36,52,71,.2)}
+:root{--ok:#28634e;--bad:#963d37;--radius:14px;--gap:16px;--pad:20px;--font:Inter,"Segoe UI",system-ui,sans-serif}
+body,button,input,select,textarea,h1,h2,h3,.brand,.brand small,.gauge b{font-family:var(--font);font-variant-numeric:tabular-nums}
+body{font-size:14px;overflow-x:visible;line-height:1.5}
+h1,h2,h3{line-height:1.3;letter-spacing:-.025em;font-weight:700}
+h1{font-size:clamp(26px,2.1vw,30px)}
+:focus-visible{outline:3px solid #426a94;outline-offset:3px}
+#view:focus{outline:none}
+.app{display:grid;grid-template-columns:clamp(224px,17vw,256px) minmax(0,1fr);min-height:100%;transition:grid-template-columns .24s}
+.side{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;background:white;border-right:1px solid #dee4eb;padding:24px 16px;gap:4px;overflow:auto;z-index:5}
+.brand,.side a{display:flex;align-items:center;gap:12px}
+.brand{font-size:21px;font-weight:700;line-height:1.2;padding:0 8px 20px}
+.nav-caption:has(+ a[hidden]){display:none}.brand small{display:block;margin-top:4px;font-size:11px;letter-spacing:.1em;color:var(--mute);opacity:1}
+.nav-caption{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);padding:20px 12px 8px}
+.side a{padding:12px;text-decoration:none;border-radius:10px;min-height:44px;font-size:14px;font-weight:600;white-space:nowrap;transition:background .18s}
+.side a svg{flex:none}.side a span:not(.n){white-space:normal}
+.side a:hover,.btn:not(.pri,.acc):hover{background:var(--soft);color:var(--primary-hover)}
+.side a.on{background:var(--primary);color:white}
+.side .n{margin-left:auto;background:var(--accent-tint);color:#704f32;border-radius:12px;padding:1px 8px;font-size:12px}
+.side .foot{opacity:1;margin-top:auto;background:var(--soft);color:var(--mute);border-radius:12px;padding:16px;font-size:12px}
+#reset{margin-top:8px}
+.sidebar-collapsed{grid-template-columns:76px minmax(0,1fr)}
+.sidebar-collapsed :is(.brand div,.nav-caption,.side a span,.foot){display:none}
+.sidebar-collapsed :is(.brand,.side a){justify-content:center;padding-inline:0}
+main{width:100%;max-width:1520px;margin-inline:auto;padding:0 32px 32px;container-type:inline-size}
+.platform-head{position:relative;z-index:4;border:0;flex-wrap:nowrap;padding:12px 0;margin:0}
+.header-icon-btn{height:44px;width:44px}
+#crumb{font-weight:500;color:var(--mute)}
+#crumb:before{content:"/";margin:0 12px;color:#8391a1}
+.notice-popover,.tool-panel{max-height:65dvh;overflow:auto;overflow-wrap:anywhere}
+.demo-notice{position:relative;z-index:3;padding:4px 12px;border:1px solid #e8dece;margin-bottom:24px;background:#faf6ef;font-size:12px;box-shadow:none}
+.demo-notice strong{color:#765436}
+details{margin-left:auto}
+summary{cursor:pointer;white-space:nowrap;font-weight:600;padding:8px}
+.tool-panel{position:absolute;right:0;top:100%;background:white;padding:16px;box-shadow:0 12px 36px #24344722;border-radius:var(--radius);width:min(100%,620px)}
+footer{color:var(--mute);font-size:12px;margin-top:24px}
+.btn,.tabs button,.ai-tabs button,.filters :is(input,select),.f :is(input,textarea,select){font-size:14px;min-height:44px;border-radius:9px}
+.btn{gap:8px;padding:8px 16px;line-height:1.4;font-weight:600;justify-content:center;text-align:center}.row>.btn{align-self:stretch}
+.filters select{flex:1 1 144px}
+.f label{font-size:13px}
+.overview{align-items:center;margin-bottom:20px}
+.overview p{font-size:13px;color:var(--mute)}
+.overview p a{text-decoration:none}
+.overview p a:hover{text-decoration:underline}
+.kpis{display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:var(--gap)}
+.kpi{padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;--tone:var(--primary);--wash:#edf1f5}
+.amber{--tone:#855823;--wash:#faf0de}.red{--tone:var(--bad);--wash:#fcebe9}.green{--tone:var(--ok);--wash:#e4f3ec}.blue{--tone:#395d84;--wash:#eaf1fb}
+.kpi span{font-size:13px;font-weight:600;color:var(--mute)}
+.kpi div,.key{display:flex;align-items:center;justify-content:space-between}
+.kpi b,.ring b{font-size:32px;line-height:1.15;letter-spacing:-.035em}
+.kpi small{font-size:15px;color:var(--mute)}
+.kpi i{width:36px;height:36px;background:var(--wash);color:var(--tone);border-radius:10px;display:grid;place-items:center}
+.kpi:first-child{color:white;background:var(--primary);border-color:var(--primary)}
+.kpi:first-child span{color:#e2e9f1}
+.kpi:first-child i{background:#ffffff20;color:#f3debf}
+.kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.charts{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.charts .card{display:flex;flex-direction:column;gap:16px}
+.charts h2{margin:0}.card>.row:has(h2)+.scroll{margin-top:16px}
+.plot{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.plot .bar,.plot .legend{margin:0}
+.plot .legend{font-size:12px}
+@supports(grid-template-rows:subgrid){
+ .charts .card{display:grid;grid-row:span 2;grid-template-rows:subgrid}
+}
+@container (max-width:660px){.charts{grid-template-columns:1fr}}
+
+.years{display:flex;margin:36px 0 32px;min-height:134px;flex:1;background:repeating-linear-gradient(to top,#e7ebef 0 1px,transparent 1px 25%)}
+.years>div{position:relative;flex:1;text-align:center;font-size:12px}
+.years span{position:absolute;inset:calc(100% + 8px) 0 auto;color:var(--mute)}
+.column{position:absolute;bottom:0;left:21%;width:58%}
+.column b{position:absolute;inset:auto 0 100%;padding-bottom:4px}
+.column i{display:block;height:100%;border-radius:6px 6px 0 0;background:var(--primary-hover)}
+.years>div:last-child i{background:var(--accent)}
+.years>div:hover i{background:var(--accent-dark)}
+.distribution{display:grid;grid-template-columns:42% 1fr;align-items:center;gap:6%;flex:1}
+.ring{display:grid;text-align:center;font-size:12px;color:var(--mute);max-width:216px}
+.ring>*{grid-area:1/1;align-self:center}
+.ring svg{width:100%;transform:rotate(-90deg)}
+.ring b{display:block;color:var(--primary)}
+.key{gap:8px;padding:8px 0;font-size:13px}
+.key b{margin-left:auto}
+.key i{height:10px;width:10px;border-radius:3px;flex:none}
+.bar{grid-template-columns:42% 1fr 28px;font-size:13px;margin:8px 0}
+.track{height:10px}.track i{border-radius:0}
+.num{text-align:right}
+table{font-size:13px}
+td,th{line-height:1.5;padding:12px;overflow-wrap:anywhere}
+th{font-size:12px;background:var(--soft)}
+tr.click:focus-visible td,tr.click:hover td{background:#f7f3ed}
+.pill.s-protected{color:var(--ok)}.pill.s-removed,.pill.s-urgent{color:var(--bad)}
+.due{white-space:nowrap}
+.dlg{max-height:calc(100dvh - 48px);overscroll-behavior:contain;padding:24px;line-height:1.5}
+body:has(.ov.show){overflow:hidden}
+.ov{opacity:0;transition:opacity .2s,display .2s allow-discrete}
+.ov.show{opacity:1}
+@starting-style{.ov.show{opacity:0}}
+.toast{max-width:92vw;width:max-content;pointer-events:none}
+@keyframes rise{from{opacity:.4;transform:translateY(6px)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes climb{from{transform:scaleY(0)}}
+.motion-on :is(.notice-popover,.tool-panel,.show .dlg,.toast.show){animation:appear .22s ease-out}
+@keyframes appear{from{opacity:0}}
+.motion-on .reveal{animation:rise .28s ease-out}
+.motion-on .reveal :is(.card,.kpi,.mod-card){animation:rise .32s ease-out var(--delay,0s) backwards}
+.motion-on .reveal .column i{transform-origin:bottom;animation:climb .75s ease-out var(--lag) backwards}
+.motion-on .reveal .track{transform-origin:left;animation:grow .75s ease-out var(--lag) backwards}
+.motion-on .reveal .ring svg{animation:appear .75s}
+.motion-off *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:1150px){
+ .kpis{grid-template-columns:repeat(4,1fr)}
+ .kpi:nth-child(n+9){grid-column:span 2}
+ .distribution{grid-template-columns:36% 1fr;gap:4%}
+ :root{--pad:16px}
+ main{padding-inline:20px}
+ .role-switch label{display:none}
+}
+@media(max-width:860px){
+ .app{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;top:68px;bottom:0;height:auto;width:260px;box-shadow:12px 12px 32px #24344725}
+ .platform-head{position:sticky;top:0;background:var(--bg)}
+ .btn.sm,.motion-actions button,.motion-switch,.portable-tools-actions .btn,summary,.chip,.role-switch select{min-height:44px}
+ .demo-notice{flex-wrap:wrap;gap:4px}
+ .demo-notice span{flex:1 1 65%}
+ .kpi{padding:12px}
+ .ai-grid{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+ main{padding-inline:16px}
+ .platform-head{gap:8px;flex-wrap:wrap}
+ .side a{min-height:46px}
+ .platform-head .workspace{font-size:14px}
+ .platform-head .workspace small,#crumb{display:none}
+ .role-switch{max-width:48%}
+ .role-switch select{width:100%;padding:4px;font-size:13px}
+ .notice-popover{width:calc(100vw - 32px)}
+ .demo-notice{margin-bottom:16px;line-height:1.45}
+ .demo-notice span{order:3;flex-basis:100%;padding-bottom:8px}
+ .top .row{width:100%}
+ .overview .btn{flex:1;padding:8px;font-size:13px}
+ .charts{grid-template-columns:1fr}
+ .kpis{grid-template-columns:repeat(2,1fr);gap:8px}
+ .kpi:nth-child(n+9){grid-column:auto}
+ .kpi span{font-size:12px}
+ .kpi b{font-size:28px}
+ .dlg{padding:16px}
+ .years>div,.key{font-size:12px}
+ .ring b{font-size:24px}
+ .stack td{white-space:normal}
+ .filters select{width:100%}
+ .f input,.f select,.f textarea,.filters input{font-size:16px}
+ .steps{display:grid;grid-template-columns:1fr;gap:8px}
+ .steps .step{display:flex;align-items:center;gap:12px;text-align:left}
+ .steps .step .dot{margin:0;flex:none}
+ .step::before{display:none}
+}
+
+
+.tl time{display:block;font-weight:600;margin-bottom:4px}
+.tl li{padding:0 0 20px 20px}
+.tl li:first-child::before{background:var(--accent);border-color:var(--accent-dark)}
+.step.cur .dot{background:var(--accent-dark)}
+.f{gap:var(--gap)}
+.f label:has(> [data-k]){display:flex;flex-direction:column}
+.f label>[data-k]{margin-top:auto}
+.f :is(input,select,textarea):not([type=checkbox]){padding:8px 12px;line-height:1.5}
+.dlg .row.wide>.btn{min-width:96px}
+.dlg :is(h2,h3){overflow-wrap:anywhere}
+.f .grp{font-size:17px;color:var(--primary-hover);margin:12px 0 0}
+.f textarea{resize:vertical;line-height:1.6}
+.ai-preview{font-size:14px;line-height:1.75;overflow-wrap:anywhere}
+.ai-preview h3{padding-top:12px;border-top:1px solid var(--line)}
+.ai-note,.feature-tag,.pill.s-pursuing{color:#725437}
+.tabs button:hover,.ai-tabs button:not(.on):hover{background:var(--soft)}
+.stack td.empty{padding:28px 12px;text-align:center;font-size:14px}
+.stack .empty:before{display:none}
+#view h1,.pill,.btn.sm{overflow-wrap:anywhere;white-space:normal}
+.motion-on .toast.show{animation:riseToast .24s ease-out}
+@keyframes riseToast{from{opacity:0;bottom:12px}}
+@media(min-width:601px){
+ .stack:has(th:nth-child(8)) td:first-child{min-width:195px}
+ .stack:has(th:nth-child(8)) td{overflow-wrap:normal}
+}
+@media(max-width:860px){
+ html{scroll-padding-top:76px}
+ .portable-tools-actions .btn{min-height:44px}
+ .guide-links a{display:flex;align-items:center;min-height:44px}
+}
+@media(max-width:600px){
+ .stack,.stack tbody{display:block}
+ .stack td{overflow-wrap:anywhere}
+ .stack tr.click{padding:16px 4px}
+ .stack tr.click td:first-child{padding:0 0 8px;font-size:14px}
+ .stack tr.click td:first-child:before{display:none}
+ .stack tr.click td:first-child:after{content:"›";float:right;font-size:18px}
+ .stack .pill{max-width:100%}
+}
+
+.portable-tools {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  gap:12px; padding:12px 15px; margin:0 0 16px;
+  background:var(--bg-surface); border:1px solid var(--border-default);
+  border-radius:13px; box-shadow:var(--shadow-sm);
+}
+.portable-tools-title {font-size:12px;font-weight:750;color:var(--primary)}
+.portable-tools-note {font-size:11px;color:var(--text-secondary);line-height:1.5;max-width:650px}
+.portable-tools-actions {display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.portable-tools-actions .btn {min-height:36px;padding:6px 11px;font-size:12px;font-weight:700;border-radius:9px;white-space:nowrap;justify-content:center;align-items:center}
+.portable-tools-actions .btn:hover {background:var(--accent-tint)}
+.portable-tools-actions .btn.pri:hover {background:var(--primary-hover)}
+.portable-tools input[type=file] {position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.portable-tools-actions label:focus-within {outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:600px){.portable-tools-actions{width:100%}.portable-tools-actions .btn{flex:1}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side" id="menu" aria-label="Điều hướng">
+    <div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#243447"/><path fill="#dbc1a4" d="M5 13 18 6l13 7-13 7z"/><path d="m7 18 11 6 11-6M7 23l11 6 11-6" fill="none" stroke="white" stroke-width="2"/></svg><div>SHTT Hub<small>ĐHQG-HCM</small></div></div>
+    <div class="nav-caption">Quản lý tài sản</div>
+    <a href="#dashboard" data-r="dashboard">Tổng quan</a>
+    <a href="#intake" data-r="intake">Tiếp nhận hồ sơ</a>
+    <a href="#assets" data-r="assets">Danh sách tài sản</a>
+    <a href="#deadlines" data-r="deadlines">Lịch hạn <span class="n" id="navDue">0</span></a>
+    <a href="#new" data-r="new">Thêm tài sản</a>
+    <div class="nav-caption">Công cụ AI sáng chế</div>
+    <a href="#ai-lab" data-r="ai-lab">AI Patent Draft</a>
+    <div class="nav-caption">Hệ thống</div>
+    <a href="#admin" data-r="admin">Quản trị &amp; phân quyền</a>
+    <div class="foot">Dữ liệu mẫu · Không có đăng nhập thực, không gọi AI.<br><button class="btn sm" id="reset" >Đặt lại dữ liệu demo</button></div>
+  </nav>
+  <main>
+    <header class="platform-head">
+      <button type="button" class="header-icon-btn" id="sidebarToggle" aria-controls="menu" aria-label="Thu gọn hoặc mở rộng menu" aria-expanded="true" title="Thu gọn menu">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+      </button>
+      <div class="workspace">SHTT Hub <span id="crumb"></span><small id="roleHint">Đang mô phỏng vai trò Chuyên viên SHTT</small></div>
+      <div class="role-switch"><label for="roleSelect">Vai trò demo</label>
+        <select id="roleSelect" aria-label="Mô phỏng vai trò"><option value="specialist">Chuyên viên SHTT</option><option value="leader">Lãnh đạo</option><option value="admin">Quản trị (Admin)</option><option value="unit">Đầu mối đơn vị</option></select>
+      </div>
+      <div class="notification-wrap">
+        <button type="button" class="header-icon-btn" id="bellBtn" aria-controls="noticePopover" aria-label="Thông báo hạn cần xử lý" aria-expanded="false" title="Các hạn cần xử lý">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+          <span class="bell-indicator" id="bellCount" hidden>0</span>
+        </button>
+        <div class="notice-popover" id="noticePopover" role="region" aria-label="Hạn sắp tới" hidden></div>
+      </div>
+    </header>
+    <aside class="demo-notice"><strong>DEMO</strong><span>Hồ sơ và vai trò giả lập · Chưa có xác thực, phân quyền backend, cơ sở dữ liệu hay tải tệp thật. AI chưa kích hoạt · Claims OFF.</span><details id="tools"><summary>Tuỳ chọn demo</summary><div class="tool-panel">
+    <section class="guide-card"><b>Thử trải nghiệm qua 4 bước</b><div class="guide-links"><a href="#dashboard">1. Xem chỉ số</a><a href="#assets">2. Mở hồ sơ</a><a href="#deadlines">3. Xem hạn</a><a href="#ai-lab">4. Xem bản thảo AI</a></div></section>
+    <section class="motion-controls" aria-label="Điều khiển hiệu ứng dashboard">
+      <span class="motion-subtitle">Chuyển động giao diện</span>
+      <div class="motion-actions">
+        <button type="button" id="replayMotion" title="Phát lại hiệu ứng đếm số và biểu đồ">↻ &nbsp;Phát lại hiệu ứng</button>
+        <label class="motion-switch"><input type="checkbox" id="motionSwitch" checked> Hiệu ứng</label>
+      </div>
+    </section>
+    <section class="portable-tools" aria-label="Sao lưu và chuyển dữ liệu demo giữa các máy">
+      <div>
+        <div class="portable-tools-title">Bản demo đa thiết bị · Không cần cài đặt</div>
+        <div class="portable-tools-note" id="demoStorageStatus">Mở trực tiếp file HTML trên từng máy. Dữ liệu không tự đồng bộ; có thể xuất/nhập bản sao JSON để chuyển thủ công.</div>
+      </div>
+      <div class="portable-tools-actions">
+        <button type="button" class="btn" id="exportDemo" title="Tải dữ liệu mô phỏng hiện tại ra file JSON">↓ Xuất dữ liệu demo</button>
+        <label class="btn" for="importDemo" role="button" tabindex="0" title="Nhập bản sao JSON từ máy khác">↑ Nhập dữ liệu demo
+          <input type="file" id="importDemo" accept=".json,application/json" aria-label="Chọn file dữ liệu demo JSON">
+        </label>
+      </div>
+    </section>
+    </div></details></aside>
+    <div id="view" tabindex="-1"></div>
+    <footer>ĐHQG-HCM · Nền tảng quản lý và hỗ trợ sở hữu trí tuệ · Dữ liệu trên các máy chưa tự đồng bộ.</footer>
+  </main>
+</div>
+<div class="ov" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = new Date(); today.setHours(0,0,0,0);
+const D = off => { const d = new Date(today); d.setDate(d.getDate()+off); return iso(d); };
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const vn = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.split('-').reverse().join('/') : (s || '');
+const days = s => Math.round((parse(s) - today) / 864e5);
+const addM = (s, n) => { if (!s) return ''; const d = parse(s); d.setMonth(d.getMonth() + n); return iso(d); };
+const money = n => n.toLocaleString('vi-VN') + ' đ';
+/* ---------- Danh mục ---------- */
+const TYPES = {SC:'Sáng chế', GPHI:'Giải pháp hữu ích', KDCN:'Kiểu dáng công nghiệp', NH:'Nhãn hiệu', QTG:'Quyền tác giả'};
+const TYPECOL = {SC:'#243447', GPHI:'#354A63', KDCN:'#69798A', NH:'#9C7E61', QTG:'#C1A994'};
+const STAGES = {
+  SC:['Nộp đơn','Thẩm định hình thức','Chấp nhận hợp lệ','Công bố đơn','Yêu cầu thẩm định nội dung','Thẩm định nội dung','Dự định cấp – nộp phí','Cấp văn bằng','Duy trì hiệu lực'],
+  KDCN:['Nộp đơn','Thẩm định hình thức','Công bố đơn','Thẩm định nội dung','Dự định cấp – nộp phí','Cấp văn bằng','Duy trì / gia hạn'],
+  QTG:['Nộp hồ sơ','Xem xét hồ sơ','Cấp giấy chứng nhận']
+};
+STAGES.GPHI = STAGES.SC; STAGES.NH = STAGES.KDCN;
+const UNITS = ['Trường Kỹ thuật','Trường Khoa học tự nhiên','Trường Công nghệ thông tin','Trường Kinh tế','Khoa Y','Viện Môi trường'];
+const ORIGINS = ['Đơn tồn đọng','Đơn mới','Văn bằng đã có','Hợp tác với doanh nghiệp, địa phương'];
+const STAFF = ['Nguyễn Thu Hà','Trần Minh Khoa','Lê Bảo Ngọc','Phạm Quốc Huy'];
+const VERDICT = ['Chưa đánh giá','Tiếp tục theo đuổi','Cần sửa đổi, bổ sung'];
+const REASONS = ['Quá hạn, không khôi phục được','Có quyết định từ chối cuối cùng','Chủ đơn rút đơn','Không đủ khả năng bảo hộ','Không liên lạc được tác giả','Không còn tiềm năng khai thác','Trùng với đơn khác','Không đủ hồ sơ gốc','Khác'];
+const STATUS = {pursuing:'Đang theo đuổi', protected:'Đã được bảo hộ', expired:'Hết hiệu lực', removed:'Loại bỏ'};
+/* Mô phỏng 4 vai trò trên frontend. Đây KHÔNG PHẢI phân quyền bảo mật. */
+const ROLE_INFO = {
+ specialist: 'Chuyên viên SHTT · cập nhật hồ sơ và đề xuất loại bỏ',
+ leader: 'Lãnh đạo · xem toàn bộ, duyệt đề xuất loại bỏ',
+ admin: 'Admin · quản lý toàn bộ và cấu hình',
+ unit: 'Đầu mối đơn vị · chỉ xem Trường Kỹ thuật (trong giao diện demo)'
+};
+let demoRole = 'specialist';
+const DEMO_UNIT = 'Trường Kỹ thuật';
+const canWrite = () => demoRole === 'specialist' || demoRole === 'admin';
+const canApprove = () => demoRole === 'leader' || demoRole === 'admin';
+const visibleData = () => demoRole === 'unit' ? data.filter(a => a.unit === DEMO_UNIT) : data;
+const visibleBatches = () => demoRole === 'unit' ? batches.filter(b => b.unit === DEMO_UNIT) : batches;
+let aiAssetId = 'a01', aiReady = false, aiPanel = 'draft';
+/* Bộ trường duy nhất. req: r = luôn bắt buộc, P = bắt buộc khi đơn đã công bố, G = bắt buộc khi đã cấp; d = ngày; t = văn bản dài */
+const L = o => t => o[t] ?? o._;
+const FIELDS = [
+ {g:'Đơn và văn bằng', k:'appNo', l:L({QTG:'Số hồ sơ', _:'Số đơn'}), req:'r'},
+ {g:'Đơn và văn bằng', k:'fileDate', l:L({QTG:'Ngày nộp hồ sơ', _:'Ngày nộp đơn'}), req:'r', d:1},
+ {g:'Đơn và văn bằng', k:'parent', l:L({_:'Số đơn gốc (nếu là đơn tách)'}), no:['NH','QTG'], wide:1},
+ {g:'Đơn và văn bằng', k:'pubADate', l:L({QTG:'Ngày công bố tác phẩm', _:'Ngày công bố đơn'}), req:'P', d:1},
+ {g:'Đơn và văn bằng', k:'pubANo', l:L({_:'Số Công báo công bố đơn'}), req:'P', no:['QTG']},
+ {g:'Đơn và văn bằng', k:'certNo', l:L({NH:'Số giấy chứng nhận', QTG:'Số giấy chứng nhận', _:'Số văn bằng'}), req:'G'},
+ {g:'Đơn và văn bằng', k:'grantDate', l:L({_:'Ngày cấp'}), req:'G', d:1},
+ {g:'Đơn và văn bằng', k:'pubBDate', l:L({NH:'Ngày công bố giấy chứng nhận', _:'Ngày công bố văn bằng'}), req:'G', d:1, no:['QTG']},
+ {g:'Đơn và văn bằng', k:'pubBNo', l:L({NH:'Số Công báo công bố giấy chứng nhận', _:'Số Công báo công bố văn bằng'}), req:'G', no:['QTG']},
+ {g:'Đơn và văn bằng', k:'expiry', l:L({_:'Ngày hết hạn bảo hộ'}), req:'G', d:1, no:['QTG']},
+ {g:'Quyền ưu tiên', k:'prioNo', l:L({_:'Số đơn ưu tiên'}), no:['QTG']},
+ {g:'Quyền ưu tiên', k:'prioDate', l:L({_:'Ngày nộp đơn ưu tiên'}), d:1, no:['QTG']},
+ {g:'Quyền ưu tiên', k:'prioCountry', l:L({_:'Nước / tổ chức nhận đơn ưu tiên'}), no:['QTG']},
+ {g:'Đơn quốc tế PCT', k:'pctNo', l:L({_:'Số đơn PCT'}), only:['SC','GPHI']},
+ {g:'Đơn quốc tế PCT', k:'pctDate', l:L({_:'Ngày nộp đơn PCT'}), d:1, only:['SC','GPHI']},
+ {g:'Đơn quốc tế PCT', k:'pctRO', l:L({_:'Nơi nhận đơn PCT'}), only:['SC','GPHI'], opts:['','Cục SHTT Việt Nam (RO/VN)','Văn phòng quốc tế WIPO (RO/IB)']},
+ {g:'Đơn quốc tế PCT', k:'pctAgent', l:L({_:'Tổ chức đại diện nộp đơn PCT'}), only:['SC','GPHI']},
+ {g:'Đơn quốc tế PCT', k:'pctPubNo', l:L({_:'Số công bố quốc tế (WO)'}), only:['SC','GPHI']},
+ {g:'Đơn quốc tế PCT', k:'pctPubDate', l:L({_:'Ngày công bố quốc tế'}), d:1, only:['SC','GPHI']},
+ {g:'Nội dung', k:'name', l:L({SC:'Tên sáng chế', GPHI:'Tên giải pháp hữu ích', KDCN:'Tên kiểu dáng', NH:'Nhãn hiệu (phần chữ / mô tả mẫu nhãn)', QTG:'Tên tác phẩm'}), req:'r', hard:1, wide:1},
+ {g:'Nội dung', k:'classif', l:L({SC:'Phân loại IPC', GPHI:'Phân loại IPC', KDCN:'Phân loại Locarno', NH:'Nhóm Nice và danh mục hàng hóa, dịch vụ', QTG:'Loại hình tác phẩm'}), req:'r'},
+ {g:'Nội dung', k:'vienna', l:L({_:'Phân loại hình (Vienna)'}), only:['NH']},
+ {g:'Nội dung', k:'colors', l:L({_:'Màu sắc được bảo hộ'}), only:['NH']},
+ {g:'Nội dung', k:'disclaim', l:L({_:'Yếu tố loại trừ khỏi bảo hộ'}), only:['NH']},
+ {g:'Nội dung', k:'img', l:L({_:'Bộ ảnh chụp / bản vẽ, số phương án'}), only:['KDCN'], req:'r'},
+ {g:'Nội dung', k:'field', l:L({_:'Lĩnh vực'})},
+ {g:'Nội dung', k:'summary', l:L({SC:'Tóm tắt', GPHI:'Tóm tắt', KDCN:'Mô tả kiểu dáng', NH:'Mô tả nhãn hiệu', QTG:'Mô tả tác phẩm'}), req:'r', t:1, wide:1},
+ {g:'Chủ thể', k:'applicant', l:L({QTG:'Người nộp hồ sơ', _:'Người nộp đơn (tên, địa chỉ)'}), req:'r', wide:1},
+ {g:'Chủ thể', k:'owners', l:L({SC:'Chủ sở hữu / chủ bằng', GPHI:'Chủ sở hữu / chủ bằng', KDCN:'Chủ sở hữu / chủ bằng', NH:'Chủ sở hữu / chủ giấy chứng nhận', QTG:'Chủ sở hữu quyền tác giả'}), req:'r'},
+ {g:'Chủ thể', k:'agent', l:L({_:'Tổ chức đại diện SHCN'})},
+ {g:'Quản lý', k:'agency', l:L({_:'Cơ quan chủ quản'}), req:'r'},
+ {g:'Quản lý', k:'unit', l:L({_:'Đơn vị quản lý'}), req:'r', hard:1, opts:UNITS},
+ {g:'Quản lý', k:'origin', l:L({_:'Nguồn gốc'}), req:'r', opts:ORIGINS},
+ {g:'Quản lý', k:'handler', l:L({_:'Cán bộ phụ trách'}), req:'r', opts:STAFF},
+ {g:'Quản lý', k:'project', l:L({_:'Đề tài, nhiệm vụ gốc'})},
+];
+const GROUPS = ['Đơn và văn bằng','Quyền ưu tiên','Đơn quốc tế PCT','Nội dung','Chủ thể','Quản lý'];
+const DOCS = {tk:'Tờ khai đăng ký', nd:{SC:'Bản mô tả, yêu cầu bảo hộ, hình vẽ', GPHI:'Bản mô tả, yêu cầu bảo hộ, hình vẽ', KDCN:'Bộ ảnh chụp / bản vẽ kiểu dáng', NH:'Mẫu nhãn hiệu', QTG:'Bản sao tác phẩm'}, uq:'Giấy ủy quyền, văn bản giao quyền', tb:'Thông báo của Cục SHTT', qd:'Quyết định cấp văn bằng', vb:'Văn bằng / giấy chứng nhận', bl:'Chứng từ phí, lệ phí', sd:'Tài liệu sửa đổi, bổ sung'};
+const DOC_ORDER = ['tk','nd','uq','tb','qd','vb','bl','sd'];
+const NAT = {US:'Hoa Kỳ', EP:'Châu Âu (EPO)', JP:'Nhật Bản', KR:'Hàn Quốc', CN:'Trung Quốc', IN:'Ấn Độ', SG:'Singapore', AU:'Úc', TH:'Thái Lan', XX:'Khác'};
+const NATST = ['Đã nộp','Đang thẩm định','Có thông báo, chờ trả lời','Đã cấp bằng','Bị từ chối','Rút đơn / bỏ'];
+const prioBase = a => a.prioDate || a.fileDate;
+function syncPct(a) {
+  if (!['SC','GPHI'].includes(a.type) || !prioBase(a)) return;
+  const dl = a.deadlines, has = id => dl.find(d => d.id === id);
+  const d12 = addM(prioBase(a), 12), d30 = addM(prioBase(a), 30);
+  if (!a.pctNo && a.status === 'pursuing' && days(d12) >= 0 && !has('pct12')) dl.push({id:'pct12', d:d12, t:'Hạn nộp đơn PCT / đơn nước ngoài để hưởng quyền ưu tiên (12 tháng)', done:0});
+  if (a.pctNo && has('pct12')) has('pct12').done = 1;
+  if (a.pctNo && days(d30) >= 0 && !has('pct30')) dl.push({id:'pct30', d:d30, t:'Hạn vào giai đoạn quốc gia của đơn PCT (30 tháng)', done:0});
+  if ((a.nat || []).length && has('pct30')) has('pct30').done = 1;
+}
+const DOC_SHORT = {tk:'Tờ khai', nd:'Bản mô tả', uq:'Ủy quyền', tb:'Thông báo', qd:'Quyết định', vb:'Văn bằng', bl:'Phí', sd:'Sửa đổi'};
+const DST = {ok:['Đã xác minh','s-protected','✓'], recv:['Đã nhận, chưa xác minh','s-pursuing','?'], miss:['Thiếu, chưa nhận','s-removed','✗'], none:['Chưa phát sinh','s-expired','–'], na:['Không áp dụng','s-plain','KAD']};
+const docName = (k, t) => typeof DOCS[k] === 'object' ? DOCS[k][t] : DOCS[k];
+/* ---------- Dữ liệu mẫu ---------- */
+const ADDR = ', Khu đô thị ĐHQG-HCM, phường Linh Xuân, TP. Hồ Chí Minh';
+const splitPub = s => { const m = /^(\d\d)\/(\d\d)\/(\d{4})(?:\s*–\s*số\s*(\d+))?/.exec(s || ''); return m ? [`${m[3]}-${m[2]}-${m[1]}`, m[4] || ''] : ['', '']; };
+const A = o => { if (o.pubA !== undefined) { [o.pubADate, o.pubANo] = splitPub(o.pubA); delete o.pubA; } if (o.pubB !== undefined) { [o.pubBDate, o.pubBNo] = splitPub(o.pubB); delete o.pubB; } const a = Object.assign({agency:'ĐHQG-HCM', verdict:'Chưa đánh giá', trl:[], docs:[], events:[], deadlines:[], fees:[], removal:null, checked:''}, o); if (a.applicant === undefined) a.applicant = a.owners.split(';')[0] + ADDR;
+  if (Array.isArray(a.docs) && a.certNo && a.docs.includes('vb') && !a.docs.includes('qd')) a.docs.push('qd');
+  if (Array.isArray(a.docs)) { const lastTb = [...a.events].reverse().find(e => /thông báo|quyết định/i.test(e.t)); const meta = {tk:[a.fileDate,''], nd:[a.fileDate,''], uq:[a.fileDate,''], bl:[a.fileDate,''], tb:[lastTb ? lastTb.d : '', a.appNo ? a.appNo.slice(-4) + '/SHTT-TĐ' : ''], qd:[a.grantDate || '', ''], vb:[a.grantDate || '', a.certNo || '']};
+    a.docs = Object.fromEntries(a.docs.map(k => [k, {st: a.checked ? 'ok' : 'recv', date: (meta[k] || [])[0] || '', no: (meta[k] || [])[1] || '', ver: 'Bản gốc', file: `${a.code}_${k}.pdf`}])); }
+  a.nat = a.nat || []; syncPct(a);
+  return a; };
+const seed0 = () => [
+ A({id:'a01', code:'SC-2021-KT-003', type:'SC', name:'Hệ thống lọc nước nhiễm mặn dùng màng tích điện công suất nhỏ', appNo:'1-2021-04512', fileDate:'2021-06-14', pubA:'30/12/2022 – số 417', classif:'C02F 1/469', field:'Môi trường – xử lý nước', summary:'Thiết bị khử mặn quy mô hộ gia đình dùng điện cực carbon xốp, tiêu thụ điện thấp, phù hợp vùng ven biển.', owners:'Trường Kỹ thuật', agent:'Văn phòng đại diện SHCN Minh Phát', unit:'Trường Kỹ thuật', origin:'Đơn tồn đọng', handler:STAFF[0], project:'Đề tài cấp ĐHQG B2019-20-05', stage:5, status:'pursuing', verdict:'Tiếp tục theo đuổi', checked:'2026-09-10',
+   authors:[{n:'Võ Thanh Tùng',u:'Trường Kỹ thuật',p:50,e:'vttung@example.edu.vn',a:1},{n:'Đặng Mỹ Linh',u:'Trường Kỹ thuật',p:30,e:'dmlinh@example.edu.vn',a:1},{n:'Hồ Gia Bảo',u:'Trường Kỹ thuật',p:20,e:'',a:0}],
+   trl:[{d:'2026-08-20',t:5,c:3,by:'Hội đồng sàng lọc',n:'Có mẫu thử phòng thí nghiệm'}], docs:['tk','nd','uq','tb','bl'],
+   events:[{d:'2021-06-14',t:'Nộp đơn'},{d:'2021-08-02',t:'Chấp nhận đơn hợp lệ'},{d:'2022-12-30',t:'Công bố đơn'},{d:'2024-11-20',t:'Nộp yêu cầu thẩm định nội dung'},{d:'2026-09-10',t:'Đánh giá: tiếp tục theo đuổi'},{d:D(-25),t:'Nhận thông báo kết quả thẩm định nội dung (yêu cầu sửa điểm 1–3)'}],
+   deadlines:[{id:'d1',d:D(5),t:'Trả lời thông báo kết quả thẩm định nội dung',done:0}], fees:[{d:'2021-06-14',t:'Phí nộp đơn, phí công bố',a:420000},{d:'2024-11-20',t:'Phí thẩm định nội dung',a:900000}]}),
+ A({id:'a02', code:'GPHI-2020-KH-011', type:'GPHI', name:'Quy trình chiết xuất polyphenol từ vỏ quả thanh long', appNo:'2-2020-00318', fileDate:'2020-09-03', pubA:'25/01/2021 – số 394', classif:'A23L 33/105; B01D 11/02', field:'Hóa sinh – thực phẩm', summary:'Quy trình chiết xuất có hỗ trợ siêu âm, hiệu suất thu hồi cao hơn phương pháp ngâm truyền thống.', owners:'Trường Khoa học tự nhiên', unit:'Trường Khoa học tự nhiên', origin:'Đơn tồn đọng', handler:STAFF[1], stage:5, status:'pursuing', verdict:'Cần sửa đổi, bổ sung', checked:'2026-09-12',
+   authors:[{n:'Lâm Ngọc Trâm',u:'Trường Khoa học tự nhiên',p:60,e:'lntram@example.edu.vn',a:1},{n:'Tạ Văn Phúc',u:'Trường Khoa học tự nhiên',p:40,e:'tvphuc@example.edu.vn',a:1}],
+   trl:[{d:'2026-08-22',t:4,c:2,by:'Hội đồng sàng lọc',n:'Cần thu hẹp phạm vi yêu cầu bảo hộ'}], docs:['tk','nd','tb'],
+   events:[{d:'2020-09-03',t:'Nộp đơn'},{d:'2021-01-25',t:'Công bố đơn'},{d:'2023-05-16',t:'Nhận thông báo dự định từ chối (thiếu trình độ sáng tạo)'},{d:'2026-09-12',t:'Đánh giá: cần sửa đổi, thu hẹp phạm vi bảo hộ'}],
+   deadlines:[{id:'d1',d:D(18),t:'Nộp bản sửa đổi yêu cầu bảo hộ',done:0}], fees:[{d:'2020-09-03',t:'Phí nộp đơn',a:330000}]}),
+ A({id:'a03', code:'SC-2022-CN-007', type:'SC', name:'Phương pháp phát hiện giả mạo khuôn mặt bằng mạng học sâu đa phổ', appNo:'1-2022-07788', fileDate:'2022-10-21', pubA:'27/05/2024 – số 434', pctNo:'PCT/VN2023/050112', pctDate:'2023-10-20', pctRO:'Cục SHTT Việt Nam (RO/VN)', pctAgent:'Văn phòng đại diện SHCN Minh Phát', pctPubNo:'WO 2024/082311', pctPubDate:'2024-04-25', nat:[{c:'US', no:'19/112,345', date:'2025-04-10', st:'Đang thẩm định', cert:'', agent:'Hãng luật đối tác tại Hoa Kỳ'},{c:'JP', no:'2025-523456', date:'2025-04-15', st:'Có thông báo, chờ trả lời', cert:'', agent:'Hãng luật đối tác tại Nhật Bản'}], classif:'G06V 40/40; G06N 3/08', field:'Trí tuệ nhân tạo', summary:'Kết hợp ảnh màu và hồng ngoại gần để phát hiện tấn công giả mạo khuôn mặt trên thiết bị biên.', owners:'Trường Công nghệ thông tin', unit:'Trường Công nghệ thông tin', origin:'Đơn tồn đọng', handler:STAFF[2], stage:4, status:'pursuing', verdict:'Tiếp tục theo đuổi', checked:'2026-09-14',
+   authors:[{n:'Châu Minh Đức',u:'Trường Công nghệ thông tin',p:70,e:'cmduc@example.edu.vn',a:1},{n:'Ngô Khánh Vy',u:'Trường Công nghệ thông tin',p:30,e:'nkvy@example.edu.vn',a:1}],
+   trl:[{d:'2026-08-25',t:6,c:5,by:'Hội đồng sàng lọc',n:'Đã thử nghiệm với đối tác'}], docs:['tk','nd','uq','bl'],
+   events:[{d:'2022-10-21',t:'Nộp đơn'},{d:'2022-12-15',t:'Chấp nhận đơn hợp lệ'},{d:'2024-05-27',t:'Công bố đơn'}],
+   deadlines:[{id:'d1',d:D(-3),t:'Nộp yêu cầu thẩm định nội dung (hạn 42 tháng)',done:0}], fees:[{d:'2022-10-21',t:'Phí nộp đơn, phí công bố',a:420000}]}),
+ A({id:'a04', code:'SC-2019-KT-001', type:'SC', name:'Thiết bị đo độ rung kết cấu cầu không dây tự cấp nguồn', appNo:'1-2019-02210', fileDate:'2019-04-08', pubA:'25/09/2020 – số 390', certNo:'1-0031245', grantDate:'2023-02-17', pubB:'27/03/2023 – số 420', expiry:'2039-04-08', classif:'G01M 7/02; H02N 2/18', field:'Xây dựng – quan trắc', summary:'Cảm biến rung thu năng lượng từ dao động của chính kết cấu, truyền dữ liệu không dây tầm xa.', owners:'Trường Kỹ thuật', unit:'Trường Kỹ thuật', origin:'Văn bằng đã có', handler:STAFF[0], stage:8, status:'protected', checked:'2026-08-01',
+   authors:[{n:'Võ Thanh Tùng',u:'Trường Kỹ thuật',p:100,e:'vttung@example.edu.vn',a:1}],
+   trl:[{d:'2024-03-01',t:6,c:4,by:'Chuyên viên SHTT',n:''},{d:'2026-07-15',t:7,c:6,by:'Chuyên viên SHTT',n:'Lắp thử tại 2 công trình'}], docs:['tk','nd','uq','tb','vb','bl'],
+   events:[{d:'2019-04-08',t:'Nộp đơn'},{d:'2023-02-17',t:'Cấp bằng độc quyền sáng chế'},{d:'2026-01-20',t:'Nộp phí duy trì năm thứ 8'}],
+   deadlines:[{id:'d1',d:D(27),t:'Nộp phí duy trì hiệu lực năm thứ 9',done:0}], fees:[{d:'2023-02-20',t:'Phí cấp bằng',a:600000},{d:'2026-01-20',t:'Phí duy trì năm 8',a:1300000}]}),
+ A({id:'a05', code:'GPHI-2021-MT-002', type:'GPHI', name:'Bể sinh học xử lý nước thải chăn nuôi quy mô nông hộ', appNo:'2-2021-00145', fileDate:'2021-02-25', pubA:'25/06/2021 – số 399', certNo:'2-0004512', grantDate:'2024-06-11', pubB:'25/07/2024 – số 436', expiry:'2031-02-25', classif:'C02F 3/28', field:'Môi trường – nông nghiệp', summary:'Bể kỵ khí – hiếu khí ghép module, chi phí thấp, đã ứng dụng tại 3 tỉnh.', owners:'Viện Môi trường', unit:'Viện Môi trường', origin:'Văn bằng đã có', handler:STAFF[3], stage:8, status:'protected', checked:'2026-08-01',
+   authors:[{n:'Mai Hoàng Sơn',u:'Viện Môi trường',p:100,e:'mhson@example.edu.vn',a:1}],
+   trl:[{d:'2026-05-02',t:8,c:6,by:'Chuyên viên SHTT',n:'Đang chuyển giao cho một hợp tác xã'}], docs:['tk','nd','uq','tb','vb','bl'],
+   events:[{d:'2021-02-25',t:'Nộp đơn'},{d:'2024-06-11',t:'Cấp bằng độc quyền giải pháp hữu ích'}],
+   deadlines:[{id:'d1',d:D(74),t:'Nộp phí duy trì hiệu lực năm thứ 6',done:0}], fees:[{d:'2024-06-15',t:'Phí cấp bằng',a:600000}]}),
+ A({id:'a06', code:'NH-2023-KTE-001', type:'NH', name:'UniStart (chữ cách điệu, biểu tượng mũi tên)', appNo:'4-2023-11820', fileDate:'2023-03-30', pubA:'25/05/2023 – số 422', certNo:'4-0451120', grantDate:'2025-01-08', pubB:'25/02/2025 – số 443', expiry:'2033-03-30', classif:'Nhóm 35: hỗ trợ khởi nghiệp, quản lý kinh doanh; Nhóm 41: đào tạo, tổ chức hội thảo', vienna:'27.05.01', colors:'Xanh dương đậm, hồng', disclaim:'Không', summary:'Nhãn hiệu dịch vụ cho chương trình ươm tạo khởi nghiệp.', owners:'Trường Kinh tế', unit:'Trường Kinh tế', origin:'Văn bằng đã có', handler:STAFF[3], stage:5, status:'protected', checked:'2026-08-05',
+   authors:[], docs:['tk','nd','uq','tb','vb','bl'],
+   events:[{d:'2023-03-30',t:'Nộp đơn'},{d:'2025-01-08',t:'Cấp giấy chứng nhận đăng ký nhãn hiệu'}], fees:[{d:'2025-01-10',t:'Phí cấp giấy chứng nhận',a:360000}]}),
+ A({id:'a07', code:'QTG-2025-CN-014', type:'QTG', name:'Phần mềm quản lý phòng thí nghiệm LabTrack', appNo:'5521/2025', fileDate:'2025-05-12', pubA:'15/03/2025 – lưu hành nội bộ', certNo:'6120/2025/QTG', grantDate:'2025-06-20', classif:'Chương trình máy tính', summary:'Phần mềm quản lý thiết bị, lịch sử dụng và vật tư phòng thí nghiệm.', owners:'Trường Công nghệ thông tin', unit:'Trường Công nghệ thông tin', origin:'Văn bằng đã có', handler:STAFF[2], stage:2, status:'protected',
+   authors:[{n:'Ngô Khánh Vy',u:'Trường Công nghệ thông tin',p:50,e:'nkvy@example.edu.vn',a:1},{n:'Lý Thành Đạt',u:'Trường Công nghệ thông tin',p:50,e:'ltdat@example.edu.vn',a:1}],
+   trl:[{d:'2026-04-10',t:8,c:5,by:'Chuyên viên SHTT',n:'Đang dùng tại 4 đơn vị'}], docs:['tk','nd','vb'],
+   events:[{d:'2025-05-12',t:'Nộp hồ sơ'},{d:'2025-06-20',t:'Cấp giấy chứng nhận đăng ký quyền tác giả'}], fees:[{d:'2025-05-12',t:'Lệ phí cấp giấy chứng nhận',a:600000}]}),
+ A({id:'a08', code:'SC-2020-Y-004', type:'SC', name:'Bộ kit phát hiện nhanh vi khuẩn kháng carbapenem', appNo:'1-2020-03366', fileDate:'2020-05-19', pubA:'25/11/2020 – số 392', classif:'C12Q 1/04', summary:'Bộ kit phát hiện enzyme carbapenemase trong 30 phút.', owners:'Khoa Y', unit:'Khoa Y', origin:'Đơn tồn đọng', handler:STAFF[1], stage:5, status:'removed',
+   authors:[{n:'Trịnh Hải Yến',u:'Khoa Y',p:100,e:'',a:0}], docs:['tk','nd','tb'],
+   events:[{d:'2020-05-19',t:'Nộp đơn'},{d:'2022-08-04',t:'Nhận thông báo dự định từ chối'},{d:'2022-10-04',t:'Quá hạn trả lời thông báo'},{d:'2026-10-02',t:'Loại bỏ'}],
+   removal:{reasons:['Quá hạn, không khôi phục được','Không liên lạc được tác giả'],note:'Quá hạn trả lời từ 10/2022, đã hết thời hạn khôi phục. Tác giả chính đã nghỉ công tác.',date:'2026-10-02',ap:'Giám đốc Trung tâm SHTT'}}),
+ A({id:'a09', code:'GPHI-2021-KT-006', type:'GPHI', name:'Khuôn đúc gạch không nung từ tro bay', appNo:'2-2021-00877', fileDate:'2021-10-11', pubA:'25/01/2022 – số 406', classif:'B28B 7/00', summary:'Khuôn đúc nhiều ngăn có cơ cấu tháo nhanh.', owners:'Trường Kỹ thuật', unit:'Trường Kỹ thuật', origin:'Đơn tồn đọng', handler:STAFF[0], stage:5, status:'removed',
+   authors:[{n:'Đoàn Quang Vinh',u:'Trường Kỹ thuật',p:100,e:'dqvinh@example.edu.vn',a:1}], docs:['tk','nd','tb'],
+   events:[{d:'2021-10-11',t:'Nộp đơn'},{d:'2025-03-02',t:'Quyết định từ chối cấp văn bằng'},{d:'2026-10-05',t:'Loại bỏ'}],
+   removal:{reasons:['Có quyết định từ chối cuối cùng','Không đủ khả năng bảo hộ'],note:'Có tài liệu đối chứng công bố trước ngày nộp đơn; tác giả đồng ý không khiếu nại.',date:'2026-10-05',ap:'Giám đốc Trung tâm SHTT'}}),
+ A({id:'a10', code:'SC-2023-KH-009', type:'SC', name:'Vật liệu xúc tác quang TiO2 pha tạp nitơ xử lý thuốc nhuộm', appNo:'1-2023-01902', fileDate:'2023-03-07', classif:'B01J 21/06', field:'Vật liệu – xúc tác', summary:'', owners:'Trường Khoa học tự nhiên', unit:'Trường Khoa học tự nhiên', origin:'Đơn tồn đọng', handler:STAFF[1], stage:1, status:'pursuing', verdict:'Cần sửa đổi, bổ sung',
+   authors:[{n:'Lâm Ngọc Trâm',u:'Trường Khoa học tự nhiên',p:100,e:'lntram@example.edu.vn',a:1}],
+   trl:[{d:'2026-08-28',t:3,c:2,by:'Hội đồng sàng lọc',n:''}], docs:['tk','nd'],
+   events:[{d:'2023-03-07',t:'Nộp đơn'},{d:D(-40),t:'Nhận thông báo thiếu sót hình thức (thiếu giấy ủy quyền)'}],
+   deadlines:[{id:'d1',d:D(12),t:'Bổ sung giấy ủy quyền, sửa thiếu sót hình thức',done:0}], fees:[{d:'2023-03-07',t:'Phí nộp đơn',a:420000}]}),
+ A({id:'a11', code:'KDCN-2024-KT-002', type:'KDCN', name:'Xe điện ba bánh chở hàng nội đô', appNo:'3-2024-01155', fileDate:'2024-07-22', pubA:'25/01/2025 – số 442', classif:'12-11', img:'Bộ 7 ảnh chụp, 2 phương án', summary:'Thùng hàng liền khối, cabin bo tròn, đèn LED dạng thanh ngang.', owners:'Trường Kỹ thuật; Công ty CP Cơ khí Sao Mai', unit:'Trường Kỹ thuật', origin:'Hợp tác với doanh nghiệp, địa phương', handler:STAFF[0], stage:3, status:'pursuing', verdict:'Tiếp tục theo đuổi', checked:'2026-10-01',
+   authors:[{n:'Đoàn Quang Vinh',u:'Trường Kỹ thuật',p:60,e:'dqvinh@example.edu.vn',a:1},{n:'Lưu Hữu Nghĩa',u:'Công ty CP Cơ khí Sao Mai',p:40,e:'',a:1}], docs:['tk','nd','uq','tb','bl'],
+   events:[{d:'2024-07-22',t:'Nộp đơn'},{d:'2024-09-30',t:'Chấp nhận đơn hợp lệ'},{d:'2025-01-25',t:'Công bố đơn'}],
+   deadlines:[{id:'d1',d:D(46),t:'Theo dõi kết quả thẩm định nội dung',done:0}], fees:[{d:'2024-07-22',t:'Phí nộp đơn',a:450000}]}),
+ A({id:'a12', code:'SC-2025-CN-021', type:'SC', name:'Hệ thống tóm tắt văn bản pháp luật tiếng Việt', appNo:'1-2025-09044', fileDate:'2025-11-03', field:'Xử lý ngôn ngữ tự nhiên', pctNo:'PCT/VN2026/050087', pctDate:'2026-10-30', pctRO:'Cục SHTT Việt Nam (RO/VN)', summary:'Mô hình tóm tắt có kiểm soát trích dẫn điều khoản, giảm lỗi bịa nội dung.', owners:'Trường Công nghệ thông tin', applicant:'', unit:'Trường Công nghệ thông tin', origin:'Đơn mới', handler:STAFF[2], stage:3, status:'pursuing', verdict:'Tiếp tục theo đuổi',
+   authors:[{n:'Châu Minh Đức',u:'Trường Công nghệ thông tin',p:100,e:'cmduc@example.edu.vn',a:1}],
+   trl:[{d:'2026-06-30',t:5,c:4,by:'Hội đồng sàng lọc',n:''}], docs:['tk','nd','uq','tb','bl'],
+   events:[{d:'2025-11-03',t:'Nộp đơn'},{d:'2026-01-12',t:'Chấp nhận đơn hợp lệ'}],
+   deadlines:[{id:'d1',d:D(320),t:'Nộp yêu cầu thẩm định nội dung',done:0}], fees:[{d:'2025-11-03',t:'Phí nộp đơn, phí công bố',a:420000}]}),
+ A({id:'a13', code:'GPHI-2016-KT-001', type:'GPHI', name:'Cơ cấu kẹp phôi tự định tâm cho máy phay CNC', appNo:'2-2016-00090', fileDate:'2016-03-02', pubA:'25/05/2016 – số 338', certNo:'2-0001833', grantDate:'2018-05-10', pubB:'25/06/2018 – số 363', expiry:'2026-03-02', classif:'B23Q 3/06', summary:'Cơ cấu kẹp ba chấu dẫn động bằng vít me đối xứng.', owners:'Trường Kỹ thuật', unit:'Trường Kỹ thuật', origin:'Văn bằng đã có', handler:STAFF[0], stage:8, status:'expired',
+   authors:[{n:'Đoàn Quang Vinh',u:'Trường Kỹ thuật',p:100,e:'dqvinh@example.edu.vn',a:1}], docs:['tk','nd','tb','vb'],
+   events:[{d:'2016-03-02',t:'Nộp đơn'},{d:'2018-05-10',t:'Cấp bằng độc quyền giải pháp hữu ích'},{d:'2026-03-02',t:'Hết thời hạn bảo hộ 10 năm'}]}),
+ A({id:'a14', code:'SC-2022-Y-003', type:'SC', name:'Băng gạc nano bạc kháng khuẩn từ chitosan', appNo:'1-2022-05521', fileDate:'2022-08-16', pubA:'25/10/2023 – số 427', classif:'A61L 15/18; A61L 15/46', field:'Vật liệu y sinh', summary:'Băng gạc phủ hạt nano bạc trên nền chitosan, giải phóng ion bạc chậm.', owners:'Khoa Y', agent:'Văn phòng đại diện SHCN Minh Phát', unit:'Khoa Y', origin:'Đơn tồn đọng', handler:STAFF[3], stage:5, status:'pursuing', verdict:'Tiếp tục theo đuổi', checked:'2026-09-15',
+   authors:[{n:'Trịnh Hải Yến',u:'Khoa Y',p:50,e:'',a:0},{n:'Bùi Anh Thư',u:'Khoa Y',p:50,e:'bathu@example.edu.vn',a:1}],
+   trl:[{d:'2026-08-30',t:5,c:4,by:'Hội đồng sàng lọc',n:'Đã thử nghiệm tiền lâm sàng'}], docs:['tk','nd','uq','tb','bl'],
+   events:[{d:'2022-08-16',t:'Nộp đơn'},{d:'2023-10-25',t:'Công bố đơn'},{d:'2025-02-10',t:'Nộp yêu cầu thẩm định nội dung'},{d:D(-50),t:'Nhận thông báo dự định từ chối (thiếu trình độ sáng tạo)'}],
+   deadlines:[{id:'d1',d:D(9),t:'Phản biện thông báo dự định từ chối',done:0}], fees:[{d:'2025-02-10',t:'Phí thẩm định nội dung',a:900000}]}),
+ A({id:'a15', code:'QTG-2026-KTE-003', type:'QTG', name:'Cơ sở dữ liệu doanh nghiệp khởi nghiệp vùng Đông Nam Bộ', appNo:'2210/2026', fileDate:D(-20), classif:'Cơ sở dữ liệu', summary:'', owners:'Trường Kinh tế', unit:'Trường Kinh tế', origin:'Đơn mới', handler:STAFF[3], stage:1, status:'pursuing',
+   authors:[{n:'Phan Thị Ánh',u:'Trường Kinh tế',p:100,e:'ptanh@example.edu.vn',a:1}], docs:['tk','nd'],
+   events:[{d:D(-20),t:'Nộp hồ sơ'}], deadlines:[{id:'d1',d:D(22),t:'Theo dõi yêu cầu bổ sung hồ sơ',done:0}]}),
+ A({id:'a16', code:'SC-2021-MT-005', type:'SC', name:'Phương pháp thu hồi vi nhựa trong nước mặt bằng tuyển nổi', appNo:'1-2021-06610', fileDate:'2021-09-28', classif:'', summary:'', owners:'Viện Môi trường', applicant:'', unit:'Viện Môi trường', origin:'Đơn tồn đọng', handler:STAFF[3], stage:5, status:'pursuing',
+   authors:[{n:'Mai Hoàng Sơn',u:'Viện Môi trường',p:100,e:'mhson@example.edu.vn',a:1}], docs:['tk'],
+   events:[{d:'2021-09-28',t:'Nộp đơn'},{d:'2026-09-16',t:'Chưa đủ hồ sơ để đánh giá, đang tra cứu dữ liệu Cục SHTT'}],
+   deadlines:[{id:'d1',d:D(35),t:'Hoàn tất đối chiếu trạng thái với Cục SHTT',done:0}]}),
+];
+const BSEED = [
+ {id:'TN-2026-01', unit:'Trường Kỹ thuật', giver:'Trần Thị Mai – Phòng KH&CN', receiver:STAFF[0], date:'2026-07-15', note:'Nhận bản giấy và file scan. Một số hồ sơ thiếu chứng từ phí.', ids:['a01','a04','a09','a11','a13']},
+ {id:'TN-2026-02', unit:'Viện Môi trường', giver:'Lê Văn Phong – Văn phòng Viện', receiver:STAFF[3], date:'2026-07-22', note:'Hồ sơ đơn 2021 chỉ còn tờ khai, cần tra cứu thêm.', ids:['a05','a16']},
+ {id:'TN-2026-03', unit:'Khoa Y', giver:'Võ Thị Hạnh – Phòng Tổng hợp', receiver:STAFF[1], date:'2026-08-05', note:'', ids:['a08','a14']},
+ {id:'TN-2026-04', unit:'Trường Khoa học tự nhiên', giver:'Đặng Quốc Bảo – Phòng KH&CN', receiver:STAFF[1], date:'2026-08-12', note:'', ids:['a02','a10']},
+];
+const seed = () => { const arr = seed0(); BSEED.forEach(b => b.ids.forEach(id => { const x = arr.find(a => a.id === id); if (x) x.batch = b.id; })); return arr; };
+const seedBatches = () => BSEED.map(({ids, ...b}) => ({...b}));
+const KEY = 'shtt-hub-integrated-demo-v1';
+let data, batches;
+try { const st = JSON.parse(localStorage.getItem(KEY)); data = st.assets; batches = st.batches; } catch {}
+if (!data) { data = seed(); batches = seedBatches(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({assets: data, batches})); } catch {} };
+/* ---------- Tính toán ---------- */
+const granted = a => a.status === 'protected' || a.status === 'expired' || !!a.certNo;
+const pubIdx = a => { const i = STAGES[a.type].indexOf('Công bố đơn'); return i < 0 ? 99 : i; };
+const fieldsOf = a => FIELDS.filter(f => (!f.only || f.only.includes(a.type)) && !(f.no || []).includes(a.type));
+const needed = (a, f) => f.req === 'r' ? true : f.req === 'P' ? (a.type !== 'QTG' && (a.stage >= pubIdx(a) || granted(a))) : f.req === 'G' ? granted(a) : false;
+const shown = (a, f) => f.req === 'G' ? granted(a) || !!a[f.k] : f.req === 'P' ? needed(a, f) || !!a[f.k] : true;
+const docArisen = (a, k) => k === 'tb' ? a.stage >= 1 : (k === 'qd' || k === 'vb') ? granted(a) : true;
+const docSt = (a, k) => (a.docs[k] && a.docs[k].st) || ((a.type === 'QTG' && (k === 'tb' || k === 'qd')) || k === 'sd' ? 'na' : docArisen(a, k) ? 'miss' : 'none');
+const needDoc = (a, k) => !['none','na'].includes(docSt(a, k));
+const unverified = a => DOC_ORDER.filter(k => docSt(a, k) === 'recv').length;
+function missing(a) {
+  const m = fieldsOf(a).filter(f => needed(a, f) && !a[f.k]).map(f => f.l(a.type));
+  if (!a.authors.length && a.type !== 'NH') m.push('Tác giả');
+  DOC_ORDER.filter(k => docSt(a, k) === 'miss').forEach(k => m.push('Tài liệu: ' + docName(k, a.type)));
+  return m;
+}
+function full(a) {
+  const total = fieldsOf(a).filter(f => needed(a, f)).length + (a.type !== 'NH' ? 1 : 0) + DOC_ORDER.filter(k => needDoc(a, k)).length;
+  return Math.round(100 * (total - missing(a).length) / total);
+}
+const col = c => c === 100 ? 'var(--ok)' : c < 60 ? 'var(--bad)' : 'var(--warn)';
+const openDl = a => (a.deadlines || []).filter(x => !x.done).sort((x,y) => x.d < y.d ? -1 : 1);
+const status = a => a.status;
+const due30 = a => a.status !== 'removed' && a.status !== 'expired' && openDl(a).some(d => days(d.d) <= 30);
+const incomplete = a => a.status !== 'removed' && full(a) < 100;
+const pill = a => `<span class="pill s-${status(a)}">${STATUS[status(a)]}</span>`;
+const lastTrl = a => a.trl.length ? a.trl[a.trl.length-1] : null;
+const dueCls = n => n < 0 ? 'over' : n <= 30 ? 'soon' : 'later';
+const dueTxt = n => n < 0 ? `Quá hạn ${-n} ngày` : n === 0 ? 'Hôm nay' : `Còn ${n} ngày`;
+const mkCode = (type, date, unit) => `${type}-${(date || iso(today)).slice(0,4)}-${{'Trường Kỹ thuật':'KT','Trường Khoa học tự nhiên':'KH','Trường Công nghệ thông tin':'CN','Trường Kinh tế':'KTE','Khoa Y':'Y','Viện Môi trường':'MT'}[unit] || 'X'}-${String(data.length+1).padStart(3,'0')}`;
+const docCell = (a, k) => { const [l, c, sym] = DST[docSt(a, k)]; return `<span class="pill ${c}" title="${esc(docName(k, a.type))}: ${l}">${sym}</span>`; };
+const live = () => visibleData().filter(a => a.status !== 'removed' && a.status !== 'expired');
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400); };
+const bars = (rows, max) => rows.map(([l, n, c]) => `<div class="bar"><span>${esc(l)}</span><div class="track"><i style="width:${100*n/(max||1)}%;background:${c}"></i></div><span class="num">${n}</span></div>`).join('');
+/* ---------- Tổng quan ---------- */
+function vDashboard() {
+   const records = visibleData();
+  const dl = live().flatMap(a => openDl(a).map(d => ({a, d}))).sort((x,y) => x.d.d < y.d.d ? -1 : 1);
+  const due30 = dl.filter(x => days(x.d.d) <= 30).length, over = dl.filter(x => days(x.d.d) < 0).length;
+  const n = s => records.filter(a => a.status === s).length;
+  const back = records.filter(a => a.origin === 'Đơn tồn đọng');
+  const backDone = back.filter(a => a.status !== 'pursuing').length;
+  const incomplete = records.filter(a => a.status !== 'removed' && full(a) < 100).length;
+  const unchecked = records.filter(a => a.status !== 'removed' && a.type !== 'QTG' && !a.checked).length;
+  const byType = Object.keys(TYPES).map(k => [TYPES[k], records.filter(a => a.type === k).length, TYPECOL[k]]);
+  const sCol = {pursuing:'#9C7E61', protected:'#527A66', expired:'#9AA6B3', removed:'#AD6158'};
+  const byUnit = UNITS.map(u => { const r = records.filter(a => a.unit === u); return [u, r.length, Object.keys(sCol).map(s => r.filter(a => a.status === s).length)]; });
+  const maxU = Math.max(...byUnit.map(x => x[1]), 1);
+  const pur = records.filter(a => a.status === 'pursuing');
+  const stage = STAGES.SC.slice(0, 7).map(s => [s, pur.filter(a => (a.type === 'SC' || a.type === 'GPHI') && STAGES[a.type][a.stage] === s).length, 'var(--nav)']);
+  const verdict = [['Tiếp tục theo đuổi','#243447'],['Cần sửa đổi, bổ sung','#9C7E61'],['Chưa đánh giá','#CBD4DE']].map(([v,c]) => [v, pur.filter(a => a.verdict === v).length, c]);
+  const nowY = today.getFullYear();
+  const years = Array.from({length:7}, (_,i) => nowY - 6 + i);
+  const yearVals = years.map(y => records.filter(a => (a.fileDate || '').startsWith(String(y))).length);
+  const maxY=Math.max(...yearVals,1);
+  const metrics=[
+    ['Tổng tài sản',records.length,'assets'],
+    ['Hạn cần xử lý',due30,'deadlines','amber','Trong 30 ngày, gồm cả hạn đã quá'],
+    ['Đã quá hạn',over,'alert','red'],
+    ['Đang theo đuổi',n('pursuing'),'clock','blue'],
+    ['Đã được bảo hộ',n('protected'),'shield','green'],
+    ['Đã loại bỏ',n('removed'),'archive'],
+    ['Đơn tồn đã xử lý',backDone,'check','green'],
+    ['Hồ sơ chưa hoàn thiện',incomplete,'file','amber'],
+    ['Tài liệu chưa xác minh',records.filter(a=>a.status!=='removed').reduce((s,a)=>s+unverified(a),0),'intake','amber','Tài liệu đã nhận, chưa xác minh'],
+    ['Hồ sơ chưa đối chiếu',unchecked,'search','blue','Chưa đối chiếu với dữ liệu Cục SHTT']
+  ];
+  const total=byType.reduce((v,t)=>v+t[1],0);
+  let offset=0;
+  const arcs=byType.map(([label,count,color])=>{
+    if(!count)return '';
+    const pct=count*100/total;
+    const arc=`<circle cx="60" cy="60" r="50" pathLength="100" stroke="${color}" stroke-dasharray="${pct} 100" stroke-dashoffset="-${offset}"><title>${esc(label)}: ${count}</title></circle>`;
+    offset+=pct;return arc;
+  }).join('');
+  return `<div class="top overview"><div><h1>Tổng quan tài sản</h1><p>Cập nhật ${vn(iso(today))} · <a href="#deadlines">${over} hạn đã quá, ${due30-over} hạn trong 30 ngày tới</a></p></div>
+    <div class="row"><a class="btn" href="#ai-lab">${icon('ai-lab')} AI Patent Draft</a><a class="btn pri" href="#assets">${icon('assets')} Xem danh sách</a></div></div>
+  <section class="kpis" aria-label="Chỉ số tài sản">
+    ${metrics.map(([label,value,key,tone='',hint=label])=>`<div class="kpi ${tone}" title="${hint}"><span>${label}</span><div><b>${value}${key==='check'?'<small> / 155</small>':''}</b><i>${icon(key)}</i></div></div>`).join('')}
+  </section>
+  <div class="two charts">
+    <div class="card"><h2>Hồ sơ theo năm nộp</h2><div class="plot">
+      <div class="years">${years.map((y,i)=>`<div title="${y}: ${yearVals[i]} hồ sơ"><div class="column" style="height:${100*yearVals[i]/maxY}%"><b>${yearVals[i]}</b><i></i></div><span>${y}</span></div>`).join('')}</div>
+    </div></div>
+    <div class="card"><h2>Phân loại tài sản SHTT</h2><div class="plot">
+      <div class="distribution"><div class="ring"><svg aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke-width="16"><circle cx="60" cy="60" r="50" stroke="#edf0f4"/>${arcs}</svg><div><b>${total}</b> tài sản</div></div>
+      <div>${byType.map(([label,count,color])=>`<div class="key"><i style="background:${color}"></i>${esc(label)}<b>${count}</b></div>`).join('')}</div></div>
+    </div></div>
+    <div class="card"><h2>Tình trạng xử lý</h2><div class="plot">${bars(Object.entries(sCol).map(([k,c])=>[STATUS[k],n(k),c]),records.length)}</div></div>
+
+    <div class="card"><h2>Đánh giá tiếp tục theo đuổi</h2><div class="plot">${bars(verdict,pur.length)}</div></div>
+    <div class="card"><h2>Phân bố theo đơn vị</h2><div class="plot">
+      ${byUnit.map(([u,c,s]) => `<div class="bar"><span>${esc(u)}</span><div class="track" style="width:${100*c/maxU}%">${s.map((v,i) => `<i title="${Object.values(STATUS)[i]}: ${v}" style="width:${c ? 100*v/c : 0}%;background:${Object.values(sCol)[i]}"></i>`).join('')}</div><span class="num">${c}</span></div>`).join('')}
+      <div class="legend">${Object.entries(sCol).map(([k,c]) => `<span><i style="background:${c}"></i>${STATUS[k]}</span>`).join('')}</div></div></div>
+    <div class="card"><h2>Giai đoạn sáng chế &amp; giải pháp hữu ích</h2><div class="plot">${bars(stage, Math.max(...stage.map(x => x[1])))}</div></div>
+
+  </div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2>Hạn sắp tới</h2><a href="#deadlines">Xem lịch hạn</a></div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Hạn</th><th>Việc cần làm</th><th>Tài sản</th></tr></thead><tbody>
+      ${dl.slice(0, 7).map(x => { const d = days(x.d.d); return `<tr class="click" data-go="${esc(x.a.id)}"><td><span class="due ${dueCls(d)}">${vn(x.d.d)}</span><br><small class="due ${dueCls(d)}">${dueTxt(d)}</small></td><td>${esc(x.d.t)}</td><td>${esc(x.a.name)}</td></tr>`; }).join('') || '<tr><td colspan="3" class="empty">Không có hạn nào</td></tr>'}
+      </tbody></table></div></div>
+  `;
+}
+/* ---------- Danh sách ---------- */
+let F = {q:'', type:'', unit:'', st:'', origin:'', due:false, inc:false, pct:false};
+function vAssets() {
+  const q = F.q.toLowerCase();
+  const rows = visibleData().filter(a => (!F.type || a.type === F.type) && (!F.unit || a.unit === F.unit) && (!F.st || a.status === F.st) && (!F.origin || a.origin === F.origin) && (!F.due || due30(a)) && (!F.inc || incomplete(a)) && (!F.pct || !!a.pctNo)
+    && (!q || [a.name,a.code,a.appNo,a.certNo,a.owners,a.applicant,a.classif,a.authors.map(x => x.n).join(' ')].join(' ').toLowerCase().includes(q)));
+  return `<div class="top"><div><h1>Tài sản</h1><p>${rows.length} / ${visibleData().length} hồ sơ</p></div>${canWrite() ? '<a class="btn pri" href="#new">+ Thêm tài sản</a>' : ''}</div>
+  <div class="card">
+  <div class="filters">
+    <input id="fq" type="search" placeholder="Tìm theo tên, số đơn, số bằng, tác giả, phân loại…" value="${esc(F.q)}" aria-label="Tìm kiếm">
+    <select id="ft" aria-label="Loại tài sản"><option value="">Loại tài sản</option>${Object.entries(TYPES).map(([k,v]) => `<option value="${k}" ${F.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <select id="fs" aria-label="Trạng thái"><option value="">Trạng thái</option>${Object.entries(STATUS).map(([k,v]) => `<option value="${k}" ${F.st === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <select id="fo" aria-label="Nguồn gốc"><option value="">Nguồn gốc</option>${ORIGINS.map(o => `<option ${F.origin === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>
+    <select id="fu" aria-label="Đơn vị quản lý"><option value="">Đơn vị quản lý</option>${UNITS.map(u => `<option ${F.unit === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>
+  </div>
+  <div class="row" style="margin-bottom:12px"><span class="na">Lọc nhanh:</span>
+    <button class="btn sm ${F.due ? 'pri' : ''}" data-chip="due" aria-pressed="${F.due}">Có hạn trong 30 ngày (${visibleData().filter(due30).length})</button>
+    <button class="btn sm ${F.inc ? 'pri' : ''}" data-chip="inc" aria-pressed="${F.inc}">Chưa hoàn thiện (${visibleData().filter(incomplete).length})</button>
+    <button class="btn sm ${F.pct ? 'pri' : ''}" data-chip="pct" aria-pressed="${F.pct}">Có đơn PCT (${visibleData().filter(a => a.pctNo).length})</button></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Tài sản</th><th>Loại</th><th>Số đơn / số bằng</th><th>Đơn vị</th><th>Bước hiện tại</th><th>Hạn gần nhất</th><th>TRL/CRL</th><th>Đầy đủ</th><th>Trạng thái</th></tr></thead><tbody>
+  ${rows.map(a => { const nx = openDl(a)[0]; const t = lastTrl(a); const c = full(a); return `<tr class="click" data-go="${esc(a.id)}">
+    <td><small style="color:var(--mute)">${esc(a.code)}</small><br><b>${esc(a.name)}</b></td>
+    <td>${TYPES[a.type]}</td>
+    <td>${esc(a.appNo) || '<span class="na">Chưa có</span>'}${a.certNo ? `<br><small>Bằng: ${esc(a.certNo)}</small>` : ''}</td>
+    <td>${esc(a.unit)}</td>
+    <td>${esc(STAGES[a.type][a.stage] || '')}</td>
+    <td>${nx && a.status !== 'removed' ? `<span class="due ${dueCls(days(nx.d))}">${vn(nx.d)}</span>${days(nx.d) <= 30 ? `<br><small class="due ${dueCls(days(nx.d))}">${dueTxt(days(nx.d))}</small>` : ''}` : '—'}</td>
+    <td>${t ? `${t.t} / ${t.c}` : '—'}</td>
+    <td><b style="color:${col(c)}">${c}%</b></td>
+    <td>${pill(a)}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Không có hồ sơ phù hợp</td></tr>'}
+  </tbody></table></div></div>`;
+}
+/* ---------- Chi tiết tài sản ---------- */
+function pctBlock(a, fs, rem) {
+  const base = prioBase(a), d12 = addM(base, 12), d30 = addM(base, 30);
+  const head = `<h3 class="grp">Đơn quốc tế PCT (nộp ra nước ngoài)</h3>`;
+  if (!a.pctNo) {
+    const open = a.status === 'pursuing' && base && days(d12) >= 0;
+    return head + `<p class="${open ? '' : 'na'}" style="margin:0">${open ? `Chưa nộp đơn PCT. Muốn bảo hộ ở nước ngoài và hưởng quyền ưu tiên từ đơn này thì phải nộp trước <b class="due ${dueCls(days(d12))}">${vn(d12)}</b> (${dueTxt(days(d12))}).` : base && a.status === 'pursuing' ? `Không nộp PCT. Đã hết hạn 12 tháng hưởng quyền ưu tiên (${vn(d12)}).` : 'Không có'}</p>`;
+  }
+  const n30 = days(d30);
+  return head + `<div class="scroll"><table class="kv"><tbody>
+    ${fs.map(f => `<tr><td>${esc(f.l(a.type))}</td><td>${a[f.k] ? esc(f.d ? vn(a[f.k]) : a[f.k]) : '<span class="na">—</span>'}</td></tr>`).join('')}
+    <tr><td>Ngày ưu tiên</td><td>${vn(base)} <span class="na">(${a.prioDate ? 'theo đơn ưu tiên' : 'ngày nộp đơn Việt Nam'})</span></td></tr>
+    <tr><td>Hạn vào giai đoạn quốc gia (30 tháng)</td><td><b class="due ${a.nat.length ? 'later' : dueCls(n30)}">${vn(d30)}</b> ${a.nat.length ? '<span class="na">· đã vào ' + a.nat.length + ' nước</span>' : `<small class="due ${dueCls(n30)}">${n30 < 0 ? 'Đã qua hạn' : dueTxt(n30)}</small>`}<br><span class="na">Một số nước cho 31 tháng (ví dụ EPO). Kiểm tra lại theo từng nước.</span></td></tr>
+  </tbody></table></div>
+  <div class="row" style="justify-content:space-between;margin:14px 0 6px"><b>Các nước đã vào giai đoạn quốc gia</b>${rem ? '' : '<button class="btn sm" id="addNat">+ Thêm nước</button>'}</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Nước / khu vực</th><th>Số đơn</th><th>Ngày vào</th><th>Trạng thái</th><th>Số bằng</th><th>Đại diện tại nước đó</th><th></th></tr></thead><tbody>
+  ${a.nat.map((x,i) => `<tr><td><b>${esc(NAT[x.c] || x.c)}</b></td><td>${esc(x.no || '—')}</td><td>${x.date ? vn(x.date) : '—'}</td><td>${esc(x.st)}</td><td>${esc(x.cert || '—')}</td><td>${esc(x.agent || '—')}</td><td>${rem ? '' : `<button class="btn sm" data-nat="${i}">Sửa</button>`}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Chưa vào nước nào</td></tr>'}
+  </tbody></table></div>`;
+}
+let PT = 'info';
+function vProfile(id) {
+  const a = visibleData().find(x => x.id === id);
+  if (!a) return '<div class="empty">Không tìm thấy hồ sơ</div>';
+  const st = STAGES[a.type], t = lastTrl(a), c = full(a), miss = missing(a), rem = a.status === 'removed', readOnly = !canWrite();
+  const tabs = [['info','Thông tin'],['life','Vòng đời & hạn'],['docs','Tài liệu'],['trl','TRL – CRL'],['fees','Chi phí']];
+  let body = '';
+  if (PT === 'info') {
+    body = `<div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <span>${a.type === 'QTG' ? '' : a.checked ? `<span class="pill s-protected">Đã đối chiếu với dữ liệu Cục SHTT ngày ${vn(a.checked)}</span>` : '<span class="pill s-urgent">Chưa đối chiếu với dữ liệu Cục SHTT</span>'}</span>
+      ${rem || readOnly ? '' : `<span class="row">${a.type === 'QTG' ? '' : '<button class="btn" id="chk">Đánh dấu đã đối chiếu</button>'}<button class="btn pri" id="edit">Sửa thông tin</button></span>`}</div>
+    ${GROUPS.map(g => { const fs = fieldsOf(a).filter(f => f.g === g && shown(a, f)); if (!fs.length) return ''; if (g === 'Đơn quốc tế PCT') return pctBlock(a, fs, rem || readOnly); if (g !== 'Đơn và văn bằng' && g !== 'Nội dung' && g !== 'Chủ thể' && g !== 'Quản lý' && fs.every(f => !a[f.k])) return `<h3 class="grp">${g}</h3><p class="na" style="margin:0">Không có</p>`; return `<h3 class="grp">${g}</h3><div class="scroll"><table class="kv"><tbody>
+      ${fs.map(f => `<tr><td>${esc(f.l(a.type))}</td><td>${a[f.k] ? `<span style="white-space:pre-line">${esc(f.d ? vn(a[f.k]) : a[f.k])}</span>` : needed(a, f) ? '<span class="miss">Còn thiếu</span>' : '<span class="na">—</span>'}</td></tr>`).join('')}
+      ${g === 'Quản lý' && a.batch ? `<tr><td>Đợt tiếp nhận</td><td><a href="#batch-${esc(a.batch)}">${esc(a.batch)}</a></td></tr>` : ''}
+      ${g === 'Quản lý' && a.status === 'pursuing' ? `<tr><td>Đánh giá khả năng theo đuổi</td><td>${esc(a.verdict)}</td></tr>` : ''}
+      </tbody></table></div>`; }).join('')}
+    <h3 class="grp">${a.type === 'NH' ? 'Người thiết kế (nếu có)' : 'Tác giả'}</h3>
+    <div class="scroll"><table class="stack"><thead><tr><th>Họ tên</th><th>Đơn vị</th><th>Tỷ lệ đóng góp</th><th>Liên hệ</th><th>Còn công tác</th></tr></thead><tbody>
+    ${a.authors.map(x => `<tr><td><b>${esc(x.n)}</b></td><td>${esc(x.u)}</td><td>${x.p}%</td><td>${x.e ? esc(x.e) : '<span class="miss">Chưa có</span>'}</td><td>${x.a ? 'Có' : '<b style="color:var(--bad)">Không</b>'}</td></tr>`).join('') || `<tr><td colspan="5" class="${a.type === 'NH' ? 'empty' : 'empty miss'}">${a.type === 'NH' ? 'Không có' : 'Chưa nhập tác giả'}</td></tr>`}
+    </tbody></table></div>`;
+  }
+  if (PT === 'life') {
+    const cur = a.stage, fin = a.status !== 'pursuing', list = (a.deadlines || []).slice().sort((x,y) => x.d < y.d ? -1 : 1);
+    body = `<div class="steps">${st.map((s,i) => { const done = i < cur || (i === cur && fin); return `<div class="step ${done ? 'done' : i === cur ? 'cur' : ''}"><div class="dot">${done ? '✓' : i+1}</div>${s}${i === cur && !fin ? '<small>Đang ở bước này</small>' : ''}</div>`; }).join('')}</div>
+    ${a.status === 'pursuing' ? `<div class="row" style="margin-bottom:18px"><button class="btn pri" id="adv" ${cur >= st.length-1 ? 'disabled' : ''}>Chuyển sang: ${esc(st[cur+1] || '—')}</button><button class="btn" id="addEv">+ Ghi nhận sự kiện</button><button class="btn" id="addDl">+ Thêm hạn</button></div>` : ''}
+    <div class="two" style="margin:0">
+      <div><h3 style="margin-bottom:8px">Các hạn cần lưu ý</h3>
+      ${list.length ? `<table class="stack"><thead><tr><th>Hạn</th><th>Việc</th><th></th></tr></thead><tbody>${list.map(d => { const n = days(d.d); return `<tr><td><span class="due ${d.done ? 'later' : dueCls(n)}">${vn(d.d)}</span><br><small class="due ${d.done ? 'later' : dueCls(n)}">${d.done ? 'Đã xử lý' : dueTxt(n)}</small></td><td style="${d.done ? 'text-decoration:line-through;color:var(--mute)' : ''}">${esc(d.t)}<br><small class="sample">Nhắc trước 30 và 7 ngày · ${esc(a.handler)}</small></td><td>${d.done || rem ? '' : `<button class="btn sm" data-done="${esc(d.id)}">Đã xử lý</button>`}</td></tr>`; }).join('')}</tbody></table>` : '<p class="sample">Không có hạn nào.</p>'}</div>
+      <div><h3 style="margin-bottom:8px">Diễn biến</h3><ol class="tl">${a.events.slice().reverse().map(e => `<li><time>${vn(e.d)}</time><br>${esc(e.t)}</li>`).join('')}</ol></div>
+    </div>`;
+  }
+  if (PT === 'docs') {
+    const nd = DOC_ORDER.filter(k => needDoc(a, k)), got = nd.filter(k => ['ok','recv'].includes(docSt(a, k))).length, uv = unverified(a);
+    body = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><span><b>${got}/${nd.length}</b> tài liệu cần có đã nhận${uv ? ` · <b style="color:var(--warn)">${uv}</b> chưa xác minh` : ''}</span>
+    ${rem || readOnly ? '' : `<span class="row">${uv ? '<button class="btn" id="verAll">Xác minh tất cả tài liệu đã nhận</button>' : ''}<label class="btn">Tải lên file khác<input id="up" type="file" multiple accept=".pdf,.jpg,.png" style="display:none"></label></span>`}</div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Tài liệu</th><th>Tình trạng</th><th>Số văn bản</th><th>Ngày ban hành</th><th>Phiên bản</th><th>File</th><th></th></tr></thead><tbody>
+    ${DOC_ORDER.map(k => { const d = a.docs[k] || {}, st = docSt(a, k), [l, c] = DST[st]; return `<tr><td><b>${esc(docName(k, a.type))}</b></td><td><span class="pill ${c}">${l}</span></td><td>${esc(d.no || '—')}</td><td>${d.date ? vn(d.date) : '—'}</td><td>${esc(d.ver || '—')}</td><td>${d.file ? `<small>${esc(d.file)}</small>` : '—'}</td><td>${rem || readOnly ? '' : `<button class="btn sm" data-docedit="${k}">Cập nhật</button>`}</td></tr>`; }).join('')}
+    ${(a.uploads || []).map(f => `<tr><td><b>Tài liệu khác</b></td><td><span class="pill s-pursuing">Đã nhận, chưa xác minh</span></td><td>—</td><td>—</td><td>—</td><td><small>${esc(f)}</small></td><td></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="legend" style="margin-top:12px">${Object.values(DST).map(([l,c]) => `<span><span class="pill ${c}">${l}</span></span>`).join('')}</div>`;
+  }
+  if (PT === 'trl') body = `<div class="scroll"><table class="stack"><thead><tr><th>Ngày</th><th>TRL</th><th>CRL</th><th>Người đánh giá</th><th>Ghi chú</th></tr></thead><tbody>
+    ${a.trl.slice().reverse().map(x => `<tr><td>${vn(x.d)}</td><td><b>${x.t}</b></td><td><b>${x.c}</b></td><td>${esc(x.by)}</td><td>${esc(x.n || '—')}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Chưa có lần đánh giá nào</td></tr>'}
+    </tbody></table></div>
+    ${rem || readOnly ? '' : `<form id="trlF" class="f" style="margin-top:16px;align-items:end">
+      <label>TRL (1–9)<select id="tT">${[1,2,3,4,5,6,7,8,9].map(i => `<option ${t && t.t === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
+      <label>CRL (1–9)<select id="tC">${[1,2,3,4,5,6,7,8,9].map(i => `<option ${t && t.c === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
+      <label>Ghi chú<input id="tN" placeholder="Minh chứng, mẫu thử…"></label>
+      <button class="btn pri">Lưu lần đánh giá mới</button></form>`}`;
+  if (PT === 'fees') body = `<h3>Tổng: ${money(a.fees.reduce((s,f) => s + f.a, 0))}</h3>
+    <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Ngày</th><th>Khoản chi</th><th>Số tiền</th><th>Chứng từ</th></tr></thead><tbody>
+    ${a.fees.map(f => `<tr><td>${vn(f.d)}</td><td>${esc(f.t)}</td><td>${money(f.a)}</td><td>Biên lai.pdf</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Chưa có khoản phí nào</td></tr>'}
+    </tbody></table></div>`;
+  return `<p style="margin:0 0 10px"><a href="#assets">← Danh sách tài sản</a></p>
+  ${rem ? `<div class="alert"><div class="row" style="justify-content:space-between"><h3 style="color:var(--bad)">Đã loại bỏ ngày ${vn(a.removal.date)}</h3>${canWrite() ? '<button class="btn sm" id="restore">Khôi phục về Đang theo đuổi</button>' : ''}</div>
+    <p style="margin:8px 0 4px"><b>Lý do:</b> ${a.removal.reasons.map(esc).join('; ')}</p><p style="margin:0">${esc(a.removal.note)}</p><p class="sample" style="margin:6px 0 0">Phê duyệt: ${esc(a.removal.ap)}</p></div>` : ''}
+   ${a.removalProposal && a.status === 'pursuing' ? `<section class="approval-box"><b>Đề xuất loại bỏ đang chờ lãnh đạo</b><p>Lý do: ${a.removalProposal.reasons.map(esc).join('; ')}. ${esc(a.removalProposal.note)}</p>${canApprove() ? '<button class="btn pri" id="approveRemoval">Phê duyệt loại bỏ</button> <button class="btn" id="rejectRemoval">Từ chối đề xuất</button>' : '<span class="proposal">Chờ phê duyệt</span>'}</section>` : ''}
+   <div class="card" style="margin-bottom:16px"><div class="hdr"><div>
+    <div class="row" style="margin-bottom:8px">${pill(a)}<span class="pill s-plain">${TYPES[a.type]}</span>${a.status === 'pursuing' && a.verdict !== 'Chưa đánh giá' ? `<span class="pill s-plain">${esc(a.verdict)}</span>` : ''}</div>
+    <h1>${esc(a.name)}</h1>
+    <div class="meta"><span>Mã <b>${esc(a.code)}</b></span><span>${a.type === 'QTG' ? 'Số hồ sơ' : 'Số đơn'} <b>${esc(a.appNo) || 'chưa có'}</b></span>${a.certNo ? `<span>Số bằng <b>${esc(a.certNo)}</b></span>` : ''}<span>Chủ sở hữu <b>${esc(a.owners)}</b></span><span>Phụ trách <b>${esc(a.handler)}</b></span></div>
+     ${['SC','GPHI'].includes(a.type) ? `<p style="margin:12px 0 0"><button class="btn sm pri" data-ai-open="${esc(a.id)}">✧ Xem thử tạo bản thảo bằng AI</button></p>` : ''}
+    ${miss.length && !rem ? `<p class="sample" style="margin:10px 0 0"><span class="pill s-urgent">Chưa hoàn thiện</span> <b style="color:var(--bad)">Còn thiếu:</b> ${miss.map(esc).join(' · ')}</p>` : ''}
+  </div><div>
+    <div class="gauges"><div class="gauge"><b>${t ? t.t : '—'}</b><span>TRL</span></div><div class="gauge"><b>${t ? t.c : '—'}</b><span>CRL</span></div><div class="gauge"><b style="color:${col(c)}">${c}%</b><span>Đầy đủ</span></div></div>
+    ${a.status === 'pursuing' && canWrite() ? '<button class="btn" id="rm" style="margin-top:10px;width:100%;color:var(--bad);border-color:var(--bad);justify-content:center">Đề xuất loại bỏ…</button>' : ''}
+  </div></div></div>
+  <div class="card"><div class="tabs">${tabs.map(([k,l]) => `<button data-pt="${k}" class="${PT === k ? 'on' : ''}">${l}</button>`).join('')}</div>${body}</div>`;
+}
+/* ---------- Lịch hạn ---------- */
+let DF = 'open';
+function vDeadlines() {
+  const all = live().flatMap(a => (a.deadlines || []).map(d => ({a, d})))
+    .filter(x => DF === 'all' || (DF === 'open' ? !x.d.done : DF === 'soon' ? !x.d.done && days(x.d.d) <= 30 : x.d.done))
+    .sort((x,y) => x.d.d < y.d.d ? -1 : 1);
+  const groups = {}; all.forEach(x => (groups[x.d.d.slice(0,7)] ||= []).push(x));
+  return `<div class="top"><div><h1>Lịch hạn</h1><p>Hạn của các đơn đang theo đuổi và văn bằng còn hiệu lực</p></div></div>
+  <div class="card"><div class="tabs">${[['open','Chưa xử lý'],['soon','Trong 30 ngày'],['done','Đã xử lý'],['all','Tất cả']].map(([k,l]) => `<button data-df="${k}" class="${DF === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  ${Object.entries(groups).map(([m, xs]) => `<h3 style="margin:16px 0 6px">Tháng ${m.slice(5)}/${m.slice(0,4)}</h3>
+    <div class="scroll"><table class="stack"><thead><tr><th>Ngày</th><th>Việc cần làm</th><th>Tài sản</th><th>Phụ trách</th><th></th></tr></thead><tbody>
+    ${xs.map(({a,d}) => { const n = days(d.d); return `<tr><td><span class="due ${d.done ? 'later' : dueCls(n)}">${vn(d.d)}</span><br><small class="due ${d.done ? 'later' : dueCls(n)}">${d.done ? 'Đã xử lý' : dueTxt(n)}</small></td><td>${esc(d.t)}</td><td><a href="#${esc(a.id)}">${esc(a.name)}</a></td><td>${esc(a.handler)}</td><td>${d.done ? '' : `<button class="btn sm" data-done2="${esc(a.id)}|${esc(d.id)}">Đã xử lý</button>`}</td></tr>`; }).join('')}
+    </tbody></table></div>`).join('') || '<div class="empty">Không có hạn nào</div>'}</div>`;
+}
+/* ---------- Tiếp nhận hồ sơ ---------- */
+const inBatch = b => visibleData().filter(a => a.batch === b.id);
+function vIntake() {
+  const rows = visibleBatches().slice().sort((x,y) => x.date < y.date ? 1 : -1);
+  const all = visibleData().filter(a => a.batch);
+  return `<div class="top"><div><h1>Tiếp nhận hồ sơ</h1><p>Các đợt nhận bàn giao hồ sơ từ đơn vị và bảng kiểm tài liệu thực nhận</p></div>${canWrite() ? '<a class="btn pri" href="#intake-new">+ Đợt tiếp nhận mới</a>' : ''}</div>
+  <div class="kpis">
+    <div class="kpi"><b>${batches.length}</b><span>Đợt tiếp nhận</span></div>
+    <div class="kpi"><b>${all.length}</b><span>Hồ sơ đã nhận</span></div>
+    <div class="kpi"><b>${all.filter(a => a.status !== 'removed' && full(a) < 100).length}</b><span>Hồ sơ chưa hoàn thiện</span></div>
+    <div class="kpi"><b>${all.reduce((s,a) => s + DOC_ORDER.filter(k => docSt(a, k) === 'miss').length, 0)}</b><span>Tài liệu còn thiếu</span></div>
+    <div class="kpi"><b>${all.reduce((s,a) => s + unverified(a), 0)}</b><span>Tài liệu chưa xác minh</span></div>
+  </div>
+  <div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Mã đợt</th><th>Đơn vị bàn giao</th><th>Người bàn giao</th><th>Người tiếp nhận</th><th>Ngày nhận</th><th>Số hồ sơ</th><th>Hoàn thiện</th><th>Tài liệu thiếu</th><th>Chưa xác minh</th></tr></thead><tbody>
+  ${rows.map(b => { const as = inBatch(b), ok = as.filter(a => full(a) === 100).length; return `<tr class="click" data-go="batch-${esc(b.id)}"><td><b>${esc(b.id)}</b></td><td>${esc(b.unit)}</td><td>${esc(b.giver)}</td><td>${esc(b.receiver)}</td><td>${vn(b.date)}</td><td>${as.length}</td><td><b style="color:${col(as.length ? Math.round(100*ok/as.length) : 100)}">${ok}/${as.length}</b></td><td>${as.reduce((s,a) => s + DOC_ORDER.filter(k => docSt(a, k) === 'miss').length, 0)}</td><td>${as.reduce((s,a) => s + unverified(a), 0)}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Chưa có đợt tiếp nhận nào</td></tr>'}
+  </tbody></table></div></div>`;
+}
+function vBatch(id) {
+  const b = visibleBatches().find(x => x.id === id);
+  if (!b) return '<div class="empty">Không tìm thấy đợt tiếp nhận</div>';
+  const as = inBatch(b);
+  return `<p style="margin:0 0 10px"><a href="#intake">← Tiếp nhận hồ sơ</a></p>
+  <div class="top"><div><h1>Đợt ${esc(b.id)}</h1><p>${esc(b.unit)} · nhận ngày ${vn(b.date)}</p></div></div>
+  <div class="two"><div class="card"><table class="kv"><tbody>
+    <tr><td>Đơn vị bàn giao</td><td>${esc(b.unit)}</td></tr><tr><td>Người bàn giao</td><td>${esc(b.giver)}</td></tr>
+    <tr><td>Người tiếp nhận</td><td>${esc(b.receiver)}</td></tr><tr><td>Ngày tiếp nhận</td><td>${vn(b.date)}</td></tr>
+    <tr><td>Ghi chú</td><td>${esc(b.note || '—')}</td></tr></tbody></table></div>
+    <div class="card"><h2>Tình trạng đợt này</h2>
+      ${bars([['Hồ sơ đã hoàn thiện', as.filter(a => full(a) === 100).length, 'var(--ok)'], ['Hồ sơ chưa hoàn thiện', as.filter(a => full(a) < 100).length, 'var(--warn)']], as.length)}
+      ${bars([['Tài liệu đã xác minh', as.reduce((s,a) => s + DOC_ORDER.filter(k => docSt(a, k) === 'ok').length, 0), 'var(--ok)'], ['Chưa xác minh', as.reduce((s,a) => s + unverified(a), 0), 'var(--accent)'], ['Còn thiếu', as.reduce((s,a) => s + DOC_ORDER.filter(k => docSt(a, k) === 'miss').length, 0), 'var(--bad)']], Math.max(1, ...as.map(a => DOC_ORDER.length)) * as.length)}
+    </div></div>
+  <div class="card"><h2 style="margin-bottom:10px">Bảng kiểm tài liệu</h2>
+  <div class="scroll"><table class="mx"><thead><tr><th>Hồ sơ</th>${DOC_ORDER.map(k => `<th>${DOC_SHORT[k]}</th>`).join('')}<th>Đầy đủ</th></tr></thead><tbody>
+  ${as.map(a => `<tr class="click" data-go="${esc(a.id)}" data-ptn="docs"><td><b>${esc(a.name)}</b><br><small class="na">${TYPES[a.type]} · ${esc(a.appNo) || 'chưa có số đơn'}</small><br><span style="display:inline-block;margin-top:6px">${a.status === 'removed' || !canWrite() ? '' : `<button class="btn sm ${full(a) < 100 ? 'pri' : ''}" data-fill="${esc(a.id)}">${full(a) < 100 ? 'Bổ sung thông tin' : 'Sửa thông tin'}</button>`}</span></td>${DOC_ORDER.map(k => `<td>${docCell(a, k)}</td>`).join('')}<td><b style="color:${col(full(a))}">${full(a)}%</b></td></tr>`).join('') || `<tr><td colspan="${DOC_ORDER.length + 2}" class="empty">Chưa có hồ sơ</td></tr>`}
+  </tbody></table></div>
+  <div class="legend" style="margin-top:12px">${Object.values(DST).map(([l,c,sym]) => `<span><span class="pill ${c}">${sym}</span>${l}</span>`).join('')}</div>
+  <p class="sample" style="margin:8px 0 0">Bấm "Bổ sung thông tin" để điền tiếp các trường còn thiếu; bấm vào tên hồ sơ để cập nhật tình trạng từng tài liệu.</p></div>`;
+}
+const INTAKE_DOCS = ['tk','nd','uq','tb','vb','bl'];
+const intakeRow = () => `<tr class="irow"><td><input data-i="name" placeholder="Tên tài sản" aria-label="Tên tài sản"></td>
+  <td><select data-i="type" aria-label="Loại">${Object.entries(TYPES).map(([k,v]) => `<option value="${k}">${v}</option>`).join('')}</select></td>
+  <td><input data-i="appNo" aria-label="Số đơn"></td><td><input data-i="fileDate" type="date" aria-label="Ngày nộp"></td><td><input data-i="certNo" aria-label="Số bằng"></td>
+  ${INTAKE_DOCS.map(k => `<td><input type="checkbox" data-d="${k}" aria-label="${DOC_SHORT[k]}" style="width:20px;height:20px;min-height:0"></td>`).join('')}</tr>`;
+function vIntakeNew() {
+   if (!canWrite()) return vDenied();
+  return `<p style="margin:0 0 10px"><a href="#intake">← Tiếp nhận hồ sơ</a></p>
+  <div class="top"><div><h1>Đợt tiếp nhận mới</h1><p>Ghi lại những gì thực nhận. Mỗi dòng thành một hồ sơ ở trạng thái chưa hoàn thiện, bổ sung dần sau.</p></div></div>
+  <form id="inF" class="card"><div class="f">
+    <label><span class="req">Đơn vị bàn giao</span><select id="iUnit">${UNITS.map(u => `<option>${esc(u)}</option>`).join('')}</select></label>
+    <label><span class="req">Người bàn giao</span><input id="iGiver" placeholder="Họ tên – phòng/ban" required></label>
+    <label><span class="req">Người tiếp nhận</span><select id="iRecv">${STAFF.map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
+    <label><span class="req">Ngày tiếp nhận</span><input id="iDate" type="date" value="${iso(today)}" required></label>
+    <label class="wide">Ghi chú<input id="iNote" placeholder="Hình thức nhận (bản giấy, file), tình trạng chung…"></label>
+  </div>
+  <h3 class="grp">Danh sách hồ sơ nhận được</h3>
+  <p class="na" style="margin:0 0 8px">Đánh dấu tài liệu thực nhận. Tài liệu đánh dấu được ghi là "Đã nhận, chưa xác minh"; tài liệu không đánh dấu được ghi là "Thiếu" (hoặc "Chưa phát sinh" nếu hồ sơ chưa tới bước đó).</p>
+  <div class="scroll"><table id="iTbl" class="mx"><thead><tr><th>Tên tài sản *</th><th>Loại</th><th>Số đơn</th><th>Ngày nộp</th><th>Số bằng</th>${INTAKE_DOCS.map(k => `<th>${DOC_SHORT[k]}</th>`).join('')}</tr></thead><tbody>${intakeRow()}${intakeRow()}${intakeRow()}</tbody></table></div>
+  <div class="row" style="margin-top:12px"><button type="button" class="btn" id="addRow">+ Thêm dòng</button></div>
+  <p id="iErr" style="color:var(--bad)"></p>
+  <div class="row"><button class="btn acc">Lưu đợt tiếp nhận</button></div></form>`;
+}
+/* ---------- Form dùng chung (thêm mới / sửa) ---------- */
+function formFields(a, type) {
+  return GROUPS.map(g => {
+    const fs = FIELDS.filter(f => f.g === g && (!f.only || f.only.includes(type)) && !(f.no || []).includes(type));
+    if (!fs.length) return '';
+    const hint = g === 'Quyền ưu tiên' ? '<p class="na wide" style="margin:-6px 0 0">Chỉ điền nếu đơn này hưởng quyền ưu tiên từ một đơn nộp trước đó.</p>' : g === 'Đơn quốc tế PCT' ? '<p class="na wide" style="margin:-6px 0 0">Điền khi đã dùng đơn này làm căn cứ nộp đơn quốc tế PCT ra nước ngoài (trong 12 tháng từ ngày ưu tiên). Các nước đã vào giai đoạn quốc gia nhập ở trang chi tiết.</p>' : '';
+    return `<h3 class="grp wide">${g}</h3>${hint}${fs.map(f => {
+      const lab = `<span class="${f.hard ? 'req' : f.req === 'r' ? 'need' : ''}">${esc(f.l(type))}${f.req === 'P' && type !== 'QTG' ? ' (khi đã công bố)' : f.req === 'G' ? ' (khi đã cấp)' : ''}</span>`;
+      const v = esc(a[f.k] || '');
+      const req = f.hard ? 'required' : '';
+      const ctl = f.opts ? `<select data-k="${f.k}">${f.opts.map(o => `<option ${a[f.k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`
+        : f.t ? `<textarea data-k="${f.k}" rows="3" ${req}>${v}</textarea>`
+        : `<input data-k="${f.k}" ${f.d ? 'type="date"' : ''} value="${v}" ${req}>`;
+      return `<label class="${f.wide || f.t ? 'wide' : ''}">${lab}${ctl}</label>`;
+    }).join('')}`;
+  }).join('');
+}
+const readForm = (root, a) => root.querySelectorAll('[data-k]').forEach(el => { a[el.dataset.k] = el.value.trim(); });
+function vNew() {
+   if (!canWrite()) return vDenied();
+  return `<div class="top"><div><h1>Thêm tài sản</h1><p>Chỉ bắt buộc ô có dấu <span style="color:var(--acc)">*</span>. Ô có dấu <b style="color:var(--warn)">•</b> cần để hồ sơ hoàn thiện: có thể lưu trước, bổ sung sau. Nhận nhiều hồ sơ một lúc thì dùng <a href="#intake-new">Tiếp nhận hồ sơ</a>.</p></div></div>
+  <form id="newF" class="card"><div class="f">
+    <label><span class="req">Loại tài sản</span><select id="nType">${Object.entries(TYPES).map(([k,v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+    <label><span class="req">Bước hiện tại</span><select id="nStage"></select></label>
+    <div id="nBox" class="f wide"></div>
+    <h3 class="grp wide">Tác giả</h3>
+    <label class="wide">Họ tên tác giả, cách nhau bằng dấu chấm phẩy<input id="nAuth"></label>
+    <h3 class="grp wide">Hạn gần nhất (nếu có)</h3>
+    <label>Ngày<input id="nDl" type="date"></label>
+    <label>Việc cần làm<input id="nDlT" placeholder="Ví dụ: Trả lời thông báo thẩm định"></label>
+  </div>
+  <div class="row" style="margin-top:20px"><button class="btn acc">Lưu tài sản</button></div></form>`;
+}
+/* ---------- Hộp thoại ---------- */
+const ov = $('#ov'), dlg = $('#dlg');
+let opener;
+const closeDlg = () => {
+  if(!ov.classList.contains('show'))return;
+  ov.classList.remove('show');
+  appShell.inert=false;
+  (opener?.isConnected ? opener : view).focus({preventScroll:true});
+};
+dlg.addEventListener('keydown', e=>{
+  if(e.key!=='Tab') return;
+  const fields=[...dlg.querySelectorAll('input,textarea,select,button,a[href]')].filter(x=>!x.disabled&&x.getClientRects().length);
+  const first=fields[0],last=fields.at(-1);
+  if(document.activeElement===(e.shiftKey?first:last)){
+    e.preventDefault(); (e.shiftKey?last:first).focus();
+  }
+});
+ov.addEventListener('click', e => { if (e.target === ov) closeDlg(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDlg(); });
+function openDlg(html, onSubmit) {
+  opener=document.activeElement;
+  appShell.inert=true;
+  dlg.innerHTML = html;
+  dlg.setAttribute('aria-label',dlg.querySelector('h2,h3')?.textContent||'Cập nhật hồ sơ');
+  dlg.scrollTop=0; ov.classList.add('show');
+  const f = dlg.querySelector('form'); f.querySelector('input,select,textarea')?.focus();
+  dlg.querySelector('[data-x]')?.addEventListener('click', closeDlg);
+  f.addEventListener('submit', e => { e.preventDefault(); if (onSubmit(f) !== false) closeDlg(); });
+}
+const btns = ok => `<div class="row wide" style="margin-top:6px"><button class="btn pri">${ok}</button><button type="button" class="btn" data-x>Hủy</button></div>`;
+function editDlg(a) {
+  openDlg(`<form class="f"><h2 class="wide">Sửa thông tin</h2>${formFields(a, a.type)}
+    ${a.status === 'pursuing' ? `<label class="wide">Đánh giá khả năng theo đuổi<select id="eV">${VERDICT.map(v => `<option ${a.verdict === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}${btns('Lưu')}</form>`, f => {
+      readForm(f, a); if (f.querySelector('#eV')) a.verdict = f.querySelector('#eV').value; syncPct(a);
+      a.events.push({d: iso(today), t: 'Cập nhật thông tin'}); save(); render(); toast('Đã lưu');
+    });
+}
+function docDlg(a, k) {
+  const d = a.docs[k] || {}, st = docSt(a, k);
+  openDlg(`<form class="f"><h2 class="wide">${esc(docName(k, a.type))}</h2>
+    <label class="wide">Tình trạng<select id="dS">${Object.entries(DST).map(([v,[l]]) => `<option value="${v}" ${st === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label>Số văn bản<input id="dNo" value="${esc(d.no || '')}"></label>
+    <label>Ngày ban hành<input id="dDate" type="date" value="${esc(d.date || '')}"></label>
+    <label>Phiên bản<input id="dVer" value="${esc(d.ver || '')}" placeholder="Bản gốc, bản sửa đổi lần 1…"></label>
+    <label>File<input id="dFile" type="file" accept=".pdf,.jpg,.png"></label>
+    ${d.file ? `<p class="na wide" style="margin:0">File hiện tại: ${esc(d.file)}</p>` : ''}${btns('Lưu')}</form>`, f => {
+      const file = f.querySelector('#dFile').files[0];
+      let ns = f.querySelector('#dS').value;
+      if (file && (ns === 'miss' || ns === 'none')) ns = 'recv';
+      a.docs[k] = {st: ns, no: f.querySelector('#dNo').value.trim(), date: f.querySelector('#dDate').value, ver: f.querySelector('#dVer').value.trim(), file: file ? file.name : d.file || ''};
+      if (ns !== st) a.events.push({d: iso(today), t: `${docName(k, a.type)}: ${DST[ns][0]}`});
+      save(); render(); toast('Đã cập nhật tài liệu');
+    });
+}
+function natDlg(a, i) {
+  const x = i == null ? {c:'US', st:'Đã nộp'} : a.nat[i];
+  openDlg(`<form class="f"><h2 class="wide">${i == null ? 'Thêm nước vào giai đoạn quốc gia' : 'Sửa: ' + esc(NAT[x.c] || x.c)}</h2>
+    <label><span class="req">Nước / khu vực</span><select id="nC">${Object.entries(NAT).map(([k,v]) => `<option value="${k}" ${x.c === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label>Số đơn tại nước đó<input id="nNo" value="${esc(x.no || '')}"></label>
+    <label>Ngày vào giai đoạn quốc gia<input id="nD" type="date" value="${esc(x.date || '')}"></label>
+    <label>Trạng thái<select id="nS">${NATST.map(v => `<option ${x.st === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label>Số bằng (nếu đã cấp)<input id="nCert" value="${esc(x.cert || '')}"></label>
+    <label>Đại diện tại nước đó<input id="nAg" value="${esc(x.agent || '')}"></label>
+    ${i == null ? '' : '<label class="chk wide"><input type="checkbox" id="nDel">Xóa nước này khỏi danh sách</label>'}${btns('Lưu')}</form>`, f => {
+      const q = s => f.querySelector(s);
+      if (q('#nDel')?.checked) { a.nat.splice(i, 1); }
+      else { const v = {c: q('#nC').value, no: q('#nNo').value.trim(), date: q('#nD').value, st: q('#nS').value, cert: q('#nCert').value.trim(), agent: q('#nAg').value.trim()};
+        if (i == null) { a.nat.push(v); a.events.push({d: v.date || iso(today), t: 'Vào giai đoạn quốc gia: ' + (NAT[v.c] || v.c)}); } else a.nat[i] = v; }
+      syncPct(a); save(); render(); toast('Đã lưu');
+    });
+}
+function removeDlg(a) {
+  openDlg(`<form class="f" style="grid-template-columns:1fr"><h2>Đề xuất loại bỏ tài sản</h2>
+    <div><b class="req">Lý do</b>${REASONS.map((r,i) => `<label class="chk"><input type="checkbox" value="${i}">${esc(r)}</label>`).join('')}</div>
+    <label><span class="req">Diễn giải</span><textarea id="rNote" rows="3" required></textarea></label>
+    <p class="simnote">Lãnh đạo sẽ duyệt ở chế độ xem Lãnh đạo / Admin.</p>
+    <label>Văn bản căn cứ (demo, chưa lưu file)<input type="file"></label>
+    <p id="rErr" style="color:var(--bad);margin:0"></p>${btns('Gửi đề xuất')}</form>`, f => {
+      const rs = [...f.querySelectorAll('input[type=checkbox]:checked')].map(x => REASONS[+x.value]);
+      if (!rs.length) { f.querySelector('#rErr').textContent = 'Cần chọn ít nhất một lý do.'; return false; }
+      a.removalProposal = {reasons: rs, note: f.querySelector('#rNote').value, date: iso(today), proposedBy: 'Chuyên viên SHTT (demo)'};
+      a.events.push({d: iso(today), t: 'Đề xuất loại bỏ — chờ lãnh đạo phê duyệt'}); save(); render(); toast('Đã gửi đề xuất (demo)');
+    });
+}
+function eventDlg(a, withDl) {
+  openDlg(`<form class="f" style="grid-template-columns:1fr"><h2>${withDl ? 'Thêm hạn' : 'Ghi nhận sự kiện'}</h2>
+    <label><span class="req">Ngày</span><input id="eD" type="date" value="${iso(today)}" required></label>
+    <label><span class="req">${withDl ? 'Việc cần làm' : 'Nội dung'}</span><input id="eT" required></label>${btns('Lưu')}</form>`, f => {
+      const d = f.querySelector('#eD').value, t = f.querySelector('#eT').value;
+      if (withDl) a.deadlines.push({id: 'd' + Date.now(), d, t, done: 0}); else a.events.push({d, t});
+      a.events.sort((x,y) => x.d < y.d ? -1 : 1); save(); render(); toast('Đã lưu');
+    });
+}
+/* ---------- Mô phỏng phân hệ AI và quản trị ---------- */
+function vDenied() {
+  return `<section class="role-denied"><h2>Góc nhìn chỉ xem</h2><p>Vai trò hiện tại không được phép tạo hoặc cập nhật hồ sơ. Hãy thử chuyển sang Chuyên viên SHTT để xem thao tác chỉnh sửa.</p><a href="#dashboard" class="btn pri">Về Tổng quan</a></section>`;
+}
+function vAdmin() {
+  if (demoRole !== 'admin') return vDenied();
+  return `<div class="top"><div><h1>Quản trị & phân quyền</h1><p>Mô hình quyền dự kiến theo brief; chưa có tài khoản thật hoặc backend phân quyền.</p></div></div>
+  <section class="card"><h2 style="margin-bottom:15px">Bốn vai trò của hệ thống</h2><div class="scroll"><table><thead><tr><th>Vai trò</th><th>Xem</th><th>Sửa hồ sơ</th><th>Loại bỏ</th><th>Quản trị</th></tr></thead><tbody>
+  <tr><td><b>Admin</b></td><td>Toàn bộ</td><td>Có</td><td>Cấu hình và giám sát</td><td>Có</td></tr>
+  <tr><td><b>Chuyên viên SHTT</b></td><td>Toàn bộ</td><td>Có</td><td>Đề xuất</td><td>Không</td></tr>
+  <tr><td><b>Lãnh đạo</b></td><td>Toàn bộ</td><td>Chỉ xem</td><td>Phê duyệt</td><td>Không</td></tr>
+  <tr><td><b>Đầu mối đơn vị</b></td><td>Đơn vị mình</td><td>Chỉ xem (v1)</td><td>Không</td><td>Không</td></tr>
+  </tbody></table></div></section>
+  <div class="mod-grid"><section class="mod-card"><span class="feature-tag">Sau khi có backend</span><h3>Tài khoản và đăng nhập</h3><p>SSO hoặc đăng nhập xác minh; role/đơn vị phải được kiểm tra bằng API và database. Chuyển vai trò trong demo không cấp quyền thật.</p></section><section class="mod-card"><span class="feature-tag">Quy tắc nghiệp vụ</span><h3>Quy tắc tính hạn</h3><p>Cấu hình bởi Admin, chỉ áp dụng sau khi chuyên viên pháp lý xác nhận. Nhật ký thay đổi và cảnh báo có người phụ trách.</p></section></div>
+  <section class="card"><h2>Đề xuất loại bỏ đang chờ</h2><p class="simnote">Chuyển góc nhìn sang Lãnh đạo để thử phê duyệt tại trang chi tiết hồ sơ.</p>${data.filter(a=>a.removalProposal && a.status==='pursuing').map(a=>`<p><a href="#${esc(a.id)}">${esc(a.code)} — ${esc(a.name)}</a></p>`).join('')||'<p class="simnote">Chưa có đề xuất nào. Hãy thử đề xuất khi ở vai trò Chuyên viên SHTT.</p>'}</section>`;
+}
+function vAiLab() {
+  const eligible = visibleData().filter(a => ['SC','GPHI'].includes(a.type));
+  const a = eligible.find(x => x.id === aiAssetId) || eligible[0];
+  if (!a) return '<section class="card"><h2>Chưa có hồ sơ sáng chế để mô phỏng</h2></section>';
+  aiAssetId = a.id;
+  const m = missing(a), complete = full(a);
+  let preview = '';
+  if (aiPanel === 'draft') preview = `<div class="ai-preview"><span class="proposal">DRAFT · CHƯA KIỂM CHỨNG</span><h3>Patent Draft — Demo</h3><p><b>Title:</b> ${esc(a.name)}</p><p><b>Technical field:</b> ${esc(a.field || 'Cần xác định từ tài liệu nguồn')}</p><h3>Background</h3><p class="na">[Cần trích nguồn từ nghiên cứu thực tế và đối chiếu với giải pháp đã biết.]</p><h3>Summary</h3><p>${esc(a.summary || '[Chưa có mô tả trong hồ sơ mẫu.]')}</p><h3>Detailed description</h3><p class="na">[Nội dung chi tiết sẽ được biên soạn và kiểm tra khi dữ liệu đủ điều kiện, chỉ có placeholder trong bản mô phỏng.]</p><div class="ai-note">Claims generation: OFF. Đây không phải bản thảo sáng chế thật hay tư vấn pháp lý.</div></div>`;
+  if (aiPanel === 'annotated') preview = `<div class="ai-preview"><span class="proposal">ANNOTATED DRAFT · DEMO</span><h3>Điểm cần rà soát</h3><p>1. <span class="ai-bad">Cần bằng chứng:</span> Mô tả kỹ thuật phải gắn với nghiên cứu nguồn.</p><p>2. <span class="ai-bad">Cần xác minh:</span> Tác giả và chủ sở hữu có quyền cung cấp tài liệu cho quy trình AI.</p><p>3. <span class="ai-bad">Cần bổ sung:</span> ${m.length ? esc(m.slice(0,5).join('; ')) : 'Đối chiếu dữ liệu hiện có với bản gốc.'}</p><p>4. <span class="ai-bad">Chưa kiểm chứng:</span> Tính mới, trình độ sáng tạo và khả năng áp dụng công nghiệp.</p></div>`;
+  if (aiPanel === 'analysis') preview = `<div class="ai-preview"><span class="proposal">ANALYSIS REPORT · DEMO</span><h3>Tình trạng hồ sơ</h3><p><b>Loại:</b> ${esc(TYPES[a.type])}</p><p><b>Mức đầy đủ minh họa:</b> ${complete}%</p><p><b>Chưa có hoặc cần kiểm tra:</b> ${m.length ? esc(m.slice(0,9).join('; ')) : 'Không thiếu theo kiểm tra dữ liệu giả lập; chưa đồng nghĩa tài liệu pháp lý hợp lệ.'}</p><h3>Kết luận minh họa</h3><p>Chưa thể kết luận tính mới, khả năng cấp bằng hoặc chất lượng bản mô tả vì chưa chạy đánh giá ngữ nghĩa thực tế.</p></div>`;
+  return `<div class="top"><div><span class="eyebrow" style="color:var(--accent-dark)">PHÂN HỆ AI-IP · MOCK ONLY</span><h1>AI Patent Draft Generator</h1><p>Mô phỏng việc liên kết một hồ sơ sáng chế với bộ công cụ soạn thảo. Không upload file, không gọi API, không sinh Claims.</p></div><span class="feature-tag standalone">Provider NOT_RUN · USD 0</span></div>
+  <div class="ai-steps"><div class="ai-step"><strong>01</strong>Chọn hồ sơ SHTT</div><div class="ai-step"><strong>02</strong>Kiểm tra quyền và dữ liệu</div><div class="ai-step"><strong>03</strong>Tạo bản DRAFT</div><div class="ai-step"><strong>04</strong>Chuyên viên kiểm tra</div></div>
+  <div class="ai-grid"><section class="card"><h2>1. Hồ sơ nguồn</h2><label for="aiAssetSelect" class="simnote">Chọn sáng chế hoặc giải pháp hữu ích từ danh mục giả lập</label><select class="demo-field" id="aiAssetSelect">${eligible.map(x=>`<option value="${esc(x.id)}" ${x.id===a.id?'selected':''}>${esc(x.code)} — ${esc(x.name)}</option>`).join('')}</select>
+  <div class="auth-strip"><b>${esc(a.name)}</b><br><span>${esc(TYPES[a.type])} · ${esc(a.unit)} · ${esc(a.appNo||'Chưa có số đơn')}</span><br><span>Trạng thái: ${esc(STATUS[a.status])}</span><br><span>Đầy đủ (demo): ${complete}%</span></div>
+  <h3>2. Cổng kiểm tra trước AI thật</h3><div style="font-size:13px;line-height:2"><span style="color:var(--ok)">✓</span> Chỉ dùng hồ sơ mẫu không bảo mật trong demo<br><span style="color:var(--warn)">○</span> Cần xác thực quyền xử lý tài liệu thật<br><span style="color:var(--warn)">○</span> Cần Human consent và runtime guard được duyệt<br><span style="color:var(--ok)">✓</span> Provider chưa được kích hoạt</div>
+  <div class="ai-safeguard">Phân hệ quản lý không tự gửi dữ liệu tài sản sang AI. Việc dùng tài liệu chưa công bố cần luồng phê duyệt và kiểm soát quyền riêng.</div>
+  <button id="aiRun" class="btn pri" style="margin-top:16px;width:100%;justify-content:center">✧ ${aiReady ? 'Tạo lại bản mô phỏng' : 'Xem thử ba đầu ra AI'}</button>
+  <p class="simnote">Nút này chỉ sinh nội dung mẫu ngay trong trình duyệt, không xử lý tài liệu nghiên cứu.</p></section>
+  <section class="card"><h2>3. Không gian kết quả</h2>${aiReady ? `<div class="ai-tabs">${[['draft','Patent Draft'],['annotated','Annotated Draft'],['analysis','Analysis Report']].map(([k,l])=>`<button data-ai-tab="${k}" class="${aiPanel===k?'on':''}">${l}</button>`).join('')}</div>${preview}`:'<div class="ai-placeholder"><div style="font-size:34px;margin-bottom:10px">✧</div><b>Bản nháp mô phỏng</b><p>Chọn một hồ sơ nguồn rồi bấm “Xem thử ba đầu ra AI” để hiểu luồng liên kết.</p></div>'}</section></div>
+  <div class="mod-grid"><section class="mod-card"><span class="feature-tag standalone">Phân hệ quản lý</span><h3>IP Portfolio</h3><p>Quản lý số đơn, văn bằng, người phụ trách, diễn biến và hạn pháp lý.</p><a class="btn sm" href="#assets">Quay lại danh sách</a></section><section class="mod-card"><span class="feature-tag">Phân hệ tạo tài liệu</span><h3>AI-IP</h3><p>Tạo Patent Draft, Annotated Draft và Analysis Report từ nguồn đã được cho phép. Chưa bật AI trong bản demo.</p><a class="btn sm" href="#dashboard">Xem dashboard</a></section></div>`;
+}
+/* ---------- Điều hướng & sự kiện ---------- */
+const view = $('#view');
+const ROUTES = ['dashboard','assets','deadlines','new','intake','intake-new','ai-lab','admin'];
+let nextPT = null;
+function render() {
+  const oldFocus=document.activeElement;
+  const focusKey=['pt','df','aiTab','chip'].find(key=>oldFocus.dataset[key]);
+  const sameView=lastAnimatedRoute===(location.hash.slice(1)||'dashboard');
+  const h = location.hash.slice(1) || 'dashboard', r = ROUTES.includes(h) ? h : h.startsWith('batch-') ? 'batch' : 'profile';
+  document.querySelectorAll('nav.side a').forEach(x => x.classList.toggle('on', x.dataset.r === (r === 'profile' ? 'assets' : r === 'batch' || r === 'intake-new' ? 'intake' : r)));
+  view.innerHTML = r === 'dashboard' ? vDashboard() : r === 'assets' ? vAssets() : r === 'deadlines' ? vDeadlines() : r === 'new' ? vNew() : r === 'intake' ? vIntake() : r === 'intake-new' ? vIntakeNew() : r === 'ai-lab' ? vAiLab() : r === 'admin' ? vAdmin() : r === 'batch' ? vBatch(h.slice(6)) : vProfile(h);
+  $('#navDue').textContent = live().flatMap(openDl).filter(d => days(d.d) <= 30).length;
+  document.querySelector('[data-r="new"]').hidden = !canWrite();
+  document.querySelector('[data-r="admin"]').hidden = demoRole !== 'admin';
+  $('#roleHint').textContent = ROLE_INFO[demoRole] + ' · chỉ là giao diện demo';
+  if (r === 'new') {
+    const sync = () => { const ty = $('#nType').value; $('#nStage').innerHTML = STAGES[ty].map((s,i) => `<option value="${i}">${s}</option>`).join(''); $('#nBox').innerHTML = formFields({agency:'ĐHQG-HCM'}, ty); };
+    sync(); $('#nType').addEventListener('change', sync);
+  }
+  refreshDashboardNotification();
+  decorate(r);
+  if(sameView && view !== oldFocus && !oldFocus.isConnected){
+    const target=focusKey ? [...view.querySelectorAll('button')].find(x=>x.dataset[focusKey]===oldFocus.dataset[focusKey]) : document.getElementById(oldFocus.id);
+    target?.focus({preventScroll:true});
+  }
+  scheduleDashboardEffects(h);
+}
+window.addEventListener('hashchange', () => { closeDlg(); showNotice(false); toolsPanel.open=false; if (!ROUTES.includes(location.hash.slice(1))) PT = nextPT || 'info'; nextPT = null; render(); view.focus({preventScroll:true}); scrollTo(0,0); });
+const cur = () => data.find(x => x.id === location.hash.slice(1));
+const finish = (a, d) => { d.done = 1; a.events.push({d: iso(today), t: 'Hoàn thành: ' + d.t}); save(); render(); toast('Đã đánh dấu xử lý'); };
+view.addEventListener('click', e => {
+  const t = e.target.closest('button,tr[data-go]');
+  if (!t) return;
+  if (t.dataset.go) { if (!e.target.closest('a')) { nextPT = t.dataset.ptn || null; location.hash = t.dataset.go; } return; }
+  if (t.dataset.aiOpen) { aiAssetId = t.dataset.aiOpen; aiReady = false; aiPanel = 'draft'; location.hash = 'ai-lab'; render(); return; }
+  if (t.id === 'aiRun') { aiReady = true; aiPanel = 'draft'; render(); return; }
+  if (t.dataset.aiTab) { aiPanel = t.dataset.aiTab; render(); return; }
+  if (t.id === 'approveRemoval' || t.id === 'rejectRemoval') {
+    if (!canApprove()) return toast('Vai trò này không có quyền phê duyệt');
+    const a = cur(); if (!a?.removalProposal) return;
+    if (t.id === 'approveRemoval') { a.status = 'removed'; a.removal = {...a.removalProposal, ap:demoRole==='leader'?'Lãnh đạo (demo)':'Admin (demo)',date:iso(today)}; a.events.push({d:iso(today), t:'Lãnh đạo phê duyệt loại bỏ'}); }
+    else a.events.push({d:iso(today), t:'Lãnh đạo không phê duyệt loại bỏ'});
+    a.removalProposal = null; save(); render(); toast('Đã ghi quyết định demo'); return;
+  }
+  if (t.dataset.fill && !canWrite()) return toast('Vai trò chỉ xem');
+  if (t.dataset.fill) { editDlg(visibleData().find(x => x.id === t.dataset.fill)); return; }
+  if (t.id === 'addRow') { $('#iTbl tbody').insertAdjacentHTML('beforeend', intakeRow()); return; }
+  if (t.dataset.chip) { F[t.dataset.chip] = !F[t.dataset.chip]; return render(); }
+  if (t.dataset.pt) { PT = t.dataset.pt; return render(); }
+  if (t.dataset.df) { DF = t.dataset.df; return render(); }
+  if (t.dataset.done2) { if (!canWrite()) return toast('Vai trò chỉ xem'); const [ai, di] = t.dataset.done2.split('|'); const aa = data.find(x => x.id === ai); return finish(aa, aa.deadlines.find(x => x.id === di)); }
+  const a = cur(); if (!a || !visibleData().some(x=>x.id===a.id)) return;
+  if (!canWrite()) return toast('Vai trò hiện tại chỉ có quyền xem');
+  if (t.dataset.done) finish(a, a.deadlines.find(x => x.id === t.dataset.done));
+  else if (t.dataset.docedit) docDlg(a, t.dataset.docedit);
+  else if (t.id === 'addNat') natDlg(a, null);
+  else if (t.dataset.nat) natDlg(a, +t.dataset.nat);
+  else if (t.id === 'verAll') { DOC_ORDER.forEach(k => { if (docSt(a, k) === 'recv') a.docs[k].st = 'ok'; }); a.events.push({d: iso(today), t: 'Xác minh tài liệu đã nhận'}); save(); render(); toast('Đã xác minh'); }
+  else if (t.id === 'adv') { a.stage++; a.events.push({d: iso(today), t: 'Chuyển sang bước: ' + STAGES[a.type][a.stage]}); if (/^Cấp/.test(STAGES[a.type][a.stage])) a.status = 'protected'; save(); render(); toast('Đã cập nhật vòng đời'); }
+  else if (t.id === 'rm') removeDlg(a);
+  else if (t.id === 'edit') editDlg(a);
+  else if (t.id === 'chk') { a.checked = iso(today); a.events.push({d: iso(today), t: 'Đối chiếu với dữ liệu Cục SHTT'}); save(); render(); toast('Đã ghi nhận'); }
+  else if (t.id === 'addEv') eventDlg(a, false);
+  else if (t.id === 'addDl') eventDlg(a, true);
+  else if (t.id === 'restore') { a.status = 'pursuing'; a.removal = null; a.events.push({d: iso(today), t: 'Khôi phục từ Loại bỏ'}); save(); render(); toast('Đã khôi phục'); }
+});
+view.addEventListener('input', e => { if (e.target.id === 'fq') { F.q = e.target.value; const p = e.target.selectionStart; render(); const q = $('#fq'); q.focus(); q.setSelectionRange(p, p); } });
+view.addEventListener('change', e => {
+  if (e.target.id === 'aiAssetSelect') { aiAssetId = e.target.value; aiReady = false; aiPanel = 'draft'; render(); return; }
+  if (e.target.id === 'ft') { F.type = e.target.value; render(); }
+  if (e.target.id === 'fu') { F.unit = e.target.value; render(); }
+  if (e.target.id === 'fs') { F.st = e.target.value; render(); }
+  if (e.target.id === 'fo') { F.origin = e.target.value; render(); }
+  if (e.target.id === 'up') { if (!canWrite()) return; const a = cur(); a.uploads = [...(a.uploads || []), ...[...e.target.files].map(f => f.name)]; save(); render(); toast('Đã thêm file'); }
+});
+view.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!canWrite()) return toast('Vai trò hiện tại chỉ có quyền xem');
+  if (e.target.id === 'trlF') { const a = cur(); a.trl.push({d: iso(today), t: +$('#tT').value, c: +$('#tC').value, by: a.handler, n: $('#tN').value}); save(); render(); toast('Đã lưu đánh giá'); }
+  if (e.target.id === 'inF') {
+    const unit = $('#iUnit').value, receiver = $('#iRecv').value, date = $('#iDate').value;
+    const rows = [...document.querySelectorAll('#iTbl .irow')].map(tr => { const o = {}; tr.querySelectorAll('[data-i]').forEach(el => o[el.dataset.i] = el.value.trim()); o.got = [...tr.querySelectorAll('[data-d]:checked')].map(x => x.dataset.d); return o; }).filter(o => o.name);
+    if (!rows.length) { $('#iErr').textContent = 'Cần ít nhất một hồ sơ có tên.'; return; }
+    const n = batches.filter(b => b.id.startsWith('TN-' + date.slice(0,4))).length + 1;
+    const b = {id: `TN-${date.slice(0,4)}-${String(n).padStart(2,'0')}`, unit, giver: $('#iGiver').value.trim(), receiver, date, note: $('#iNote').value.trim()};
+    batches.push(b);
+    rows.forEach((o, i) => {
+      const st = STAGES[o.type], stage = o.certNo ? st.findIndex(x => /^Cấp/.test(x)) : 0;
+      data.push(A({id: 'n' + Date.now() + i, type: o.type, name: o.name, appNo: o.appNo, fileDate: o.fileDate, certNo: o.certNo, code: mkCode(o.type, o.fileDate, unit), unit, owners: unit, origin: 'Đơn tồn đọng', handler: receiver, stage, status: o.certNo ? 'protected' : 'pursuing', batch: b.id, authors: [],
+        docs: Object.fromEntries(o.got.map(k => [k, {st: 'recv', no: k === 'vb' ? o.certNo : '', date: '', ver: 'Bản giấy', file: ''}])),
+        events: [...(o.fileDate ? [{d: o.fileDate, t: 'Nộp đơn'}] : []), {d: date, t: `Tiếp nhận từ ${unit} (đợt ${b.id})`}]}));
+    });
+    save(); location.hash = 'batch-' + b.id; toast(`Đã lưu ${rows.length} hồ sơ`);
+  }
+  if (e.target.id === 'newF') {
+    const type = $('#nType').value, a = {type, stage: +$('#nStage').value};
+    readForm($('#nBox'), a);
+    const id = 'n' + Date.now(), dl = $('#nDl').value;
+    data.push(A({...a, id, docs: {}, code: mkCode(type, a.fileDate, a.unit), status: a.certNo ? 'protected' : 'pursuing',
+      authors: $('#nAuth').value.split(';').map(s => s.trim()).filter(Boolean).map((n,i,arr) => ({n, u: a.unit, p: Math.round(100/arr.length), e: '', a: 1})),
+      events: [...(a.fileDate ? [{d: a.fileDate, t: 'Nộp đơn'}] : []), {d: iso(today), t: 'Thêm vào hệ thống'}],
+      deadlines: dl ? [{id: 'd1', d: dl, t: $('#nDlT').value || 'Hạn cần lưu ý', done: 0}] : []}));
+    save(); PT = 'info'; location.hash = id; toast('Đã thêm tài sản');
+  }
+});
+$('#roleSelect').addEventListener('change', e => { demoRole = e.target.value; aiReady = false; location.hash = 'dashboard'; render(); });
+$('#reset').addEventListener('click', () => { data = seed(); batches = seedBatches(); save(); render(); toast('Đã khôi phục dữ liệu mẫu'); });
+/* --- UI effects from supplied dashboard-kit; purely presentational, no network calls --- */
+const appShell = document.querySelector('.app');
+const motionToggle = document.querySelector('#motionSwitch');
+const motionStoreKey = 'shtt-hub-motion-sand-v1';
+let motionOn = true;
+try { motionOn = localStorage.getItem(motionStoreKey) !== 'off'; } catch {}
+
+
+let lastAnimatedRoute = '';
+const prefersReduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const motionEnabled = () => motionOn && !prefersReduced();
+function applyMotionFlag() {
+  document.body.classList.toggle('motion-on',motionEnabled());
+  document.body.classList.toggle('motion-off',!motionEnabled());
+  motionToggle.checked=motionOn;
+}
+applyMotionFlag();
+const paths={
+ dashboard:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ assets:'M3 6h5l2 2h11v12H3z M4 3h6l2 2h8',
+ deadlines:'M3 5h18v16H3z M7 3v4m10-4v4M3 10h18 M8 15h3',
+ new:'M4 12h16M12 4v16',
+ intake:'M12 3v11m-5-5 5 5 5-5M4 14v6h16v-6',
+ 'ai-lab':'M10 3Q10 12 2 12Q10 12 10 21Q10 12 18 12Q10 12 10 3 M19 2v6m-3-3h6',
+ admin:'M3 21v-2a7 7 0 0 1 14 0v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M18 4q6 4 0 7m1 3q3 2 3 7',
+ alert:'M12 3 2 21h20z M12 10v4m0 3v.2',
+ clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+ shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6z M8 12l3 3 5-6',
+ archive:'M2 4h20v5H2zM4 9v11h16V9m-11 4h6',
+ check:'M4 12l5 5L20 6',
+ file:'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h4',
+ search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6'
+};
+function icon(k){return `<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`}
+const menu=document.querySelector('#menu'),toggle=document.querySelector('#sidebarToggle'),toolsPanel=document.querySelector('#tools');
+for(const link of menu.querySelectorAll('a')){
+ const badge=link.querySelector('.n');
+ const name=link.firstChild.textContent.trim();
+ link.title=name;link.setAttribute('aria-label',name);
+ link.innerHTML=icon(link.dataset.r)+'<span>'+name+'</span>';
+ if(badge)link.append(badge);
+}
+const compact=matchMedia('(max-width:860px)');
+let folded=false;
+function setMenu(open){
+ appShell.classList.toggle('sidebar-collapsed',!compact.matches&&!open);
+ menu.hidden=compact.matches&&!open;
+ toggle.setAttribute('aria-expanded',String(open));
+ toggle.title=open?'Thu gọn menu':'Mở rộng menu';
+}
+function syncMenu(){setMenu(!compact.matches&&!folded)}
+syncMenu();
+compact.addEventListener('change',syncMenu);
+toggle.onclick=()=>{
+ const open=toggle.getAttribute('aria-expanded')!=='true';
+ if(!compact.matches)folded=!open;
+ setMenu(open);
+ if(compact.matches&&open)menu.querySelector('a.on')?.focus();
+};
+document.addEventListener('click',e=>{
+ if(!toolsPanel.contains(e.target)&&!e.target.closest('a[download]'))toolsPanel.open=false;
+ if(compact.matches&&!toggle.contains(e.target)&&(!menu.contains(e.target)||e.target.closest('a')))setMenu(false);
+});
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return;
+ if(toolsPanel.open){toolsPanel.open=false;toolsPanel.querySelector('summary').focus()}
+ if(compact.matches&&!menu.hidden){setMenu(false);toggle.focus()}
+});
+function decorate(route){
+ const active=menu.querySelector('a.on');
+ menu.querySelectorAll('a').forEach(a=>a.setAttribute('aria-current',a===active?'page':'false'));
+ document.querySelector('#crumb').textContent=active?.title||'Hồ sơ';
+ document.querySelector('#replayMotion').hidden=route!=='dashboard';
+ for(const table of view.querySelectorAll('table')){
+  const heads=[...table.querySelectorAll('thead th')];
+  heads.forEach(th=>th.scope='col');
+  for(const row of table.querySelectorAll('tbody tr')){
+   let i=0;
+   for(const cell of row.cells){
+    if(!cell.dataset.l&&cell.colSpan===1)cell.dataset.l=heads[i]?.textContent||'';
+    i+=cell.colSpan;
+   }
+   if(row.dataset.go&&!row.querySelector('a')){
+    row.tabIndex=0;
+    row.onkeydown=e=>{if(e.target===row&&e.key==='Enter')row.click()};
+   }
+  }
+ }
+ for(const [id,name] of Object.entries({fq:'Tìm hồ sơ',ft:'Loại tài sản',fs:'Tình trạng',fu:'Đơn vị',fo:'Nguồn hồ sơ'}))document.getElementById(id)?.setAttribute('aria-label',name);
+}
+
+const bellBtn=document.querySelector('#bellBtn');
+const bellCount=document.querySelector('#bellCount');
+const noticePopover=document.querySelector('#noticePopover');
+function showNotice(open){
+  noticePopover.hidden=!open;
+  bellBtn.setAttribute('aria-expanded',String(open));
+}
+bellBtn.addEventListener('click',()=>showNotice(noticePopover.hidden));
+document.addEventListener('click',ev=>{
+  if(!ev.target.closest('.notification-wrap'))showNotice(false);
+});
+document.addEventListener('keydown',ev=>{
+  if(ev.key==='Escape'&&!noticePopover.hidden){showNotice(false);bellBtn.focus();}
+});
+function refreshDashboardNotification(){
+  const upcoming=live().flatMap(a=>openDl(a).map(d=>({a,d,delta:days(d.d)})))
+    .filter(x=>x.delta<=30).sort((x,y)=>x.delta-y.delta);
+  const count=upcoming.length;
+  bellBtn.setAttribute('aria-label',count+' hạn cần xử lý');
+  bellCount.hidden=count===0;
+  bellCount.textContent=count>99?'99+':String(count);
+  bellBtn.classList.toggle('has-alert',count>0);
+  const items=upcoming.slice(0,4).map(x=>`<a class="notice-item" href="#${esc(x.a.id)}"><b>${esc(x.d.t)}</b><small>${esc(x.a.name)} · ${vn(x.d.d)} · ${x.delta<0?'Quá hạn '+(-x.delta)+' ngày':x.delta===0?'Hôm nay':'Còn '+x.delta+' ngày'}</small></a>`).join('');
+  noticePopover.innerHTML=`<strong>Các hạn cần lưu ý</strong>${items||'<div class="sample">Không có hạn trong 30 ngày.</div>'}<div class="notice-count">${count} hạn trong 30 ngày · Dữ liệu giả lập</div>`;
+}
+let frame;
+function scheduleDashboardEffects(route,force=false){
+ cancelAnimationFrame(frame);
+ const counters=[...view.querySelectorAll('.kpi b')];
+ for(const b of counters){
+   b.dataset.end??=b.firstChild.data;
+   b.firstChild.data=b.dataset.end;
+ }
+ const entering=lastAnimatedRoute!==route;
+ lastAnimatedRoute=route;
+ view.classList.remove('reveal');
+ if(!motionEnabled()||(!entering&&!force))return;
+ const cards=view.querySelectorAll('.card,.kpi,.mod-card');
+ cards.forEach((el,i)=>el.style.setProperty('--delay',Math.min(i,8)*22+'ms'));
+ view.querySelectorAll('.column i,.track').forEach((el,i)=>el.style.setProperty('--lag',i%7*32+'ms'));
+ void view.offsetWidth;
+ view.classList.add('reveal');
+ if(!counters.length)return;
+ const start=performance.now();
+ function tick(now){
+   const t=Math.max(0,Math.min(1,(now-start)/720));
+   for(const b of counters)b.firstChild.data=String(Math.round(Number(b.dataset.end)*(1-(1-t)**3)));
+   if(t<1)frame=requestAnimationFrame(tick);
+ }
+ tick(start);
+}
+function updateMotion(){
+ applyMotionFlag();
+ scheduleDashboardEffects(location.hash.slice(1)||'dashboard',true);
+}
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',updateMotion);
+document.querySelector('#replayMotion').onclick=()=>{
+ if(motionEnabled())updateMotion();
+ else toast('Chuyển động đang tắt hoặc thiết bị đang giảm chuyển động');
+};
+motionToggle.onchange=()=>{
+ motionOn=motionToggle.checked;
+ try{localStorage.setItem(motionStoreKey,motionOn?'on':'off')}catch{}
+ updateMotion();
+ toast(motionEnabled()?'Đã bật hiệu ứng':'Đã tắt hiệu ứng');
+};
+
+/* Portable demo backup/restore. This is NOT multi-device synchronization. */
+const portabilityStatus = document.getElementById('demoStorageStatus');
+let storageWorks = false;
+try {
+  const k='__shtt_portability_probe__';
+  localStorage.setItem(k,'1'); storageWorks = localStorage.getItem(k)==='1';
+  localStorage.removeItem(k);
+} catch {}
+if (!storageWorks) {
+  portabilityStatus.textContent='Trình duyệt này không cho lưu dữ liệu cục bộ từ file HTML. Demo vẫn mở được nhưng thay đổi có thể mất khi đóng trang. Hãy dùng Xuất/Nhập JSON để giữ dữ liệu.';
+}
+function exportDemoFile() {
+  const payload={format:'shtt-hub-portable-demo',version:1,createdAt:new Date().toISOString(),assets:data,batches};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='SHTT_Hub_Du_lieu_demo_'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);
+  a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+  toast('Đã xuất bản sao dữ liệu demo');
+}
+function validDemoState(v) {
+  if (!v || v.format!=='shtt-hub-portable-demo' || v.version!==1 ||
+      !Array.isArray(v.assets) || !Array.isArray(v.batches) ||
+      v.assets.length>3000 || v.batches.length>1000) return false;
+  const types=new Set(Object.keys(TYPES)), statuses=new Set(Object.keys(STATUS));
+  const ids=new Set();
+  for (const a of v.assets) {
+    if (!a || typeof a!=='object' || typeof a.id!=='string' || !a.id || ids.has(a.id) ||
+        typeof a.name!=='string' || !types.has(a.type) || !statuses.has(a.status) ||
+        typeof a.unit!=='string' || !Array.isArray(a.authors) || !Array.isArray(a.trl) ||
+        !Array.isArray(a.events) || !Array.isArray(a.deadlines) || !Array.isArray(a.fees) ||
+        !Array.isArray(a.nat) || !a.docs || typeof a.docs!=='object' || Array.isArray(a.docs)) return false;
+    ids.add(a.id);
+  }
+  return v.batches.every(b=>b && typeof b==='object' && typeof b.id==='string' && typeof b.unit==='string');
+}
+document.getElementById('exportDemo').addEventListener('click',exportDemoFile);
+const portableImport=document.getElementById('importDemo');
+portableImport.addEventListener('change',async ev=>{
+  const f=ev.target.files?.[0];
+  if(!f)return;
+  try {
+    if(f.size>5*1024*1024) throw new Error('File vượt quá 5 MB');
+    const payload=JSON.parse(await f.text());
+    if(!validDemoState(payload)) throw new Error('Sai định dạng hoặc dữ liệu không hợp lệ');
+    if(!confirm('Nhập dữ liệu demo sẽ thay thế danh sách hồ sơ hiện tại trên máy này. Tiếp tục?'))return;
+    data=payload.assets; batches=payload.batches;
+    save();
+    location.hash='dashboard'; render();
+    toast('Đã nhập dữ liệu demo từ file JSON');
+  } catch(err) { alert('Không thể nhập dữ liệu demo: '+(err?.message||'File không hợp lệ')); }
+  finally {portableImport.value='';}
+});
+portableImport.closest('label')?.addEventListener('keydown',e=>{
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();portableImport.click();}
+});
+render();
+}
+</script>
+</body>
+</html>
