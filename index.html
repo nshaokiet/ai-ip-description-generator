@@ -324,12 +324,14 @@ h1{font-size:clamp(26px,2.1vw,30px)}
 .sidebar-collapsed :is(.brand div,.nav-caption,.side a span,.foot){display:none}
 .sidebar-collapsed :is(.brand,.side a){padding-inline:0;justify-content:center}
 main{width:100%;max-width:1520px;margin-inline:auto;padding:0 32px 32px;container-type:inline-size}
+html{scroll-padding-top:calc(var(--top-size,120px) + 12px)}
+.sticky-top{position:sticky;top:0;z-index:4;background:var(--bg);padding-bottom:12px;margin-bottom:12px}
 .platform-head{position:relative;z-index:4;border:0;flex-wrap:nowrap;padding:12px 0;margin:0}
 .header-icon-btn{height:44px;width:44px}
 #crumb{font-weight:500;color:var(--mute)}
 #crumb:before{content:"/";margin:0 12px;color:#8391a1}
-.notice-popover,.tool-panel{max-height:65dvh;overflow:auto;overflow-wrap:anywhere}
-.demo-notice{position:relative;z-index:3;padding:4px 12px;border:1px solid #e8dece;margin-bottom:24px;background:#faf6ef;font-size:12px;box-shadow:none}
+.notice-popover,.tool-panel{max-height:min(65dvh,calc(100dvh - var(--top-size,120px) - 8px));overflow:auto;overflow-wrap:anywhere}
+.demo-notice{position:relative;z-index:3;padding:4px 12px;border:1px solid #e8dece;margin:0;background:#faf6ef;font-size:12px;box-shadow:none}
 .demo-notice strong{color:#765436}
 details{margin-left:auto}
 summary{cursor:pointer;white-space:nowrap;font-weight:600;padding:8px}
@@ -419,7 +421,7 @@ body:has(.ov.show){overflow:hidden}
 @media(max-width:860px){
  .app{grid-template-columns:minmax(0,1fr)}
  .side{position:fixed;top:68px;bottom:0;height:auto;width:260px;box-shadow:12px 12px 32px #24344725}
- .platform-head{position:sticky;top:0;background:var(--bg)}
+
  .btn.sm,.motion-actions button,.motion-switch,.portable-tools-actions .btn,summary,.chip,.role-switch select{min-height:44px}
  .demo-notice{flex-wrap:wrap;gap:4px}
  .demo-notice span{flex:1 1 65%}
@@ -436,7 +438,8 @@ body:has(.ov.show){overflow:hidden}
  .role-switch select{width:100%;padding-inline:20px}
  .role-switch::after{right:9px}
  .notice-popover{width:calc(100vw - 32px)}
- .demo-notice{margin-bottom:16px;line-height:1.45}
+ .sticky-top{padding-bottom:8px;margin-bottom:8px}
+ .demo-notice{line-height:1.45}
  .demo-notice span{order:3;flex-basis:100%;padding-bottom:8px}
  .top .row{width:100%}
  .overview .btn{flex:1;padding:8px;font-size:13px}
@@ -482,7 +485,7 @@ body:has(.ov.show){overflow:hidden}
  .stack:has(th:nth-child(8)) td{overflow-wrap:normal}
 }
 @media(max-width:860px){
- html{scroll-padding-top:76px}
+
  .portable-tools-actions .btn{min-height:44px}
  .guide-links a{display:flex;align-items:center;min-height:44px}
 }
@@ -515,11 +518,17 @@ body:has(.ov.show){overflow:hidden}
 
 .asset-list .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
 .asset-list .filters>*{width:100%;min-width:0}
-.assets-table :is(th,td){padding:12px 8px;text-align:left;font-size:13px;vertical-align:middle}
+.assets-table :is(th,td){padding:16px 10px;text-align:center;font-size:13px;line-height:1.5;vertical-align:middle}
+.assets-table th{padding-block:12px;font-weight:700;color:var(--primary)}
+.assets-table .due{display:inline-block;line-height:1.65}
+.assets-table .title b{display:block;text-wrap:balance}
+.assets-table .title b+br{display:none}
+.assets-table .title .pill{margin-top:6px}
+.assets-table tr.click:hover{background:var(--accent-tint)}
 .assets-table :is(th,td:not(.wrap)){white-space:nowrap}
 .assets-table .wrap{min-width:120px;overflow-wrap:anywhere;text-wrap:pretty}
 .assets-table .title{min-width:192px}
-.assets-table .pill{white-space:nowrap;margin-block:4px;line-height:1.4}
+.assets-table .pill{white-space:nowrap;line-height:1.4;display:inline-flex;align-items:center;justify-content:center;padding:4px 10px}
 .s-wait{background:#eaf1fa;color:#245785}
 .s-appeal{background:#f2ecfb;color:#69458c}
 button.kpi{cursor:pointer;text-align:left;color:var(--ink);min-width:0}
@@ -549,7 +558,7 @@ button.kpi{cursor:pointer;text-align:left;color:var(--ink);min-width:0}
  .assets-table,.assets-table tbody{display:block}
  .assets-table thead{display:none}
  .assets-table tr.click{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px 0;border-top:1px solid var(--line)}
- .assets-table tr.click td{display:block;min-width:0;white-space:normal;padding:0;border:0;overflow-wrap:anywhere}
+ .assets-table tr.click td{text-align:left;display:block;min-width:0;white-space:normal;padding:0;border:0;overflow-wrap:anywhere}
  .assets-table tr.click .title{grid-column:1/-1;font-size:15px}
  .assets-table tr.click td::before{display:block;content:attr(data-l);color:var(--mute);font-size:12px;font-weight:600;margin-bottom:4px}
  .assets-table tr.click .pill{margin:0;white-space:normal}
@@ -677,6 +686,7 @@ button.kpi{cursor:pointer;text-align:left;color:var(--ink);min-width:0}
     <div class="foot">Dữ liệu mẫu · Không có đăng nhập thực, không gọi AI.<br><button class="btn sm" id="reset" >Đặt lại dữ liệu demo</button></div>
   </nav>
   <main>
+    <div class="sticky-top">
     <header class="platform-head">
       <button type="button" class="header-icon-btn" id="sidebarToggle" aria-controls="menu" aria-label="Thu gọn hoặc mở rộng menu" aria-expanded="true" title="Thu gọn menu">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
@@ -715,6 +725,7 @@ button.kpi{cursor:pointer;text-align:left;color:var(--ink);min-width:0}
       </div>
     </section>
     </div></details></aside>
+    </div>
     <div id="view" tabindex="-1"></div>
     <footer>ĐHQG-HCM · Nền tảng quản lý và hỗ trợ sở hữu trí tuệ · Dữ liệu trên các máy chưa tự đồng bộ.</footer>
   </main>
@@ -1613,6 +1624,10 @@ function vAiLab() {
 }
 /* ---------- Điều hướng & sự kiện ---------- */
 const view = $('#view');
+const topBar = $('.sticky-top');
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--top-size', topBar.offsetHeight + 'px');
+}).observe(topBar);
 const ROUTES = ['dashboard','assets','deadlines','new','intake','intake-new','ai-lab','admin'];
 let nextPT = null;
 function render() {
