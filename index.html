@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SHTT Hub | Demo đa thiết bị (offline)</title>
-<meta name="claude:search" content="Bản demo giao diện nền tảng quản lý tài sản trí tuệ: dashboard số liệu, danh sách sáng chế, giải pháp hữu ích, kiểu dáng, nhãn hiệu và quyền tác giả, hồ sơ chi tiết từng tài sản với vòng đời xử lý đơn, các hạn cần lưu ý, TRL-CRL, tài liệu scan, chi phí và lý do loại bỏ. Giao diện kiểu ứng dụng quản trị với thanh điều hướng, dùng dữ liệu mẫu giả lập. Còn gọi là IP portfolio tracker, hệ thống quản lý văn bằng bảo hộ.">
+<meta name="claude:search" content="Bản demo giao diện nền tảng quản lý tài sản trí tuệ: dashboard số liệu, danh sách sáng chế, giải pháp hữu ích, kiểu dáng, nhãn hiệu và quyền tác giả, hồ sơ chi tiết từng tài sản với vòng đời xử lý đơn, các hạn cần lưu ý, tài liệu scan, chi phí và lý do loại bỏ. Giao diện kiểu ứng dụng quản trị với thanh điều hướng, dùng dữ liệu mẫu giả lập. Còn gọi là IP portfolio tracker, hệ thống quản lý văn bằng bảo hộ.">
 <style>
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -15,7 +15,6 @@ a{color:inherit}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-
 .top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:20px}
 .top p{margin:8px 0 0;color:var(--mute)}
 .sample{font-size:13px;color:var(--mute)}
@@ -44,7 +43,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;font-weight:700;color:var(--mute);font-size:12.5px;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
 tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
-.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:16px}
 .tabs button{border:0;background:none;padding:10px 14px;min-height:44px;border-bottom:3px solid transparent;color:var(--mute);font-weight:500}
 .tabs button.on{color:var(--ink);border-color:var(--acc);font-weight:700}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
@@ -82,7 +81,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .doc.no{border-style:dashed;background:var(--soft)}
 .doc.no .ic{background:transparent;border:2px dashed var(--mute);color:var(--mute)}
 .doc small{display:block;color:var(--mute)}
-.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
 .f label{display:grid;gap:8px;font-weight:500;font-size:14px;align-content:start}
 .f .wide{grid-column:1/-1}
 .req::after{content:" *";color:var(--acc)}
@@ -159,7 +158,6 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .top:has(.eyebrow){align-items:start}
 .ai-grid .demo-field{text-overflow:ellipsis;margin:8px 0 12px;min-height:44px;padding:8px;font-size:14px}
 @container (max-width:740px){.ai-grid{grid-template-columns:1fr}}
-
 .ai-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
 .ai-step{background:#f0f4fa;border-radius:10px;padding:12px;font-size:13px;color:#4c607e}
 .ai-step strong{display:block;color:#2455a3;font-size:15px;margin-bottom:2px}
@@ -204,9 +202,8 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
   --soft:#F4F6F8;--ok:#527A66;--warn:var(--accent-dark);--bad:#AD6158;
 }
 html,body{background:var(--bg-page);color:var(--text-primary);scroll-behavior:smooth}
-
 h1,h2,h3{color:var(--primary);letter-spacing:-.035em}
-h1{font-size:clamp(23px,2.25vw,32px)}h2{font-size:18px}h3{font-size:15px}
+h1{font-size:clamp(23px,2.25vw,32px)}h2{font-size:18px}h3{font-size:16px}
 a{color:var(--primary)} a:hover{color:var(--accent-dark)}
 .platform-head .workspace{font-size:15px;font-weight:800;flex:1;letter-spacing:-.035em}
 .platform-head .workspace small{font-size:11px;margin-top:3px;color:var(--text-secondary);font-weight:500}
@@ -294,7 +291,7 @@ td{border-bottom:1px solid #ebedf0}
 .f input:focus,.f textarea:focus,.f select:focus,.filters input:focus,.filters select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .toast{background:var(--primary);box-shadow:var(--shadow-md)}
 .dlg{box-shadow:0 22px 70px rgba(36,52,71,.2)}
-:root{--ok:#28634e;--bad:#963d37;--radius:14px;--gap:16px;--pad:20px;--font:Inter,"Segoe UI",system-ui,sans-serif}
+:root{--ok:#28634e;--bad:#963d37;--radius:14px;--gap:16px;--pad:20px;--font:Inter,"Segoe UI",Arial,system-ui,sans-serif}
 body,button,input,select,textarea,h1,h2,h3,.brand,.brand small,.gauge b{font-family:var(--font);font-variant-numeric:tabular-nums}
 body{font-size:14px;overflow-x:visible;line-height:1.5}
 h1,h2,h3{line-height:1.3;letter-spacing:-.025em;font-weight:700}
@@ -357,7 +354,7 @@ footer{color:var(--mute);font-size:12px;margin-top:24px}
 .kpi:first-child{color:white;background:var(--primary);border-color:var(--primary)}
 .kpi:first-child span{color:#e2e9f1}
 .kpi:first-child i{background:#ffffff20;color:#f3debf}
-.kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
+.motion-on .kpi:hover{transform:translateY(-2px);box-shadow:var(--shadow-md)}
 .charts{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
 .charts .card{display:flex;flex-direction:column;gap:16px}
 .charts h2{margin:0}.card>.row:has(h2)+.scroll{margin-top:16px}
@@ -368,7 +365,6 @@ footer{color:var(--mute);font-size:12px;margin-top:24px}
  .charts .card{display:grid;grid-row:span 2;grid-template-rows:subgrid}
 }
 @container (max-width:660px){.charts{grid-template-columns:1fr}}
-
 .years{display:flex;margin:36px 0 32px;min-height:134px;flex:1;background:repeating-linear-gradient(to top,#e7ebef 0 1px,transparent 1px 25%)}
 .years>div{position:relative;flex:1;text-align:center;font-size:12px}
 .years span{position:absolute;inset:calc(100% + 8px) 0 auto;color:var(--mute)}
@@ -460,15 +456,13 @@ body:has(.ov.show){overflow:hidden}
  .steps .step .dot{margin:0;flex:none}
  .step::before{display:none}
 }
-
-
 .tl time{display:block;font-weight:600;margin-bottom:4px}
 .tl li{padding:0 0 20px 20px}
 .tl li:first-child::before{background:var(--accent);border-color:var(--accent-dark)}
 .step.cur .dot{background:var(--accent-dark)}
 .f{gap:var(--gap)}
-.f label:has(> [data-k]){display:flex;flex-direction:column}
-.f label>[data-k]{margin-top:auto}
+.f label:has(> :is(input:not([type=checkbox]),select,textarea)){display:flex;flex-direction:column}
+.f label>:is(input:not([type=checkbox]),select,textarea){margin-top:auto}
 .f :is(input,select,textarea):not([type=checkbox]){padding:8px 12px;line-height:1.5}
 .dlg .row.wide>.btn{min-width:96px}
 .dlg :is(h2,h3){overflow-wrap:anywhere}
@@ -501,7 +495,6 @@ body:has(.ov.show){overflow:hidden}
  .stack tr.click td:first-child:after{content:"›";float:right;font-size:18px}
  .stack .pill{max-width:100%}
 }
-
 .portable-tools {
   display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
   gap:12px; padding:12px 15px; margin:0 0 16px;
@@ -517,53 +510,62 @@ body:has(.ov.show){overflow:hidden}
 .portable-tools input[type=file] {position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .portable-tools-actions label:focus-within {outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:600px){.portable-tools-actions{width:100%}.portable-tools-actions .btn{flex:1}}
-
 /* Asset list: size short values first and share remaining space between text columns. */
 .asset-list{container-type:inline-size}
-.asset-list .filters{display:grid;grid-template-columns:minmax(256px,1.6fr) repeat(3,minmax(0,1fr)) minmax(0,1.22fr)}
-.asset-list .filters>*{width:100%;min-width:0;padding-inline:10px}
-.assets-table{table-layout:fixed}
-.assets-table .asset-type{width:clamp(116px,10cqi,140px)}
-.assets-table .asset-number{width:112px}
-.assets-table .asset-unit{width:clamp(120px,11cqi,170px)}
-.assets-table .asset-stage{width:clamp(126px,12cqi,184px)}
-.assets-table .asset-due{width:100px}
-.assets-table .asset-level{width:68px}
-.assets-table .asset-progress{width:60px}
-.assets-table .asset-state{width:124px}
-.asset-list .assets-table :is(th,td){
-  text-align:center;vertical-align:middle;padding:12px 6px;
-  min-width:0;overflow-wrap:anywhere;text-wrap:balance;
+
+.asset-list .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.asset-list .filters>*{width:100%;min-width:0}
+.assets-table :is(th,td){padding:12px 8px;text-align:left;font-size:13px;vertical-align:middle}
+.assets-table :is(th,td:not(.wrap)){white-space:nowrap}
+.assets-table .wrap{min-width:120px;overflow-wrap:anywhere;text-wrap:pretty}
+.assets-table .title{min-width:192px}
+.assets-table .pill{white-space:nowrap;margin-block:4px;line-height:1.4}
+.s-wait{background:#eaf1fa;color:#245785}
+.s-appeal{background:#f2ecfb;color:#69458c}
+button.kpi{cursor:pointer;text-align:left;color:var(--ink);min-width:0}
+.kpi>div{width:100%}
+.kpis.intake{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1080px){.kpis.intake{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#iTbl :is(input:not([type=checkbox]),select){min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;min-width:152px}
+#iTbl [data-i=name]{width:100%}
+.steps button.step{background:none;border:0;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;border-radius:8px;padding-bottom:8px}
+.steps button[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 -3px var(--accent)}
+.steps button small{font-size:12px}
+.workflow{padding:16px;background:var(--soft);border-radius:12px;margin-bottom:16px}
+.workflow h3{margin-bottom:8px}
+.file-list td{overflow-wrap:anywhere}
+.file-list .pill{white-space:normal}
+.two>*,.hdr>*,.f>*{min-width:0}
+.hdr h1,.meta,.tl li,.audit{overflow-wrap:anywhere}
+.audit{white-space:pre-wrap;font:inherit}
+@media(max-width:980px){
+ .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+ .steps button.step{flex-direction:row;text-align:left;gap:8px;padding:8px}
+ .steps .step::before,.steps .step::after{display:none}
+ .steps .step .dot{margin:0;flex:none}
 }
-.asset-list .assets-table tr.click td:first-child{text-align:left;padding-inline:12px;text-wrap:pretty}
-.assets-table td:first-child b{display:block;text-wrap:pretty}
-.assets-table td:first-child br{display:none}
-.assets-table td small{font-size:11px}
-.assets-table td .pill{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;min-height:28px;padding:4px 10px}
-@container (min-width:1220px){
- .assets-table .asset-number{width:136px}
- .assets-table .asset-due{width:116px}
- .assets-table .asset-level,.assets-table .asset-progress{width:76px}
- .assets-table .asset-state{width:144px}
-}
-@container (max-width:979px){
- .asset-list .filters{grid-template-columns:repeat(4,minmax(0,1fr))}
- .asset-list .filters input{grid-column:1/-1}
+
+@container(max-width:760px){
  .assets-table,.assets-table tbody{display:block}
- .assets-table :is(thead,colgroup){display:none}
- .asset-list .assets-table tr.click{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px;padding:16px 0;border-top:1px solid var(--line);border-bottom:0}
- .asset-list .assets-table tr.click td{display:block;border:0;padding:0;font-size:13px}
- .asset-list .assets-table tr.click td:first-child{grid-column:1/-1;font-size:14px}
- .asset-list .assets-table tr.click td::before{content:attr(data-l);display:block;float:none;width:auto;margin:0 0 4px;color:var(--mute);font-size:12px;font-weight:600}
- .asset-list .assets-table tr.click td:first-child::before,.asset-list .assets-table tr.click td:first-child::after{display:none}
- .assets-table tr.click:hover,.assets-table tr.click:focus-visible{background:#f7f3ed}
- .assets-table .empty{display:block}
+ .assets-table thead{display:none}
+ .assets-table tr.click{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+ .assets-table tr.click td{display:block;min-width:0;white-space:normal;padding:0;border:0;overflow-wrap:anywhere}
+ .assets-table tr.click .title{grid-column:1/-1;font-size:15px}
+ .assets-table tr.click td::before{display:block;content:attr(data-l);color:var(--mute);font-size:12px;font-weight:600;margin-bottom:4px}
+ .assets-table tr.click .pill{margin:0;white-space:normal}
+ .assets-table tr.click .title .pill{margin-top:4px}
 }
-@container (max-width:640px){
- .asset-list .filters,.asset-list .assets-table tr.click{grid-template-columns:repeat(2,minmax(0,1fr))}
- .asset-list .filters select{font-size:13px;padding-inline:6px}
- .asset-list .row{justify-content:center}
- .asset-list .row .na{width:100%;text-align:center}
+@media(max-width:600px){
+ .tabs:has([data-pt]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tabs:has([data-route]) button{flex:1}
+
+ .kpis{grid-auto-rows:auto}
+ .asset-list .filters{grid-template-columns:1fr}
+ .tabs button{padding:8px}
+ .asset-list .tabs button{flex:1;min-width:0}
+ .two table.stack{width:100%;table-layout:fixed}
+ .file-list .stack td{padding-inline-start:0}
+ .file-list .stack td::before{display:block;float:none;margin:0;width:auto}
 }
 
 /* Use one column layout across all months, including those without actions. */
@@ -584,7 +586,6 @@ body:has(.ov.show){overflow:hidden}
  .intake-table th{white-space:normal;overflow-wrap:normal}
  .intake-table td:nth-child(n+5){white-space:nowrap}
  .intake-table th:nth-child(n+6){width:9%;padding-inline:4px}
-
  .deadline-table .btn.sm{white-space:nowrap}
  .deadline-table small.due{white-space:normal}
 }
@@ -598,7 +599,6 @@ body:has(.ov.show){overflow:hidden}
  .deadline-table .btn.sm{padding-inline:8px}
 }
 @media(max-width:600px){.deadline-table colgroup{display:none}}
-
 /* One count scale for all units and statuses. Totals are outside the scale. */
 .unit-plot{container-type:inline-size;gap:8px;--low:#dcecf9;--mid:#a2c9ed;--high:#376fa9;--peak:#1c4679}
 .unit-map{table-layout:fixed;border-collapse:separate;border-spacing:4px}
@@ -629,7 +629,6 @@ body:has(.ov.show){overflow:hidden}
  .role-switch::after{display:none}
  .role-switch select{appearance:auto;padding-inline:4px}
 }
-
 #roleSelect option{text-align:center;text-align-last:center;padding-inline:0}
 @supports (appearance:base-select){
  #roleSelect,#roleSelect::picker(select){appearance:base-select}
@@ -640,7 +639,6 @@ body:has(.ov.show){overflow:hidden}
  #roleSelect option:checked{background:var(--accent-tint)}
  #roleSelect option:is(:hover,:focus-visible){background:var(--primary);color:white;outline:none}
 }
-
 .dl-status{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:6px 10px;border:1px solid #c7dbef;border-radius:10px;color:#235480;background:#edf5ff;font:600 13px/1.4 var(--font);white-space:nowrap}
 .dl-status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 .dl-status::after{content:"›";font-size:18px;line-height:1}
@@ -672,7 +670,6 @@ body:has(.ov.show){overflow:hidden}
       <a href="#deadlines" data-r="deadlines">Lịch hạn</a>
       <button id="navBell" type="button" aria-controls="noticePopover" aria-expanded="false" aria-label="Thông báo lịch hạn"><span id="navDue" class="bell-indicator" hidden></span></button>
     </div>
-    <a href="#new" data-r="new">Thêm tài sản</a>
     <div class="nav-caption">Công cụ AI sáng chế</div>
     <a href="#ai-lab" data-r="ai-lab">AI Patent Draft</a>
     <div class="nav-caption">Hệ thống</div>
@@ -696,7 +693,7 @@ body:has(.ov.show){overflow:hidden}
         <div class="notice-popover" id="noticePopover" role="region" aria-label="Hạn sắp tới" hidden></div>
       </div>
     </header>
-    <aside class="demo-notice"><strong>DEMO</strong><span>Hồ sơ và vai trò giả lập · Chưa có xác thực, phân quyền backend, cơ sở dữ liệu hay tải tệp thật. AI chưa kích hoạt · Claims OFF.</span><details id="tools"><summary>Tuỳ chọn demo</summary><div class="tool-panel">
+    <aside class="demo-notice"><strong>DEMO</strong><span>Vai trò mô phỏng · PDF chỉ mở trong phiên. Không có backend. AI chưa kích hoạt · Claims OFF.</span><details id="tools"><summary>Tuỳ chọn demo</summary><div class="tool-panel">
     <section class="guide-card"><b>Thử trải nghiệm qua 4 bước</b><div class="guide-links"><a href="#dashboard">1. Xem chỉ số</a><a href="#assets">2. Mở hồ sơ</a><a href="#deadlines">3. Xem hạn</a><a href="#ai-lab">4. Xem bản thảo AI</a></div></section>
     <section class="motion-controls" aria-label="Điều khiển hiệu ứng dashboard">
       <span class="motion-subtitle">Chuyển động giao diện</span>
@@ -708,7 +705,7 @@ body:has(.ov.show){overflow:hidden}
     <section class="portable-tools" aria-label="Sao lưu và chuyển dữ liệu demo giữa các máy">
       <div>
         <div class="portable-tools-title">Bản demo đa thiết bị · Không cần cài đặt</div>
-        <div class="portable-tools-note" id="demoStorageStatus">Mở trực tiếp file HTML trên từng máy. Dữ liệu không tự đồng bộ; có thể xuất/nhập bản sao JSON để chuyển thủ công.</div>
+        <div class="portable-tools-note" id="demoStorageStatus">Mở trực tiếp file HTML trên từng máy. JSON chứa thông tin hồ sơ và tên tệp, không chứa nội dung PDF.</div>
       </div>
       <div class="portable-tools-actions">
         <button type="button" class="btn" id="exportDemo" title="Tải dữ liệu mô phỏng hiện tại ra file JSON">↓ Xuất dữ liệu demo</button>
@@ -751,7 +748,17 @@ const ORIGINS = ['Đơn tồn đọng','Đơn mới','Văn bằng đã có','H�
 const STAFF = ['Nguyễn Thu Hà','Trần Minh Khoa','Lê Bảo Ngọc','Phạm Quốc Huy'];
 const VERDICT = ['Chưa đánh giá','Tiếp tục theo đuổi','Cần sửa đổi, bổ sung'];
 const REASONS = ['Quá hạn, không khôi phục được','Có quyết định từ chối cuối cùng','Chủ đơn rút đơn','Không đủ khả năng bảo hộ','Không liên lạc được tác giả','Không còn tiềm năng khai thác','Trùng với đơn khác','Không đủ hồ sơ gốc','Khác'];
-const STATUS = {pursuing:'Đang theo đuổi', protected:'Đã được bảo hộ', expired:'Hết hiệu lực', removed:'Loại bỏ'};
+const STATUS = {pursuing:'Đang theo đuổi', protected:'Duy trì', stopped:'Đã dừng'};
+const GRP = {act:['Cần xử lý','s-urgent'], wait:['Đang chờ','s-wait'], appeal:['Khiếu nại','s-appeal']};
+const MST = {act:['Cần xử lý','s-urgent'], wait:['Đang chờ','s-wait'], done:['Đã xử lý','s-protected']};
+const group=a=>['removed','expired'].includes(a.status)?'stopped':a.status;
+const active=a=>['pursuing','protected'].includes(group(a));
+const states=a=>group(a)==='protected'?MST:GRP;
+const processing=a=>group(a)==='protected'?a.mst:a.grp;
+const stopReason=a=>a.removal?.reasons?.join(' · ') || (a.status==='expired'?'Hết hiệu lực':'—');
+const stopDate=a=>a.removal?.date || (a.status==='expired'?a.expiry:'');
+const mark=a=>a.removal?.stage || (STAGES[a.type][a.stage]?`${+a.stage+1}. ${STAGES[a.type][a.stage]}`:'—');
+
 /* Mô phỏng 4 vai trò trên frontend. Đây KHÔNG PHẢI phân quyền bảo mật. */
 const ROLE_INFO = {
  specialist: 'Chuyên viên SHTT · cập nhật hồ sơ và đề xuất loại bỏ',
@@ -909,45 +916,98 @@ const BSEED = [
  {id:'TN-2026-03', unit:'Khoa Y', giver:'Võ Thị Hạnh – Phòng Tổng hợp', receiver:STAFF[1], date:'2026-08-05', note:'', ids:['a08','a14']},
  {id:'TN-2026-04', unit:'Trường Khoa học tự nhiên', giver:'Đặng Quốc Bảo – Phòng KH&CN', receiver:STAFF[1], date:'2026-08-12', note:'', ids:['a02','a10']},
 ];
-const seed = () => { const arr = seed0(); BSEED.forEach(b => b.ids.forEach(id => { const x = arr.find(a => a.id === id); if (x) x.batch = b.id; })); return arr; };
+const SEEDGRP = {a01:'act',a02:'act',a03:'act',a10:'act',a11:'wait',a12:'wait',a14:'appeal',a15:'wait',a16:'wait'};
+const seed = () => { const arr = seed0(); BSEED.forEach(b => b.ids.forEach(id => { const x = arr.find(a => a.id === id); if (x) x.batch = b.id; })); for(const x of arr){
+ if(x.status==='pursuing')x.grp=SEEDGRP[x.id];
+ if(x.status==='protected')x.mst=({a04:'act',a06:'wait'})[x.id]||'done';
+} return arr; };
 const seedBatches = () => BSEED.map(({ids, ...b}) => ({...b}));
 const KEY = 'shtt-hub-integrated-demo-v1';
 let data, batches;
 try { const st = JSON.parse(localStorage.getItem(KEY)); data = st.assets; batches = st.batches; } catch {}
 if (!data) { data = seed(); batches = seedBatches(); }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({assets: data, batches})); } catch {} };
+const save = () => { revision++; try { localStorage.setItem(KEY, JSON.stringify({assets: data, batches})); } catch {alert('Không lưu được trên máy. Hãy xuất JSON trước khi đóng trang.')} };
 /* ---------- Tính toán ---------- */
 const granted = a => a.status === 'protected' || a.status === 'expired' || !!a.certNo;
 const pubIdx = a => { const i = STAGES[a.type].indexOf('Công bố đơn'); return i < 0 ? 99 : i; };
 const fieldsOf = a => FIELDS.filter(f => (!f.only || f.only.includes(a.type)) && !(f.no || []).includes(a.type));
 const needed = (a, f) => f.req === 'r' ? true : f.req === 'P' ? (a.type !== 'QTG' && (a.stage >= pubIdx(a) || granted(a))) : f.req === 'G' ? granted(a) : false;
 const shown = (a, f) => f.req === 'G' ? granted(a) || !!a[f.k] : f.req === 'P' ? needed(a, f) || !!a[f.k] : true;
-const docArisen = (a, k) => k === 'tb' ? a.stage >= 1 : (k === 'qd' || k === 'vb') ? granted(a) : true;
-const docSt = (a, k) => (a.docs[k] && a.docs[k].st) || ((a.type === 'QTG' && (k === 'tb' || k === 'qd')) || k === 'sd' ? 'na' : docArisen(a, k) ? 'miss' : 'none');
-const needDoc = (a, k) => !['none','na'].includes(docSt(a, k));
-const unverified = a => DOC_ORDER.filter(k => docSt(a, k) === 'recv').length;
+const SCANS = {
+  sc: [
+    [{k:'tk'},{k:'nd'},{k:'uq'},{k:'bl', n:'Chứng từ nộp phí nộp đơn, phí công bố'}],
+    [{id:'s1', n:'Thông báo thiếu sót hình thức và văn bản trả lời (nếu có)'}],
+    [{k:'tb', n:'Thông báo chấp nhận đơn hợp lệ'}],
+    [{id:'s2', n:'Công báo công bố đơn (trang có đơn)'}],
+    [{id:'s3a', n:'Tờ khai yêu cầu thẩm định nội dung'},{id:'s3b', n:'Chứng từ phí thẩm định nội dung'}],
+    [{id:'s3c', n:'Thông báo kết quả thẩm định nội dung'},{k:'sd', n:'Văn bản trả lời, tài liệu sửa đổi'}],
+    [{id:'s4a', n:'Thông báo dự định cấp văn bằng'},{id:'s4b', n:'Chứng từ nộp lệ phí cấp bằng, phí công bố'}],
+    [{k:'qd'},{k:'vb'}],
+    [{id:'m1', n:'Chứng từ nộp phí duy trì hiệu lực (các năm)'}]],
+  kd: [
+    [{k:'tk'},{k:'nd'},{k:'uq'},{k:'bl', n:'Chứng từ nộp phí nộp đơn, phí công bố'}],
+    [{k:'tb', n:'Thông báo chấp nhận đơn hợp lệ'},{id:'s1', n:'Thông báo thiếu sót hình thức và văn bản trả lời (nếu có)'}],
+    [{id:'s2', n:'Công báo công bố đơn (trang có đơn)'}],
+    [{id:'s3c', n:'Thông báo kết quả thẩm định nội dung'},{k:'sd', n:'Văn bản trả lời, tài liệu sửa đổi'}],
+    [{id:'s4a', n:'Thông báo dự định cấp văn bằng'},{id:'s4b', n:'Chứng từ nộp lệ phí cấp bằng, phí công bố'}],
+    [{k:'qd'},{k:'vb'}],
+    [{id:'m1', n:'Chứng từ nộp phí duy trì / gia hạn'}]],
+  qtg: [[{k:'tk'},{k:'nd'},{k:'uq'}],[{id:'q1', n:'Thông báo bổ sung hồ sơ và văn bản trả lời (nếu có)'}],[{k:'vb'}]]
+};
+const XSCANS = {appeal:['Khiếu nại', [{id:'k1', n:'Quyết định từ chối cấp văn bằng'},{id:'k2', n:'Đơn khiếu nại'},{id:'k3', n:'Chứng từ phí khiếu nại'},{id:'k4', n:'Quyết định giải quyết khiếu nại'}]], keep:['Duy trì hiệu lực', [{id:'m1', n:'Chứng từ nộp phí duy trì hiệu lực (các năm)'}]]};
+const normUp=x=>typeof x==='string'?{name:'Tài liệu khác',file:x,st:'recv'}:x;
+function checklist(a){
+ const config=a.type==='QTG'?SCANS.qtg:['NH','KDCN'].includes(a.type)?SCANS.kd:SCANS.sc;
+ const rows=config.flatMap((items,step)=>items.map(x=>({key:x.k||x.id,name:x.n||docName(x.k,a.type),step})));
+ for(const {id:key,n:name} of XSCANS.appeal[1]){
+   if(a.grp==='appeal'||a.docs[key]||a.scans?.[key]?.length)rows.push({key,name,step:a.appealStep??(a.grp==='appeal'?a.stage:-1),extra:'Khiếu nại'});
+ }
+ for(const key of DOC_ORDER)if(a.docs[key]&&!rows.some(x=>x.key===key))rows.push({key,name:docName(key,a.type),step:-1,extra:'Bổ sung'});
+ for(const [i,u] of (a.uploads||[]).map(normUp).entries()){
+   rows.push({key:'upload'+i,index:i,name:u.name||'Bổ sung',step:Number.isInteger(u.step)?u.step:-1,extra:'Bổ sung'});
+ }
+ return rows;
+}
+const docRecord=(a,x)=>x.index==null?a.docs[x.key]||{}:normUp(a.uploads[x.index]);
+function stateOf(a,x){
+ const st=docRecord(a,x).st;
+ if(Object.hasOwn(DST,st))return st;
+ if(a.scans?.[x.key]?.length)return 'recv';
+ if(x.step>a.stage||x.step<0)return 'none';
+ return ['s1','q1','sd'].includes(x.key)?'na':'miss';
+}
+const docSt=(a,k)=>{const x=checklist(a).find(x=>x.key===k);return x?stateOf(a,x):'na'};
+const countDocs=(a,s)=>checklist(a).filter(x=>stateOf(a,x)===s).length;
+const unverified=a=>countDocs(a,'recv');
+
 function missing(a) {
   const m = fieldsOf(a).filter(f => needed(a, f) && !a[f.k]).map(f => f.l(a.type));
   if (!a.authors.length && a.type !== 'NH') m.push('Tác giả');
-  DOC_ORDER.filter(k => docSt(a, k) === 'miss').forEach(k => m.push('Tài liệu: ' + docName(k, a.type)));
+  checklist(a).filter(x=>stateOf(a,x)==='miss').forEach(x=>m.push('Tài liệu: '+x.name));
   return m;
 }
 function full(a) {
-  const total = fieldsOf(a).filter(f => needed(a, f)).length + (a.type !== 'NH' ? 1 : 0) + DOC_ORDER.filter(k => needDoc(a, k)).length;
+  const total = fieldsOf(a).filter(f => needed(a, f)).length + (a.type !== 'NH' ? 1 : 0) + checklist(a).filter(x=>!['none','na'].includes(stateOf(a,x))).length;
   return Math.round(100 * (total - missing(a).length) / total);
 }
 const col = c => c === 100 ? 'var(--ok)' : c < 60 ? 'var(--bad)' : 'var(--warn)';
 const openDl = a => (a.deadlines || []).filter(x => !x.done).sort((x,y) => x.d < y.d ? -1 : 1);
-const status = a => a.status;
-const due30 = a => a.status !== 'removed' && a.status !== 'expired' && openDl(a).some(d => days(d.d) <= 30);
-const incomplete = a => a.status !== 'removed' && full(a) < 100;
-const pill = a => `<span class="pill s-${status(a)}">${STATUS[status(a)]}</span>`;
-const lastTrl = a => a.trl.length ? a.trl[a.trl.length-1] : null;
+const status=group;
+const due30=a=>active(a)&&openDl(a).some(d=>days(d.d)<=30);
+const incomplete=a=>active(a)&&full(a)<100;
+const uncheckedAsset=a=>active(a)&&a.type!=='QTG'&&!a.checked;
+const processedBack=a=>a.origin==='Đơn tồn đọng'&&['protected','stopped'].includes(group(a));
+const pill=a=>`<span class="pill s-${group(a)==='stopped'?'removed':active(a)?group(a):'plain'}">${esc(STATUS[group(a)]||'Chưa ánh xạ')}</span>`;
+const workPill=a=>{
+ if(!active(a))return pill(a);
+ const [label,color]=states(a)[processing(a)]||['Chưa phân loại','s-plain'];
+ return `<span class="pill ${esc(color)}">${esc(label)}</span>`;
+};
 const dueCls = n => n < 0 ? 'over' : n <= 30 ? 'soon' : 'later';
 const dueTxt = n => n < 0 ? `Quá hạn ${-n} ngày` : n === 0 ? 'Hôm nay' : `Còn ${n} ngày`;
 const mkCode = (type, date, unit) => `${type}-${(date || iso(today)).slice(0,4)}-${{'Trường Kỹ thuật':'KT','Trường Khoa học tự nhiên':'KH','Trường Công nghệ thông tin':'CN','Trường Kinh tế':'KTE','Khoa Y':'Y','Viện Môi trường':'MT'}[unit] || 'X'}-${String(data.length+1).padStart(3,'0')}`;
 const docCell = (a, k) => { const [l, c, sym] = DST[docSt(a, k)]; return `<span class="pill ${c}" title="${esc(docName(k, a.type))}: ${l}">${sym}</span>`; };
-const live = () => visibleData().filter(a => a.status !== 'removed' && a.status !== 'expired');
+const live=()=>visibleData().filter(active);
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400); };
 const bars = (rows, max) => rows.map(([l, n, c]) => `<div class="bar"><span>${esc(l)}</span><div class="track"><i style="width:${100*n/(max||1)}%;background:${c}"></i></div><span class="num">${n}</span></div>`).join('');
 /* ---------- Tổng quan ---------- */
@@ -955,16 +1015,16 @@ function vDashboard() {
    const records = visibleData();
   const dl = live().flatMap(a => openDl(a).map(d => ({a, d}))).sort((x,y) => x.d.d < y.d.d ? -1 : 1);
   const due30 = dl.filter(x => days(x.d.d) <= 30).length, over = dl.filter(x => days(x.d.d) < 0).length;
-  const n = s => records.filter(a => a.status === s).length;
+  const n = s => records.filter(a => group(a) === s).length;
   const back = records.filter(a => a.origin === 'Đơn tồn đọng');
-  const backDone = back.filter(a => a.status !== 'pursuing').length;
-  const incomplete = records.filter(a => a.status !== 'removed' && full(a) < 100).length;
-  const unchecked = records.filter(a => a.status !== 'removed' && a.type !== 'QTG' && !a.checked).length;
+  const backDone=back.filter(processedBack).length;
+  const incompleteCount=records.filter(incomplete).length;
+  const unchecked=records.filter(uncheckedAsset).length;
   const byType = Object.keys(TYPES).map(k => [TYPES[k], records.filter(a => a.type === k).length, TYPECOL[k]]);
-  const sCol = {pursuing:'#9C7E61', protected:'#527A66', expired:'#9AA6B3', removed:'#AD6158'};
-  const byUnit = UNITS.map(u => { const r = records.filter(a => a.unit === u); return [u, r.length, Object.keys(sCol).map(s => r.filter(a => a.status === s).length)]; });
+  const sCol = {pursuing:'#9C7E61', protected:'#527A66', stopped:'#AD6158'};
+  const byUnit = [...new Set([...UNITS,...records.map(a=>a.unit)])].map(u => { const r = records.filter(a => a.unit === u); return [u, r.length, Object.keys(sCol).map(s => r.filter(a => group(a) === s).length)]; });
   const unitPeak = Math.max(0,...byUnit.flatMap(([, ,counts])=>counts));
-  const unitLabels = ['Theo đuổi','Bảo hộ','Hết hiệu lực','Loại bỏ'];
+  const unitLabels=Object.values(STATUS);
   const unitTone = value => value ? Math.ceil(4*value/unitPeak) : 0;
   const unitScale = [0,1,2,3,4].map(i=>Math.floor(i*unitPeak/4))
     .map((end,i,levels)=>{
@@ -984,11 +1044,11 @@ function vDashboard() {
     ['Hạn cần xử lý',due30,'deadlines','amber','Trong 30 ngày, gồm cả hạn đã quá'],
     ['Đã quá hạn',over,'alert','red'],
     ['Đang theo đuổi',n('pursuing'),'clock','blue'],
-    ['Đã được bảo hộ',n('protected'),'shield','green'],
-    ['Đã loại bỏ',n('removed'),'archive'],
+    ['Duy trì',n('protected'),'shield','green'],
+    ['Đã dừng',n('stopped'),'archive'],
     ['Đơn tồn đã xử lý',backDone,'check','green'],
-    ['Hồ sơ chưa hoàn thiện',incomplete,'file','amber'],
-    ['Tài liệu chưa xác minh',records.filter(a=>a.status!=='removed').reduce((s,a)=>s+unverified(a),0),'intake','amber','Tài liệu đã nhận, chưa xác minh'],
+    ['Hồ sơ chưa hoàn thiện',incompleteCount,'file','amber'],
+    ['Tài liệu chưa xác minh',live().reduce((s,a)=>s+unverified(a),0),'intake','amber','Tài liệu đã nhận, chưa xác minh'],
     ['Hồ sơ chưa đối chiếu',unchecked,'search','blue','Chưa đối chiếu với dữ liệu Cục SHTT']
   ];
   const total=byType.reduce((v,t)=>v+t[1],0);
@@ -1009,7 +1069,7 @@ function vDashboard() {
   return `<div class="top overview"><div><h1>Tổng quan tài sản</h1><p>Cập nhật ${vn(iso(today))} · <a href="#deadlines">${over} hạn đã quá, ${due30-over} hạn trong 30 ngày tới</a></p></div>
     <div class="row"><a class="btn" href="#ai-lab">${icon('ai-lab')} AI Patent Draft</a><a class="btn pri" href="#assets">${icon('assets')} Xem danh sách</a></div></div>
   <section class="kpis" aria-label="Chỉ số tài sản">
-    ${metrics.map(([label,value,key,tone='',hint=label])=>`<div class="kpi ${tone}" title="${hint}"><span>${label}</span><div><b>${value}${key==='check'?'<small> / 155</small>':''}</b><i>${icon(key)}</i></div></div>`).join('')}
+    ${metrics.map(([label,value,key,tone='',hint=label])=>`<button data-metric="${key}" class="kpi ${tone}" title="${hint}"><span>${label}</span><div><b>${value}${key==='check'?`<small> / ${back.length}</small>`:''}</b><i>${icon(key)}</i></div></button>`).join('')}
   </section>
   <div class="two charts">
     <div class="card"><h2>Hồ sơ theo năm nộp</h2><div class="plot">
@@ -1019,13 +1079,12 @@ function vDashboard() {
       <div class="distribution"><div class="ring"><svg aria-hidden="true" viewBox="0 0 120 120" fill="none" stroke-width="16"><circle cx="60" cy="60" r="50" stroke="#edf0f4"/>${arcs}${dividers.join('')}</svg><div><b>${total}</b> tài sản</div></div>
       <div>${byType.map(([label,count,color])=>`<div class="key"><i style="background:${color}"></i>${esc(label)}<b>${count}</b></div>`).join('')}</div></div>
     </div></div>
-    <div class="card"><h2>Tình trạng xử lý</h2><div class="plot">${bars(Object.entries(sCol).map(([k,c])=>[STATUS[k],n(k),c]),records.length)}</div></div>
-
+    <div class="card"><h2>Nhóm vòng đời</h2><div class="plot">${bars(Object.entries(sCol).map(([k,c])=>[STATUS[k],n(k),c]),records.length)}</div></div>
     <div class="card"><h2>Đánh giá tiếp tục theo đuổi</h2><div class="plot">${bars(verdict,pur.length)}</div></div>
     <div class="card"><h2 id="unit-title">Phân bố theo đơn vị</h2>
       <div class="plot unit-plot">
         <table class="unit-map" aria-labelledby="unit-title" aria-describedby="unit-scale">
-          <colgroup><col class="unit-name"><col span="4"><col class="unit-total"></colgroup>
+          <colgroup><col class="unit-name"><col span="3"><col class="unit-total"></colgroup>
           <thead><tr><th>Đơn vị</th>${Object.keys(sCol).map((key,i)=>`<th title="${STATUS[key]}" aria-label="${STATUS[key]}">${unitLabels[i]}</th>`).join('')}<th>Tổng</th></tr></thead>
           <tbody>${byUnit.map(([unit,total,counts],row)=>`
             <tr style="--row:${row}"><th scope="row">${esc(unit)}</th>
@@ -1037,7 +1096,6 @@ function vDashboard() {
       </div>
     </div>
     <div class="card"><h2>Giai đoạn sáng chế &amp; giải pháp hữu ích</h2><div class="plot">${bars(stage, Math.max(...stage.map(x => x[1])))}</div></div>
-
   </div>
     <div class="card"><div class="row" style="justify-content:space-between"><h2>Hạn sắp tới</h2><a href="#deadlines">Xem lịch hạn</a></div>
       <div class="scroll"><table class="stack upcoming-table"><thead><tr><th>Hạn</th><th>Việc cần làm</th><th>Tài sản</th></tr></thead><tbody>
@@ -1046,37 +1104,65 @@ function vDashboard() {
   `;
 }
 /* ---------- Danh sách ---------- */
-let F = {q:'', type:'', unit:'', st:'', origin:'', due:false, inc:false, pct:false};
-function vAssets() {
-  const q = F.q.toLowerCase();
-  const rows = visibleData().filter(a => (!F.type || a.type === F.type) && (!F.unit || a.unit === F.unit) && (!F.st || a.status === F.st) && (!F.origin || a.origin === F.origin) && (!F.due || due30(a)) && (!F.inc || incomplete(a)) && (!F.pct || !!a.pctNo)
+
+const fresh=()=>({q:'',type:'',unit:'',origin:'',st:'',due:false,inc:false,pct:false,metric:''});
+let F=fresh(), bucket='pursuing';
+const metricsFilter={
+ deadlines:['Có hạn cần xử lý',due30],
+ alert:['Có hạn quá hạn',a=>active(a)&&openDl(a).some(d=>days(d.d)<0)],
+ check:['Đơn tồn đã xử lý',processedBack],
+ file:['Chưa hoàn thiện',incomplete],
+ intake:['Có tài liệu chưa xác minh',a=>active(a)&&unverified(a)>0],
+ search:['Chưa đối chiếu',uncheckedAsset]
+};
+function showMetric(key){
+ F=fresh();
+ if(Object.hasOwn(metricsFilter,key))F.metric=key;
+ bucket=({clock:'pursuing',shield:'protected',archive:'stopped'})[key]||
+ Object.keys(STATUS).find(k=>visibleData().some(a=>group(a)===k&&(!F.metric||metricsFilter[key][1](a))))||'pursuing';
+ location.hash='assets';render();
+}
+function vAssets(){
+ const q=F.q.trim().toLowerCase(), stopped=bucket==='stopped', maintain=bucket==='protected';
+ const scope=visibleData().filter(a=>!F.metric||metricsFilter[F.metric][1](a));
+ const pool=scope.filter(a=>group(a)===bucket);
+ const options=maintain?MST:GRP;
+ const work=a=>Object.hasOwn(options,processing(a))?processing(a):'unknown';
+ const rows=pool.filter(a=>(!F.type||a.type===F.type)&&(!F.unit||a.unit===F.unit)&&(!F.st||work(a)===F.st)&&(!F.origin||a.origin===F.origin)&&(!F.due||due30(a))&&(!F.inc||incomplete(a))&&(!F.pct||a.pctNo)
     && (!q || [a.name,a.code,a.appNo,a.certNo,a.owners,a.applicant,a.classif,a.authors.map(x => x.n).join(' ')].join(' ').toLowerCase().includes(q)));
-  return `<div class="top"><div><h1>Tài sản</h1><p>${rows.length} / ${visibleData().length} hồ sơ</p></div>${canWrite() ? '<a class="btn pri" href="#new">+ Thêm tài sản</a>' : ''}</div>
+ const columns=['Trạng thái','Mã quản lý','Tài sản','Loại','Số đơn',...(bucket==='pursuing'?[]:['Số bằng']),'Đơn vị',...(stopped?['Dừng ở mốc','Lý do dừng','Ngày dừng']:[maintain?'Hết hạn bảo hộ':'Mốc đã đạt','Hạn gần nhất'])];
+ const wrap=v=>`<td class="wrap">${esc(v||'—')}</td>`;
+ const cell=v=>`<td>${esc(v||'—')}</td>`;
+ const date=d=>d?vn(d):'—';
+ const units=[...new Set([...UNITS,...visibleData().map(a=>a.unit)])];
+ const origins=[...new Set([...ORIGINS,...visibleData().map(a=>a.origin).filter(Boolean)])];
+
+  return `<div class="top"><div><h1>Danh sách tài sản</h1><p>${rows.length} / ${pool.length} hồ sơ trong nhóm · ${scope.length} hồ sơ trên cả ba nhóm</p></div>${canWrite() ? '<a class="btn pri" href="#new">+ Thêm tài sản</a>' : ''}</div>
   <div class="card asset-list">
+  ${F.metric?`<p class="row"><b>${metricsFilter[F.metric][0]}</b> · ${['deadlines','alert'].includes(F.metric)?scope.reduce((n,a)=>n+openDl(a).filter(d=>days(d.d)<=(F.metric==='alert'?-1:30)).length,0)+' hạn · ':F.metric==='intake'?scope.reduce((n,a)=>n+unverified(a),0)+' tài liệu · ':''}${scope.length} hồ sơ trên cả ba nhóm <button class="btn sm" id="clear">Bỏ lọc</button></p>`:''}
+  <div class="tabs">${Object.entries(STATUS).map(([k,v])=>`<button data-group="${k}" aria-pressed="${bucket===k}" class="${bucket===k?'on':''}">${v} (${scope.filter(a=>group(a)===k).length})</button>`).join('')}</div>
   <div class="filters">
-    <input id="fq" type="search" placeholder="Tìm tên, số đơn, số bằng, tác giả…" title="Tìm theo tên, số đơn, số bằng, tác giả, phân loại…" value="${esc(F.q)}" aria-label="Tìm kiếm">
+    <input id="fq" type="search" placeholder="Tìm tên, mã, số đơn…" title="Tìm theo tên, số đơn, số bằng, tác giả, phân loại…" value="${esc(F.q)}" aria-label="Tìm kiếm">
     <select id="ft" aria-label="Loại tài sản"><option value="">Loại tài sản</option>${Object.entries(TYPES).map(([k,v]) => `<option value="${k}" ${F.type === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
-    <select id="fs" aria-label="Trạng thái"><option value="">Trạng thái</option>${Object.entries(STATUS).map(([k,v]) => `<option value="${k}" ${F.st === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
-    <select id="fo" aria-label="Nguồn gốc"><option value="">Nguồn gốc</option>${ORIGINS.map(o => `<option ${F.origin === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>
-    <select id="fu" aria-label="Đơn vị quản lý"><option value="">Đơn vị quản lý</option>${UNITS.map(u => `<option ${F.unit === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>
+    ${stopped?'':`<select id="fs" aria-label="Trạng thái"><option value="">Trạng thái</option>${Object.entries({...options,...(pool.some(a=>work(a)==='unknown')?{unknown:['Chưa phân loại']}: {})}).map(([k,[v]])=>`<option value="${k}" ${F.st===k?'selected':''}>${v} (${pool.filter(a=>work(a)===k).length})</option>`).join('')}</select>`}
+    <select id="fo" aria-label="Nguồn gốc"><option value="">Nguồn gốc</option>${origins.map(o => `<option ${F.origin === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>
+    <select id="fu" aria-label="Đơn vị quản lý"><option value="">Đơn vị quản lý</option>${units.map(u => `<option ${F.unit === u ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select>
   </div>
   <div class="row" style="margin-bottom:12px"><span class="na">Lọc nhanh:</span>
-    <button class="btn sm ${F.due ? 'pri' : ''}" data-chip="due" aria-pressed="${F.due}">Có hạn trong 30 ngày (${visibleData().filter(due30).length})</button>
-    <button class="btn sm ${F.inc ? 'pri' : ''}" data-chip="inc" aria-pressed="${F.inc}">Chưa hoàn thiện (${visibleData().filter(incomplete).length})</button>
-    <button class="btn sm ${F.pct ? 'pri' : ''}" data-chip="pct" aria-pressed="${F.pct}">Có đơn PCT (${visibleData().filter(a => a.pctNo).length})</button></div>
-  <div class="scroll"><table class="stack assets-table"><colgroup>
-    <col class="asset-name"><col class="asset-type"><col class="asset-number"><col class="asset-unit"><col class="asset-stage"><col class="asset-due"><col class="asset-level"><col class="asset-progress"><col class="asset-state">
-  </colgroup><thead><tr><th>Tài sản</th><th>Loại</th><th>Số đơn / số bằng</th><th>Đơn vị</th><th>Bước hiện tại</th><th>Hạn gần nhất</th><th>TRL/CRL</th><th>Đầy đủ</th><th>Trạng thái</th></tr></thead><tbody>
-  ${rows.map(a => { const nx = openDl(a)[0]; const t = lastTrl(a); const c = full(a); return `<tr class="click" data-go="${esc(a.id)}">
-    <td><small style="color:var(--mute)">${esc(a.code)}</small><br><b>${esc(a.name)}</b></td>
-    <td>${TYPES[a.type]}</td>
-    <td>${esc(a.appNo) || '<span class="na">Chưa có</span>'}${a.certNo ? `<br><small>Bằng: ${esc(a.certNo)}</small>` : ''}</td>
-    <td>${esc(a.unit)}</td>
-    <td>${esc(STAGES[a.type][a.stage] || '')}</td>
-    <td>${nx && a.status !== 'removed' ? `<span class="due ${dueCls(days(nx.d))}">${vn(nx.d)}</span>${days(nx.d) <= 30 ? `<br><small class="due ${dueCls(days(nx.d))}">${dueTxt(days(nx.d))}</small>` : ''}` : '—'}</td>
-    <td>${t ? `${t.t} / ${t.c}` : '—'}</td>
-    <td><b style="color:${col(c)}">${c}%</b></td>
-    <td>${pill(a)}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Không có hồ sơ phù hợp</td></tr>'}
+${stopped?'':`    <button class="btn sm ${F.due ? 'pri' : ''}" data-chip="due" aria-pressed="${F.due}">Hạn ≤ 30 ngày, gồm quá hạn (${pool.filter(due30).length})</button>
+    <button class="btn sm ${F.inc ? 'pri' : ''}" data-chip="inc" aria-pressed="${F.inc}">Chưa hoàn thiện (${pool.filter(incomplete).length})</button>`}
+    <button class="btn sm ${F.pct ? 'pri' : ''}" data-chip="pct" aria-pressed="${F.pct}">Có đơn PCT (${pool.filter(a => a.pctNo).length})</button>${Object.values(F).some(Boolean)?'<button class="btn sm" data-clear>Xóa bộ lọc</button>':''}</div>
+
+  <div class="scroll" tabindex="0"><table class="assets-table"><thead><tr>${columns.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
+  ${rows.map(a=>{
+    const d=openDl(a)[0];
+    return `<tr class="click" data-go="${esc(a.id)}"><td>${workPill(a)}</td>${cell(a.code)}
+    <td class="title wrap"><b>${esc(a.name)}</b>${incomplete(a)?'<br><span class="pill s-urgent">Chưa hoàn thiện</span>':''}</td>
+    ${wrap(TYPES[a.type])}${cell(a.appNo)}${stopped||maintain?cell(a.certNo):''}${wrap(a.unit)}
+    ${stopped?wrap(mark(a))+wrap(stopReason(a))+cell(date(stopDate(a))):
+    (maintain?cell(date(a.expiry)):wrap(mark(a)))+`<td>${d?`<span class="due ${dueCls(days(d.d))}">${date(d.d)}<br>${dueTxt(days(d.d))}</span>`:'—'}</td>`}</tr>`;
+  }).join('')||`<tr><td class="empty" colspan="${columns.length}">Không có hồ sơ phù hợp</td></tr>`}
+
   </tbody></table></div></div>`;
 }
 /* ---------- Chi tiết tài sản ---------- */
@@ -1099,11 +1185,97 @@ function pctBlock(a, fs, rem) {
   </tbody></table></div>`;
 }
 let PT = 'info';
+/* Lịch sử thao tác theo bước */
+const stepOf = (a, e) => {
+  const st = STAGES[a.type], find = re => st.findIndex(s => re.test(s));
+  if (e.step != null && e.step !== '' && st[e.step]) return +e.step;
+  const m = /^Chuyển sang bước: (.+)$/.exec(e.t); if (m && st.indexOf(m[1]) >= 0) return st.indexOf(m[1]);
+  const rules = [[/^Nộp (đơn|hồ sơ)$/i, 0], [/thiếu sót hình thức/i, find(/hình thức/)], [/hợp lệ/i, find(/hợp lệ/)], [/hợp lệ/i, find(/hình thức/)], [/^Công bố đơn/i, find(/^Công bố/)], [/yêu cầu thẩm định nội dung/i, find(/^Yêu cầu/)], [/thẩm định nội dung|dự định từ chối|trình độ sáng tạo/i, find(/^Thẩm định nội dung/)], [/dự định cấp|lệ phí cấp/i, find(/^Dự định/)], [/^Cấp (bằng|giấy)/i, find(/^Cấp/)], [/phí duy trì|hết thời hạn bảo hộ|gia hạn/i, find(/^Duy trì/)]];
+  for (const [re, i] of rules) if (i >= 0 && re.test(e.t)) return i;
+  return -1;
+};
+const LOCKS = [[/^Nộp (đơn|hồ sơ)$/i, 'fileDate'], [/^Công bố đơn$/i, 'pubADate'], [/^Cấp (bằng|giấy chứng nhận)/i, 'grantDate']];
+const LOCKF = {fileDate:'Ngày nộp đơn', pubADate:'Ngày công bố đơn', grantDate:'Ngày cấp'};
+const lockOf = (a, e) => { const l = LOCKS.find(([re]) => re.test(e.t)); return l && a[l[1]] ? l[1] : null; };
+const AUTO = /^(Chuyển sang bước|Cập nhật thông tin|Tải bản scan|Xóa |Sửa ghi nhận|Hoàn thành:|Xác minh tài liệu|Đối chiếu với dữ liệu|Khôi phục|Dừng theo đuổi|Tiếp nhận từ|Thêm vào hệ thống|Vào giai đoạn quốc gia)|: (Đã xác minh|Đã nhận, chưa xác minh|Thiếu, chưa nhận|Chưa phát sinh|Không áp dụng)$/;
+const isAuto = e => e.auto || AUTO.test(e.t);
+let selected=null,revision=0;
+const viewing=a=>selected??a.stage;
+const writable=a=>!!a&&canWrite()&&visibleData().includes(a)&&active(a);
+const retrospective=(a,i)=>demoRole==='admin'&&i<a.stage&&['Thẩm định hình thức','Thẩm định nội dung'].includes(STAGES[a.type][i]);
+const allowed=(a,i)=>writable(a)&&Number.isInteger(i)&&!!STAGES[a.type][i]&&(i===a.stage||retrospective(a,i));
+const current=(a,i)=>allowed(a,i)&&i===a.stage;
+const canDeadline=(a,d)=>!!d&&current(a,d.step??a.stage)&&a.deadlines.includes(d);
+const editableEvent=(a,e,i)=>allowed(a,i)&&e&&stepOf(a,e)===i&&(e.manual===true||Number.isInteger(e.step)||/^(Nhận thông báo|Nhận quyết định|Trả lời thông báo)/i.test(e.t))&&!isAuto(e)&&!LOCKS.some(([re])=>re.test(e.t));
+const sourceStep=(a,k)=>{
+ const st=STAGES[a.type];
+ if(['fileDate','appNo'].includes(k))return 0;
+ if(['pubADate','pubANo'].includes(k)&&a.type!=='QTG')return pubIdx(a);
+ if(['certNo','grantDate','pubBDate','pubBNo','expiry'].includes(k))return st.findIndex(s=>s.startsWith('Cấp'));
+ return a.stage;
+};
+function recordChange(a,i,action,before,after,apply){
+ if(!allowed(a,i))return false;
+ const reason=i===a.stage?'':prompt('Admin · Nhập lý do cập nhật hồi tố')?.trim();
+ if(i!==a.stage&&!reason)return false;
+ if(!allowed(a,i))return false;
+ if(reason)(a.audit??=[]).push({by:'Admin (demo)',at:new Date().toISOString(),step:i+1,action,reason,before:before??null,after:after??null});
+ apply();
+ save();render();return true;
+}
+function eventList(a,i){
+ return a.events.map((e,j)=>{
+ if(stepOf(a,e)!==i)return '';
+ const src=lockOf(a,e);
+ return `<li><time>${esc(vn(src?a[src]:e.d))}</time>${esc(e.t)} ${src?`<small>· ${LOCKF[src]}</small>`:''}
+ ${editableEvent(a,e,i)?`<div class="row"><button class="btn sm" data-event="${j}">Sửa</button><button class="btn sm" data-delete-event="${j}">Xóa</button></div>`:''}</li>`;
+ }).reverse().join('');
+}
+function lifecycle(a){
+ const st=STAGES[a.type],i=viewing(a),here=current(a,i),edit=allowed(a,i);
+ const list=a.deadlines.slice().sort((x,y)=>x.d.localeCompare(y.d));
+ const other=eventList(a,-1);
+ return `<div class="steps">${st.map((s,j)=>`<button class="step ${j<a.stage?'done':j===a.stage?'cur':''}" aria-pressed="${j===i}" data-step="${j}"><span class="dot">${j<a.stage?'✓':j+1}</span>${s}${j===a.stage?`<small>${active(a)?'Hiện tại':'Đã dừng'}</small>`:''}</button>`).join('')}</div>
+ <div class="workflow"><h3>Bước ${i+1} · ${esc(st[i])}</h3><div class="row">
+ ${here&&i<st.length-1?`<button class="btn pri" id="adv">Chuyển sang ${st[i+1]}</button>`:''}
+ ${edit?`<button class="btn" id="addEv">+ Ghi nhận diễn biến</button>${here?'<button class="btn" id="addDl">+ Thêm hạn</button>':'Admin · Cần lý do sửa hồi tố'}`:'Chỉ xem'}
+ ${i!==a.stage?`<button class="btn sm" data-step="${a.stage}">Về bước ${a.stage+1}</button>`:''}</div></div>
+ <div class="two"><div><h3 style="margin-bottom:8px">Hạn của hồ sơ</h3>
+      ${list.length ? `<table class="stack"><thead><tr><th>Hạn</th><th>Việc</th><th></th></tr></thead><tbody>${list.map(d => { const n = days(d.d); return `<tr><td><span class="due ${d.done ? 'later' : dueCls(n)}">${vn(d.d)}</span><br><small class="due ${d.done ? 'later' : dueCls(n)}">${d.done ? 'Đã xử lý' : dueTxt(n)}</small></td><td style="${d.done ? 'text-decoration:line-through;color:var(--mute)' : ''}">${esc(d.t)}<br><small class="sample">Nhắc trước 30 và 7 ngày · ${esc(a.handler)}</small></td><td>${!here || !canDeadline(a,d) ? '' : `<button class="btn sm" data-done="${esc(d.id)}" ${d.done?'data-undo':''}>${d.done?'Hoàn tác':'Đã xử lý'}</button>`}</td></tr>`; }).join('')}</tbody></table>` : '<p class="sample">Không có hạn nào.</p>'}</div>
+ <div><h3>Diễn biến bước ${i+1}</h3><ol class="tl">${eventList(a,i)||'<li>Chưa có diễn biến</li>'}</ol>
+ ${other?`<details><summary>Lịch sử chưa gắn bước</summary><ol class="tl">${other}</ol></details>`:''}</div></div>
+ ${a.audit?.length?`<details><summary>Nhật ký sửa hồi tố (${a.audit.length})</summary>${a.audit.map(x=>`<p>${esc(x.by)} · ${esc(x.at)} · Bước ${esc(x.step)} · ${esc(x.action)} · ${esc(x.reason)}</p><div class="audit">Trước ${esc(JSON.stringify(x.before))}<br>Sau ${esc(JSON.stringify(x.after))}</div>`).join('')}</details>`:''}`;
+}
+const urls=new Map();
+function releaseFiles(){for(const url of urls.values())URL.revokeObjectURL(url);urls.clear()}
+function documentPanel(a){
+ const rows=checklist(a);
+ function table(items){
+ return `<div class="scroll file-list"><table class="stack"><thead><tr><th>Chứng từ</th><th>Trạng thái</th><th>File</th><th>Thao tác</th></tr></thead><tbody>${items.map(x=>{
+ const d=docRecord(a,x),[label,color]=DST[stateOf(a,x)];
+ const files=[...new Set([d.file,...(a.scans?.[x.key]||[])].filter(Boolean))];
+ return `<tr><td><b>${esc(x.name)}</b><br>${esc([d.no,d.date&&vn(d.date),d.ver,d.note].filter(Boolean).join(' · '))}</td>
+ <td><span class="pill ${color}">${label}</span></td><td>${files.map(f=>f===d.file&&urls.has(d)?`<a href="${urls.get(d)}" target="_blank" rel="noopener">Mở PDF · ${esc(f)}</a>`:`${esc(f)} <small>(chỉ tên)</small>`).join('<br>')||'—'}</td>
+ <td>${allowed(a,x.step)?`<div class="row"><button class="btn sm" data-docedit="${x.key}">Cập nhật</button>${d.file||x.index!=null?`<button class="btn sm" data-drop="${x.key}">${x.index!=null?'Xóa':'Gỡ file'}</button>`:''}</div>`:'Chỉ xem'}</td></tr>`;
+ }).join('')}</tbody></table></div>`;
+ }
+ const required=rows.filter(x=>!['na','none'].includes(stateOf(a,x)));
+ return `<div class="workflow"><h3>${TYPES[a.type]} · ${required.length-countDocs(a,'miss')}/${required.length} chứng từ đã nhận · ${unverified(a)} chưa xác minh</h3>
+ PDF chỉ mở được trong phiên này. Sau khi tải lại trang hoặc nhập JSON, chỉ còn tên tệp và thông tin chứng từ.</div>
+ ${[...STAGES[a.type],'Chưa gắn bước'].map((name,j)=>{
+ const i=j===STAGES[a.type].length?-1:j,items=rows.filter(x=>x.step===i);
+ if(!items.length)return '';
+ return `<h3 class="grp">${i<0?'':i+1+'. '}${name} ${i===a.stage?pill(a)+' · '+(active(a)?'Hiện tại':'Mốc dừng'):retrospective(a,i)&&active(a)?'· Admin hồi tố':''}</h3>
+ ${['','Khiếu nại','Bổ sung'].map(g=>{const subset=items.filter(x=>(x.extra||'')===g);return subset.length?(g?`<h3>${g}</h3>`:'')+table(subset):''}).join('')}
+ ${allowed(a,i)?`<button class="btn sm" data-supp="${i}">+ Chứng từ bổ sung · Bước ${i+1}</button>`:''}`;
+ }).join('')}`;
+}
+
 function vProfile(id) {
   const a = visibleData().find(x => x.id === id);
   if (!a) return '<div class="empty">Không tìm thấy hồ sơ</div>';
-  const st = STAGES[a.type], t = lastTrl(a), c = full(a), miss = missing(a), rem = a.status === 'removed', readOnly = !canWrite();
-  const tabs = [['info','Thông tin'],['life','Vòng đời & hạn'],['docs','Tài liệu'],['trl','TRL – CRL'],['fees','Chi phí']];
+  const st = STAGES[a.type], c = full(a), miss = missing(a), rem = !active(a), readOnly = !canWrite();
+  const tabs=[['info','Thông tin'],['life','Vòng đời & hạn'],['docs','Hồ sơ'],['fees','Lịch sử giao dịch']];
   let body = '';
   if (PT === 'info') {
     body = `<div class="row" style="justify-content:space-between;margin-bottom:8px">
@@ -1119,50 +1291,23 @@ function vProfile(id) {
     ${a.authors.map(x => `<tr><td><b>${esc(x.n)}</b></td><td>${esc(x.u)}</td><td>${x.p}%</td><td>${x.e ? esc(x.e) : '<span class="miss">Chưa có</span>'}</td><td>${x.a ? 'Có' : '<b style="color:var(--bad)">Không</b>'}</td></tr>`).join('') || `<tr><td colspan="5" class="${a.type === 'NH' ? 'empty' : 'empty miss'}">${a.type === 'NH' ? 'Không có' : 'Chưa nhập tác giả'}</td></tr>`}
     </tbody></table></div>`;
   }
-  if (PT === 'life') {
-    const cur = a.stage, fin = a.status !== 'pursuing', list = (a.deadlines || []).slice().sort((x,y) => x.d < y.d ? -1 : 1);
-    body = `<div class="steps">${st.map((s,i) => { const done = i < cur || (i === cur && fin); return `<div class="step ${done ? 'done' : i === cur ? 'cur' : ''}"><div class="dot">${done ? '✓' : i+1}</div>${s}${i === cur && !fin ? '<small>Đang ở bước này</small>' : ''}</div>`; }).join('')}</div>
-    ${a.status === 'pursuing' ? `<div class="row" style="margin-bottom:18px"><button class="btn pri" id="adv" ${cur >= st.length-1 ? 'disabled' : ''}>Chuyển sang: ${esc(st[cur+1] || '—')}</button><button class="btn" id="addEv">+ Ghi nhận sự kiện</button><button class="btn" id="addDl">+ Thêm hạn</button></div>` : ''}
-    <div class="two" style="margin:0">
-      <div><h3 style="margin-bottom:8px">Các hạn cần lưu ý</h3>
-      ${list.length ? `<table class="stack"><thead><tr><th>Hạn</th><th>Việc</th><th></th></tr></thead><tbody>${list.map(d => { const n = days(d.d); return `<tr><td><span class="due ${d.done ? 'later' : dueCls(n)}">${vn(d.d)}</span><br><small class="due ${d.done ? 'later' : dueCls(n)}">${d.done ? 'Đã xử lý' : dueTxt(n)}</small></td><td style="${d.done ? 'text-decoration:line-through;color:var(--mute)' : ''}">${esc(d.t)}<br><small class="sample">Nhắc trước 30 và 7 ngày · ${esc(a.handler)}</small></td><td>${rem || !canWrite() ? '' : `<button class="btn sm" data-done="${esc(d.id)}" ${d.done?'data-undo':''}>${d.done?'Hoàn tác':'Đã xử lý'}</button>`}</td></tr>`; }).join('')}</tbody></table>` : '<p class="sample">Không có hạn nào.</p>'}</div>
-      <div><h3 style="margin-bottom:8px">Diễn biến</h3><ol class="tl">${a.events.slice().reverse().map(e => `<li><time>${vn(e.d)}</time><br>${esc(e.t)}</li>`).join('')}</ol></div>
-    </div>`;
-  }
-  if (PT === 'docs') {
-    const nd = DOC_ORDER.filter(k => needDoc(a, k)), got = nd.filter(k => ['ok','recv'].includes(docSt(a, k))).length, uv = unverified(a);
-    body = `<div class="row" style="justify-content:space-between;margin-bottom:12px"><span><b>${got}/${nd.length}</b> tài liệu cần có đã nhận${uv ? ` · <b style="color:var(--warn)">${uv}</b> chưa xác minh` : ''}</span>
-    ${rem || readOnly ? '' : `<span class="row">${uv ? '<button class="btn" id="verAll">Xác minh tất cả tài liệu đã nhận</button>' : ''}<label class="btn">Tải lên file khác<input id="up" type="file" multiple accept=".pdf,.jpg,.png" style="display:none"></label></span>`}</div>
-    <div class="scroll"><table class="stack"><thead><tr><th>Tài liệu</th><th>Tình trạng</th><th>Số văn bản</th><th>Ngày ban hành</th><th>Phiên bản</th><th>File</th><th></th></tr></thead><tbody>
-    ${DOC_ORDER.map(k => { const d = a.docs[k] || {}, st = docSt(a, k), [l, c] = DST[st]; return `<tr><td><b>${esc(docName(k, a.type))}</b></td><td><span class="pill ${c}">${l}</span></td><td>${esc(d.no || '—')}</td><td>${d.date ? vn(d.date) : '—'}</td><td>${esc(d.ver || '—')}</td><td>${d.file ? `<small>${esc(d.file)}</small>` : '—'}</td><td>${rem || readOnly ? '' : `<button class="btn sm" data-docedit="${k}">Cập nhật</button>`}</td></tr>`; }).join('')}
-    ${(a.uploads || []).map(f => `<tr><td><b>Tài liệu khác</b></td><td><span class="pill s-pursuing">Đã nhận, chưa xác minh</span></td><td>—</td><td>—</td><td>—</td><td><small>${esc(f)}</small></td><td></td></tr>`).join('')}
-    </tbody></table></div>
-    <div class="legend" style="margin-top:12px">${Object.values(DST).map(([l,c]) => `<span><span class="pill ${c}">${l}</span></span>`).join('')}</div>`;
-  }
-  if (PT === 'trl') body = `<div class="scroll"><table class="stack"><thead><tr><th>Ngày</th><th>TRL</th><th>CRL</th><th>Người đánh giá</th><th>Ghi chú</th></tr></thead><tbody>
-    ${a.trl.slice().reverse().map(x => `<tr><td>${vn(x.d)}</td><td><b>${x.t}</b></td><td><b>${x.c}</b></td><td>${esc(x.by)}</td><td>${esc(x.n || '—')}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Chưa có lần đánh giá nào</td></tr>'}
-    </tbody></table></div>
-    ${rem || readOnly ? '' : `<form id="trlF" class="f" style="margin-top:16px;align-items:end">
-      <label>TRL (1–9)<select id="tT">${[1,2,3,4,5,6,7,8,9].map(i => `<option ${t && t.t === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
-      <label>CRL (1–9)<select id="tC">${[1,2,3,4,5,6,7,8,9].map(i => `<option ${t && t.c === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
-      <label>Ghi chú<input id="tN" placeholder="Minh chứng, mẫu thử…"></label>
-      <button class="btn pri">Lưu lần đánh giá mới</button></form>`}`;
+  if(PT==='life')body=lifecycle(a);
+  if(PT==='docs')body=documentPanel(a);
   if (PT === 'fees') body = `<h3>Tổng: ${money(a.fees.reduce((s,f) => s + f.a, 0))}</h3>
     <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Ngày</th><th>Khoản chi</th><th>Số tiền</th><th>Chứng từ</th></tr></thead><tbody>
     ${a.fees.map(f => `<tr><td>${vn(f.d)}</td><td>${esc(f.t)}</td><td>${money(f.a)}</td><td>Biên lai.pdf</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Chưa có khoản phí nào</td></tr>'}
     </tbody></table></div>`;
   return `<p style="margin:0 0 10px"><a href="#assets">← Danh sách tài sản</a></p>
-  ${rem ? `<div class="alert"><div class="row" style="justify-content:space-between"><h3 style="color:var(--bad)">Đã loại bỏ ngày ${vn(a.removal.date)}</h3>${canWrite() ? '<button class="btn sm" id="restore">Khôi phục về Đang theo đuổi</button>' : ''}</div>
-    <p style="margin:8px 0 4px"><b>Lý do:</b> ${a.removal.reasons.map(esc).join('; ')}</p><p style="margin:0">${esc(a.removal.note)}</p><p class="sample" style="margin:6px 0 0">Phê duyệt: ${esc(a.removal.ap)}</p></div>` : ''}
+  ${rem?`<div class="alert"><h3>Đã dừng · ${esc(mark(a))} · ${stopDate(a)?vn(stopDate(a)):'—'}</h3><p>${esc(stopReason(a))} · ${esc(a.removal?.note)} ${esc(a.removal?.ap)}</p></div>`:''}
    ${a.removalProposal && a.status === 'pursuing' ? `<section class="approval-box"><b>Đề xuất loại bỏ đang chờ lãnh đạo</b><p>Lý do: ${a.removalProposal.reasons.map(esc).join('; ')}. ${esc(a.removalProposal.note)}</p>${canApprove() ? '<button class="btn pri" id="approveRemoval">Phê duyệt loại bỏ</button> <button class="btn" id="rejectRemoval">Từ chối đề xuất</button>' : '<span class="proposal">Chờ phê duyệt</span>'}</section>` : ''}
    <div class="card" style="margin-bottom:16px"><div class="hdr"><div>
-    <div class="row" style="margin-bottom:8px">${pill(a)}<span class="pill s-plain">${TYPES[a.type]}</span>${a.status === 'pursuing' && a.verdict !== 'Chưa đánh giá' ? `<span class="pill s-plain">${esc(a.verdict)}</span>` : ''}</div>
+    <div class="row" style="margin-bottom:8px">${pill(a)}${active(a)?workPill(a):""}<span class="pill s-plain">${TYPES[a.type]}</span>${a.status === 'pursuing' && a.verdict !== 'Chưa đánh giá' ? `<span class="pill s-plain">${esc(a.verdict)}</span>` : ''}</div>
     <h1>${esc(a.name)}</h1>
-    <div class="meta"><span>Mã <b>${esc(a.code)}</b></span><span>${a.type === 'QTG' ? 'Số hồ sơ' : 'Số đơn'} <b>${esc(a.appNo) || 'chưa có'}</b></span>${a.certNo ? `<span>Số bằng <b>${esc(a.certNo)}</b></span>` : ''}<span>Chủ sở hữu <b>${esc(a.owners)}</b></span><span>Phụ trách <b>${esc(a.handler)}</b></span></div>
+    <div class="meta"><span>Mã quản lý <b>${esc(a.code)}</b></span><span>${a.type === 'QTG' ? 'Số hồ sơ' : 'Số đơn'} <b>${esc(a.appNo) || 'chưa có'}</b></span>${a.certNo ? `<span>${a.type==='QTG'?'Số giấy chứng nhận':'Số bằng'} <b>${esc(a.certNo)}</b></span>` : ''}<span>Chủ sở hữu <b>${esc(a.owners)}</b></span><span>Phụ trách <b>${esc(a.handler)}</b></span></div>
      ${['SC','GPHI'].includes(a.type) ? `<p style="margin:12px 0 0"><button class="btn sm pri" data-ai-open="${esc(a.id)}">✧ Xem thử tạo bản thảo bằng AI</button></p>` : ''}
-    ${miss.length && !rem ? `<p class="sample" style="margin:10px 0 0"><span class="pill s-urgent">Chưa hoàn thiện</span> <b style="color:var(--bad)">Còn thiếu:</b> ${miss.map(esc).join(' · ')}</p>` : ''}
+    ${miss.length ? `<p class="sample" style="margin:10px 0 0"><span class="pill s-urgent">Chưa hoàn thiện</span> <b style="color:var(--bad)">Còn thiếu:</b> ${miss.map(esc).join(' · ')}</p>` : ''}
   </div><div>
-    <div class="gauges"><div class="gauge"><b>${t ? t.t : '—'}</b><span>TRL</span></div><div class="gauge"><b>${t ? t.c : '—'}</b><span>CRL</span></div><div class="gauge"><b style="color:${col(c)}">${c}%</b><span>Đầy đủ</span></div></div>
+    <div class="gauges"><div class="gauge"><b style="color:${col(c)}">${c}%</b><span>Đầy đủ</span></div></div>
     ${a.status === 'pursuing' && canWrite() ? '<button class="btn" id="rm" style="margin-top:10px;width:100%;color:var(--bad);border-color:var(--bad);justify-content:center">Đề xuất loại bỏ…</button>' : ''}
   </div></div></div>
   <div class="card"><div class="tabs">${tabs.map(([k,l]) => `<button data-pt="${k}" class="${PT === k ? 'on' : ''}">${l}</button>`).join('')}</div>${body}</div>`;
@@ -1180,7 +1325,7 @@ function vDeadlines() {
     <div class="scroll"><table class="stack deadline-table">
       <colgroup><col class="dl-date"><col class="dl-task"><col><col class="dl-owner"><col class="dl-action"></colgroup>
       <thead><tr><th>Ngày</th><th>Việc cần làm</th><th>Tài sản</th><th>Phụ trách</th><th>Trạng thái</th></tr></thead><tbody>
-    ${xs.map(({a,d}) => { const n = days(d.d); return `<tr><td><span class="due ${d.done ? 'later' : dueCls(n)}">${vn(d.d)}</span><br><small class="due ${d.done ? 'later' : dueCls(n)}">${d.done ? 'Đã xử lý' : dueTxt(n)}</small></td><td>${esc(d.t)}</td><td><a href="#${esc(a.id)}">${esc(a.name)}</a></td><td>${esc(a.handler)}</td><td><button class="dl-status${d.done?' complete':''}" aria-haspopup="dialog" data-deadline="${esc(a.id)}" data-index="${a.deadlines.indexOf(d)}">${d.done?'Đã xử lý':'Đang xử lý'}</button>${d.done&&canWrite()?`<button class="dl-undo" data-undo data-deadline="${esc(a.id)}" data-index="${a.deadlines.indexOf(d)}">Hoàn tác</button>`:''}</td></tr>`; }).join('')}
+    ${xs.map(({a,d}) => { const n = days(d.d); return `<tr><td><span class="due ${d.done ? 'later' : dueCls(n)}">${vn(d.d)}</span><br><small class="due ${d.done ? 'later' : dueCls(n)}">${d.done ? 'Đã xử lý' : dueTxt(n)}</small></td><td>${esc(d.t)}</td><td><a href="#${esc(a.id)}">${esc(a.name)}</a></td><td>${esc(a.handler)}</td><td><button class="dl-status${d.done?' complete':''}" aria-haspopup="dialog" data-deadline="${esc(a.id)}" data-index="${a.deadlines.indexOf(d)}">${d.done?'Đã xử lý':'Đang xử lý'}</button>${d.done&&canDeadline(a,d)?`<button class="dl-undo" data-undo data-deadline="${esc(a.id)}" data-index="${a.deadlines.indexOf(d)}">Hoàn tác</button>`:''}</td></tr>`; }).join('')}
     </tbody></table></div>`).join('') || '<div class="empty">Không có hạn nào</div>'}</div>`;
 }
 /* ---------- Tiếp nhận hồ sơ ---------- */
@@ -1189,15 +1334,15 @@ function vIntake() {
   const rows = visibleBatches().slice().sort((x,y) => x.date < y.date ? 1 : -1);
   const all = visibleData().filter(a => a.batch);
   return `<div class="top"><div><h1>Tiếp nhận hồ sơ</h1><p>Các đợt nhận bàn giao hồ sơ từ đơn vị và bảng kiểm tài liệu thực nhận</p></div>${canWrite() ? '<a class="btn pri" href="#intake-new">+ Đợt tiếp nhận mới</a>' : ''}</div>
-  <div class="kpis">
-    <div class="kpi"><b>${batches.length}</b><span>Đợt tiếp nhận</span></div>
+  <div class="kpis intake">
+    <div class="kpi"><b>${rows.length}</b><span>Đợt tiếp nhận</span></div>
     <div class="kpi"><b>${all.length}</b><span>Hồ sơ đã nhận</span></div>
-    <div class="kpi"><b>${all.filter(a => a.status !== 'removed' && full(a) < 100).length}</b><span>Hồ sơ chưa hoàn thiện</span></div>
-    <div class="kpi"><b>${all.reduce((s,a) => s + DOC_ORDER.filter(k => docSt(a, k) === 'miss').length, 0)}</b><span>Tài liệu còn thiếu</span></div>
+    <div class="kpi"><b>${all.filter(incomplete).length}</b><span>Hồ sơ chưa hoàn thiện</span></div>
+    <div class="kpi"><b>${all.reduce((s,a) => s + countDocs(a,'miss'), 0)}</b><span>Tài liệu còn thiếu</span></div>
     <div class="kpi"><b>${all.reduce((s,a) => s + unverified(a), 0)}</b><span>Tài liệu chưa xác minh</span></div>
   </div>
   <div class="card"><div class="scroll"><table class="stack intake-table"><thead><tr><th>Mã đợt</th><th>Đơn vị bàn giao</th><th>Người bàn giao</th><th>Người tiếp nhận</th><th>Ngày nhận</th><th>Số hồ sơ</th><th>Hoàn thiện</th><th>Tài liệu thiếu</th><th>Chưa xác minh</th></tr></thead><tbody>
-  ${rows.map(b => { const as = inBatch(b), ok = as.filter(a => full(a) === 100).length; return `<tr class="click" data-go="batch-${esc(b.id)}"><td><b>${esc(b.id)}</b></td><td>${esc(b.unit)}</td><td>${esc(b.giver)}</td><td>${esc(b.receiver)}</td><td>${vn(b.date)}</td><td>${as.length}</td><td><b style="color:${col(as.length ? Math.round(100*ok/as.length) : 100)}">${ok}/${as.length}</b></td><td>${as.reduce((s,a) => s + DOC_ORDER.filter(k => docSt(a, k) === 'miss').length, 0)}</td><td>${as.reduce((s,a) => s + unverified(a), 0)}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Chưa có đợt tiếp nhận nào</td></tr>'}
+  ${rows.map(b => { const as = inBatch(b), ok = as.filter(a => full(a) === 100).length; return `<tr class="click" data-go="batch-${esc(b.id)}"><td><b>${esc(b.id)}</b></td><td>${esc(b.unit)}</td><td>${esc(b.giver)}</td><td>${esc(b.receiver)}</td><td>${vn(b.date)}</td><td>${as.length}</td><td><b style="color:${col(as.length ? Math.round(100*ok/as.length) : 100)}">${ok}/${as.length}</b></td><td>${as.reduce((s,a) => s + countDocs(a,'miss'), 0)}</td><td>${as.reduce((s,a) => s + unverified(a), 0)}</td></tr>`; }).join('') || '<tr><td colspan="9" class="empty">Chưa có đợt tiếp nhận nào</td></tr>'}
   </tbody></table></div></div>`;
 }
 function vBatch(id) {
@@ -1212,11 +1357,11 @@ function vBatch(id) {
     <tr><td>Ghi chú</td><td>${esc(b.note || '—')}</td></tr></tbody></table></div>
     <div class="card"><h2>Tình trạng đợt này</h2>
       ${bars([['Hồ sơ đã hoàn thiện', as.filter(a => full(a) === 100).length, 'var(--ok)'], ['Hồ sơ chưa hoàn thiện', as.filter(a => full(a) < 100).length, 'var(--warn)']], as.length)}
-      ${bars([['Tài liệu đã xác minh', as.reduce((s,a) => s + DOC_ORDER.filter(k => docSt(a, k) === 'ok').length, 0), 'var(--ok)'], ['Chưa xác minh', as.reduce((s,a) => s + unverified(a), 0), 'var(--accent)'], ['Còn thiếu', as.reduce((s,a) => s + DOC_ORDER.filter(k => docSt(a, k) === 'miss').length, 0), 'var(--bad)']], Math.max(1, ...as.map(a => DOC_ORDER.length)) * as.length)}
+      ${bars([['Tài liệu đã xác minh', as.reduce((s,a) => s + countDocs(a,'ok'), 0), 'var(--ok)'], ['Chưa xác minh', as.reduce((s,a) => s + unverified(a), 0), 'var(--accent)'], ['Còn thiếu', as.reduce((s,a) => s + countDocs(a,'miss'), 0), 'var(--bad)']], Math.max(1,as.reduce((n,a)=>n+checklist(a).length,0)))}
     </div></div>
   <div class="card"><h2 style="margin-bottom:10px">Bảng kiểm tài liệu</h2>
   <div class="scroll"><table class="mx"><thead><tr><th>Hồ sơ</th>${DOC_ORDER.map(k => `<th>${DOC_SHORT[k]}</th>`).join('')}<th>Đầy đủ</th></tr></thead><tbody>
-  ${as.map(a => `<tr class="click" data-go="${esc(a.id)}" data-ptn="docs"><td><b>${esc(a.name)}</b><br><small class="na">${TYPES[a.type]} · ${esc(a.appNo) || 'chưa có số đơn'}</small><br><span style="display:inline-block;margin-top:6px">${a.status === 'removed' || !canWrite() ? '' : `<button class="btn sm ${full(a) < 100 ? 'pri' : ''}" data-fill="${esc(a.id)}">${full(a) < 100 ? 'Bổ sung thông tin' : 'Sửa thông tin'}</button>`}</span></td>${DOC_ORDER.map(k => `<td>${docCell(a, k)}</td>`).join('')}<td><b style="color:${col(full(a))}">${full(a)}%</b></td></tr>`).join('') || `<tr><td colspan="${DOC_ORDER.length + 2}" class="empty">Chưa có hồ sơ</td></tr>`}
+  ${as.map(a => `<tr class="click" data-go="${esc(a.id)}" data-ptn="docs"><td><b>${esc(a.name)}</b><br><small class="na">${TYPES[a.type]} · ${esc(a.appNo) || 'chưa có số đơn'}</small><br><span style="display:inline-block;margin-top:6px">${!active(a) || !canWrite() ? '' : `<button class="btn sm ${full(a) < 100 ? 'pri' : ''}" data-fill="${esc(a.id)}">${full(a) < 100 ? 'Bổ sung thông tin' : 'Sửa thông tin'}</button>`}</span></td>${DOC_ORDER.map(k => `<td>${docCell(a, k)}</td>`).join('')}<td><b style="color:${col(full(a))}">${full(a)}%</b></td></tr>`).join('') || `<tr><td colspan="${DOC_ORDER.length + 2}" class="empty">Chưa có hồ sơ</td></tr>`}
   </tbody></table></div>
   <div class="legend" style="margin-top:12px">${Object.values(DST).map(([l,c,sym]) => `<span><span class="pill ${c}">${sym}</span>${l}</span>`).join('')}</div>
   <p class="sample" style="margin:8px 0 0">Bấm "Bổ sung thông tin" để điền tiếp các trường còn thiếu; bấm vào tên hồ sơ để cập nhật tình trạng từng tài liệu.</p></div>`;
@@ -1264,7 +1409,7 @@ function formFields(a, type) {
 const readForm = (root, a) => root.querySelectorAll('[data-k]').forEach(el => { a[el.dataset.k] = el.value.trim(); });
 function vNew() {
    if (!canWrite()) return vDenied();
-  return `<div class="top"><div><h1>Thêm tài sản</h1><p>Chỉ bắt buộc ô có dấu <span style="color:var(--acc)">*</span>. Ô có dấu <b style="color:var(--warn)">•</b> cần để hồ sơ hoàn thiện: có thể lưu trước, bổ sung sau. Nhận nhiều hồ sơ một lúc thì dùng <a href="#intake-new">Tiếp nhận hồ sơ</a>.</p></div></div>
+  return `<div class="top"><div><h1>Tiếp nhận hồ sơ</h1><p>Chỉ bắt buộc ô có dấu <span style="color:var(--acc)">*</span>. Ô có dấu <b style="color:var(--warn)">•</b> cần để hồ sơ hoàn thiện: có thể lưu trước, bổ sung sau. Nhận nhiều hồ sơ một lúc thì dùng <a href="#intake-new">Tiếp nhận hồ sơ</a>.</p></div></div>
   <form id="newF" class="card"><div class="f">
     <label><span class="req">Loại tài sản</span><select id="nType">${Object.entries(TYPES).map(([k,v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
     <label><span class="req">Bước hiện tại</span><select id="nStage"></select></label>
@@ -1297,6 +1442,7 @@ dlg.addEventListener('keydown', e=>{
 ov.addEventListener('click', e => { if (e.target === ov) closeDlg(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDlg(); });
 function openDlg(html, onSubmit) {
+  const token=revision,role=demoRole,route=location.hash,asset=cur(),stage=asset?.stage,oldStatus=asset?.status;
   opener=document.activeElement;
   appShell.inert=true;
   dlg.innerHTML = html;
@@ -1304,34 +1450,76 @@ function openDlg(html, onSubmit) {
   dlg.scrollTop=0; ov.classList.add('show');
   const f = dlg.querySelector('form'); f.querySelector('input,select,textarea')?.focus();
   dlg.querySelector('[data-x]')?.addEventListener('click', closeDlg);
-  f.addEventListener('submit', e => { e.preventDefault(); if (onSubmit(f) !== false) closeDlg(); });
+  f.addEventListener('submit', e => { e.preventDefault(); if(!ov.classList.contains('show')||!dlg.contains(f)||revision!==token||demoRole!==role||route!==location.hash||asset?.stage!==stage||asset?.status!==oldStatus)return toast('Dữ liệu đã thay đổi. Mở lại biểu mẫu.');
+ if (onSubmit(f) !== false) closeDlg(); });
 }
 const btns = ok => `<div class="row wide" style="margin-top:6px"><button class="btn pri">${ok}</button><button type="button" class="btn" data-x>Hủy</button></div>`;
 function editDlg(a) {
+  if(!writable(a))return;
+  const step=a.stage;
   openDlg(`<form class="f"><h2 class="wide">Sửa thông tin</h2>${formFields(a, a.type)}
+ <label>Trạng thái xử lý<select id="work"><option value="">Chưa phân loại</option>${Object.entries(states(a)).map(([k,[v]])=>`<option value="${k}" ${processing(a)===k?'selected':''}>${v}</option>`).join('')}</select></label>
+ <p class="sample wide">Trường nguồn thuộc bước khác đã khóa. Chuyển bước trong Vòng đời & hạn.</p>
     ${a.status === 'pursuing' ? `<label class="wide">Đánh giá khả năng theo đuổi<select id="eV">${VERDICT.map(v => `<option ${a.verdict === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>` : ''}${btns('Lưu')}</form>`, f => {
-      readForm(f, a); if (f.querySelector('#eV')) a.verdict = f.querySelector('#eV').value; syncPct(a);
-      a.events.push({d: iso(today), t: 'Cập nhật thông tin'}); save(); render(); toast('Đã lưu');
+      if(!current(a,step))return;
+      const changes={};readForm(f,changes);
+      for(const field of fieldsOf(a))if(sourceStep(a,field.k)===step&&Object.hasOwn(changes,field.k))a[field.k]=changes[field.k];
+      const work=f.querySelector('#work').value;
+      if(work==='appeal'&&a.grp!=='appeal'&&a.appealStep==null)a.appealStep=step;
+      if(work||Object.hasOwn(states(a),processing(a)))a[group(a)==='protected'?'mst':'grp']=work;
+      for(const e of a.events){const key=lockOf(a,e);if(key&&sourceStep(a,key)===step)e.d=a[key]} if (f.querySelector('#eV')) a.verdict = f.querySelector('#eV').value; syncPct(a);
+      a.events.push({step:a.stage,auto:true,d: iso(today), t: 'Cập nhật thông tin'}); save(); render(); toast('Đã lưu');
     });
+    dlg.querySelectorAll('[data-k]').forEach(el=>el.disabled=sourceStep(a,el.dataset.k)!==step);
 }
-function docDlg(a, k) {
-  const d = a.docs[k] || {}, st = docSt(a, k);
-  openDlg(`<form class="f"><h2 class="wide">${esc(docName(k, a.type))}</h2>
+
+function writeDoc(a,x,next,file){
+ const old=x.key==='new'?null:checklist(a).find(y=>y.key===x.key);
+ if((next?.step!=null&&next.step!==x.step)||!allowed(a,x.step)||(x.key!=='new'&&old?.step!==x.step))return false;
+ const d=old&&docRecord(a,old);
+ if(next&&x.index!=null&&next.step!==old.step)return false;
+ return recordChange(a,x.step,x.name,d,next,()=>{
+   if(d&&urls.has(d)){
+     const url=urls.get(d);urls.delete(d);
+     if(!file&&next?.file)urls.set(next,url);else URL.revokeObjectURL(url);
+   }
+   if(file)urls.set(next,URL.createObjectURL(file));
+   if(!old)(a.uploads??=[]).push(next);
+   else if(old.index!=null){if(next)a.uploads[old.index]=next;else a.uploads.splice(old.index,1)}
+   else a.docs[x.key]=next;
+ });
+}
+function docDlg(a,key,step){
+ const x=key==='new'?{key,step,name:'Chứng từ bổ sung'}:checklist(a).find(y=>y.key===key);
+ if(!x||!allowed(a,x.step)||PT!=='docs')return;
+ const d=key==='new'?{}:docRecord(a,x),st=key==='new'?'recv':stateOf(a,x),stage=a.stage;
+ openDlg(`<form class="f"><h2 class="wide">Bước ${x.step+1} · ${esc(x.name)}</h2>
+ ${key==='new'||x.index!=null?`<label class="wide">Tên chứng từ<input id="dName" value="${esc(d.name)}" required></label>`:''}
     <label class="wide">Tình trạng<select id="dS">${Object.entries(DST).map(([v,[l]]) => `<option value="${v}" ${st === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     <label>Số văn bản<input id="dNo" value="${esc(d.no || '')}"></label>
     <label>Ngày ban hành<input id="dDate" type="date" value="${esc(d.date || '')}"></label>
     <label>Phiên bản<input id="dVer" value="${esc(d.ver || '')}" placeholder="Bản gốc, bản sửa đổi lần 1…"></label>
-    <label>File<input id="dFile" type="file" accept=".pdf,.jpg,.png"></label>
-    ${d.file ? `<p class="na wide" style="margin:0">File hiện tại: ${esc(d.file)}</p>` : ''}${btns('Lưu')}</form>`, f => {
-      const file = f.querySelector('#dFile').files[0];
-      let ns = f.querySelector('#dS').value;
-      if (file && (ns === 'miss' || ns === 'none')) ns = 'recv';
-      a.docs[k] = {st: ns, no: f.querySelector('#dNo').value.trim(), date: f.querySelector('#dDate').value, ver: f.querySelector('#dVer').value.trim(), file: file ? file.name : d.file || ''};
-      if (ns !== st) a.events.push({d: iso(today), t: `${docName(k, a.type)}: ${DST[ns][0]}`});
-      save(); render(); toast('Đã cập nhật tài liệu');
-    });
+ <label>PDF trong phiên<input id="dFile" type="file" accept="application/pdf,.pdf"></label>
+ <p class="wide sample">${esc(d.file)} · Chỉ lưu tên file khi tải lại trang hoặc chuyển qua JSON.</p>${btns('Lưu')}</form>`,f=>{
+ if(stage!==a.stage||PT!=='docs'||!allowed(a,x.step))return;
+ const file=$('#dFile').files[0];
+ if(file&&!/\.pdf$/i.test(file.name)){toast('Vui lòng chọn PDF');return false}
+ const st=$('#dS').value;
+ const next={...d,st:file&&($('#dS').value===stateOf(a,x)||['na','none','miss'].includes(st))?'recv':st,no:$('#dNo').value.trim(),date:$('#dDate').value,ver:$('#dVer').value.trim(),file:file?.name||d.file||''};
+ if($('#dName'))Object.assign(next,{name:$('#dName').value.trim(),step:x.step});
+ if(!file)return writeDoc(a,x,next);
+ const token=revision,role=demoRole;
+ file.slice(0,5).text().then(header=>{
+ if(header!=='%PDF-')return toast('Tệp không có tiêu đề PDF hợp lệ');
+ if(!dlg.contains(f)||!ov.classList.contains('show')||token!==revision||stage!==a.stage||role!==demoRole||cur()!==a||PT!=='docs')return;
+ if(writeDoc(a,x,next,file))closeDlg();
+ }).catch(()=>toast('Không đọc được PDF'));
+ return false;
+ });
 }
+
 function natDlg(a, i) {
+  if(!writable(a))return; const step=a.stage;
   const x = i == null ? {c:'US', st:'Đã nộp'} : a.nat[i];
   openDlg(`<form class="f"><h2 class="wide">${i == null ? 'Thêm nước vào giai đoạn quốc gia' : 'Sửa: ' + esc(NAT[x.c] || x.c)}</h2>
     <label><span class="req">Nước / khu vực</span><select id="nC">${Object.entries(NAT).map(([k,v]) => `<option value="${k}" ${x.c === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
@@ -1341,35 +1529,51 @@ function natDlg(a, i) {
     <label>Số bằng (nếu đã cấp)<input id="nCert" value="${esc(x.cert || '')}"></label>
     <label>Đại diện tại nước đó<input id="nAg" value="${esc(x.agent || '')}"></label>
     ${i == null ? '' : '<label class="chk wide"><input type="checkbox" id="nDel">Xóa nước này khỏi danh sách</label>'}${btns('Lưu')}</form>`, f => {
+      if(!current(a,step))return;
       const q = s => f.querySelector(s);
       if (q('#nDel')?.checked) { a.nat.splice(i, 1); }
       else { const v = {c: q('#nC').value, no: q('#nNo').value.trim(), date: q('#nD').value, st: q('#nS').value, cert: q('#nCert').value.trim(), agent: q('#nAg').value.trim()};
-        if (i == null) { a.nat.push(v); a.events.push({d: v.date || iso(today), t: 'Vào giai đoạn quốc gia: ' + (NAT[v.c] || v.c)}); } else a.nat[i] = v; }
+        if (i == null) { a.nat.push(v); a.events.push({step:a.stage,auto:true,d: v.date || iso(today), t: 'Vào giai đoạn quốc gia: ' + (NAT[v.c] || v.c)}); } else a.nat[i] = v; }
       syncPct(a); save(); render(); toast('Đã lưu');
     });
 }
 function removeDlg(a) {
+  if(!writable(a))return; const step=a.stage;
   openDlg(`<form class="f" style="grid-template-columns:1fr"><h2>Đề xuất loại bỏ tài sản</h2>
     <div><b class="req">Lý do</b>${REASONS.map((r,i) => `<label class="chk"><input type="checkbox" value="${i}">${esc(r)}</label>`).join('')}</div>
     <label><span class="req">Diễn giải</span><textarea id="rNote" rows="3" required></textarea></label>
     <p class="simnote">Lãnh đạo sẽ duyệt ở chế độ xem Lãnh đạo / Admin.</p>
     <label>Văn bản căn cứ (demo, chưa lưu file)<input type="file"></label>
     <p id="rErr" style="color:var(--bad);margin:0"></p>${btns('Gửi đề xuất')}</form>`, f => {
+      if(!current(a,step))return;
       const rs = [...f.querySelectorAll('input[type=checkbox]:checked')].map(x => REASONS[+x.value]);
       if (!rs.length) { f.querySelector('#rErr').textContent = 'Cần chọn ít nhất một lý do.'; return false; }
       a.removalProposal = {reasons: rs, note: f.querySelector('#rNote').value, date: iso(today), proposedBy: 'Chuyên viên SHTT (demo)'};
-      a.events.push({d: iso(today), t: 'Đề xuất loại bỏ — chờ lãnh đạo phê duyệt'}); save(); render(); toast('Đã gửi đề xuất (demo)');
+      a.events.push({step:a.stage,auto:true,d: iso(today), t: 'Đề xuất loại bỏ — chờ lãnh đạo phê duyệt'}); save(); render(); toast('Đã gửi đề xuất (demo)');
     });
 }
-function eventDlg(a, withDl) {
-  openDlg(`<form class="f" style="grid-template-columns:1fr"><h2>${withDl ? 'Thêm hạn' : 'Ghi nhận sự kiện'}</h2>
-    <label><span class="req">Ngày</span><input id="eD" type="date" value="${iso(today)}" required></label>
-    <label><span class="req">${withDl ? 'Việc cần làm' : 'Nội dung'}</span><input id="eT" required></label>${btns('Lưu')}</form>`, f => {
-      const d = f.querySelector('#eD').value, t = f.querySelector('#eT').value;
-      if (withDl) a.deadlines.push({id: 'd' + Date.now(), d, t, done: 0}); else a.events.push({d, t});
-      a.events.sort((x,y) => x.d < y.d ? -1 : 1); save(); render(); toast('Đã lưu');
-    });
+
+function eventDlg(a,withDl,j=null){
+ const i=viewing(a),stage=a.stage,e=j==null?null:a.events[j];
+ if(PT!=='life'||!allowed(a,i)||(withDl&&i!==stage)||(j!=null&&!editableEvent(a,e,i)))return;
+ openDlg(`<form class="f"><h2 class="wide">Bước ${i+1} · ${withDl?'Thêm hạn':e?'Sửa diễn biến':'Ghi nhận diễn biến'}</h2>
+ <label>Ngày<input id="eD" type="date" value="${esc(e?.d||iso(today))}" required></label>
+ <label class="wide">Nội dung<input id="eT" required value="${esc(e?.t)}"></label>${btns('Lưu')}</form>`,f=>{
+ if(a.stage!==stage||viewing(a)!==i||PT!=='life'||!allowed(a,i)||(e&&(a.events[j]!==e||!editableEvent(a,e,i))))return;
+ const d=$('#eD').value,t=$('#eT').value.trim();
+ if(!t)return false;
+ if(withDl){
+ if(!current(a,i))return;
+ a.deadlines.push({id:'d'+Date.now(),d,t,step:i,done:0});save();render();return;
+ }
+ const next={...e,d,t,step:i,manual:true};
+ return recordChange(a,i,e?'Sửa diễn biến':'Thêm diễn biến',e,next,()=>{
+ if(e)a.events[j]=next;else a.events.push(next);
+ a.events.sort((x,y)=>x.d.localeCompare(y.d));
+ });
+ });
 }
+
 /* ---------- Mô phỏng phân hệ AI và quản trị ---------- */
 function vDenied() {
   return `<section class="role-denied"><h2>Góc nhìn chỉ xem</h2><p>Vai trò hiện tại không được phép tạo hoặc cập nhật hồ sơ. Hãy thử chuyển sang Chuyên viên SHTT để xem thao tác chỉnh sửa.</p><a href="#dashboard" class="btn pri">Về Tổng quan</a></section>`;
@@ -1399,7 +1603,7 @@ function vAiLab() {
   return `<div class="top"><div><span class="eyebrow" style="color:var(--accent-dark)">PHÂN HỆ AI-IP · MOCK ONLY</span><h1>AI Patent Draft Generator</h1><p>Mô phỏng việc liên kết một hồ sơ sáng chế với bộ công cụ soạn thảo. Không upload file, không gọi API, không sinh Claims.</p></div><span class="feature-tag standalone">Provider NOT_RUN · USD 0</span></div>
   <div class="ai-steps"><div class="ai-step"><strong>01</strong>Chọn hồ sơ SHTT</div><div class="ai-step"><strong>02</strong>Kiểm tra quyền và dữ liệu</div><div class="ai-step"><strong>03</strong>Tạo bản DRAFT</div><div class="ai-step"><strong>04</strong>Chuyên viên kiểm tra</div></div>
   <div class="ai-grid"><section class="card"><h2>1. Hồ sơ nguồn</h2><label for="aiAssetSelect" class="simnote">Chọn sáng chế hoặc giải pháp hữu ích từ danh mục giả lập</label><select class="demo-field" id="aiAssetSelect">${eligible.map(x=>`<option value="${esc(x.id)}" ${x.id===a.id?'selected':''}>${esc(x.code)} — ${esc(x.name)}</option>`).join('')}</select>
-  <div class="auth-strip"><b>${esc(a.name)}</b><br><span>${esc(TYPES[a.type])} · ${esc(a.unit)} · ${esc(a.appNo||'Chưa có số đơn')}</span><br><span>Trạng thái: ${esc(STATUS[a.status])}</span><br><span>Đầy đủ (demo): ${complete}%</span></div>
+  <div class="auth-strip"><b>${esc(a.name)}</b><br><span>${esc(TYPES[a.type])} · ${esc(a.unit)} · ${esc(a.appNo||'Chưa có số đơn')}</span><br><span>Trạng thái: ${esc(STATUS[group(a)])}</span><br><span>Đầy đủ (demo): ${complete}%</span></div>
   <h3>2. Cổng kiểm tra trước AI thật</h3><div style="font-size:13px;line-height:2"><span style="color:var(--ok)">✓</span> Chỉ dùng hồ sơ mẫu không bảo mật trong demo<br><span style="color:var(--warn)">○</span> Cần xác thực quyền xử lý tài liệu thật<br><span style="color:var(--warn)">○</span> Cần Human consent và runtime guard được duyệt<br><span style="color:var(--ok)">✓</span> Provider chưa được kích hoạt</div>
   <div class="ai-safeguard">Phân hệ quản lý không tự gửi dữ liệu tài sản sang AI. Việc dùng tài liệu chưa công bố cần luồng phê duyệt và kiểm soát quyền riêng.</div>
   <button id="aiRun" class="btn pri" style="margin-top:16px;width:100%;justify-content:center">✧ ${aiReady ? 'Tạo lại bản mô phỏng' : 'Xem thử ba đầu ra AI'}</button>
@@ -1413,16 +1617,19 @@ const ROUTES = ['dashboard','assets','deadlines','new','intake','intake-new','ai
 let nextPT = null;
 function render() {
   const oldFocus=document.activeElement;
-  const focusKey=['pt','df','aiTab','chip'].find(key=>oldFocus.dataset[key]);
+  const focusKey=['pt','df','aiTab','chip','group','step'].find(key=>oldFocus.dataset[key]);
   const sameView=lastAnimatedRoute===(location.hash.slice(1)||'dashboard');
   const h = location.hash.slice(1) || 'dashboard', r = ROUTES.includes(h) ? h : h.startsWith('batch-') ? 'batch' : 'profile';
-  document.querySelectorAll('nav.side a').forEach(x => x.classList.toggle('on', x.dataset.r === (r === 'profile' ? 'assets' : r === 'batch' || r === 'intake-new' ? 'intake' : r)));
+  document.querySelectorAll('nav.side a').forEach(x => x.classList.toggle('on', x.dataset.r === (r === 'profile' ? 'assets' : r === 'new' || r === 'batch' || r === 'intake-new' ? 'intake' : r)));
   view.innerHTML = r === 'dashboard' ? vDashboard() : r === 'assets' ? vAssets() : r === 'deadlines' ? vDeadlines() : r === 'new' ? vNew() : r === 'intake' ? vIntake() : r === 'intake-new' ? vIntakeNew() : r === 'ai-lab' ? vAiLab() : r === 'admin' ? vAdmin() : r === 'batch' ? vBatch(h.slice(6)) : vProfile(h);
-
-  document.querySelector('[data-r="new"]').hidden = !canWrite();
+  if(['new','intake','intake-new','batch'].includes(r)){
+ const tabs=`<div class="tabs"><button data-route="intake" class="${r!=='new'?'on':''}">Tiếp nhận theo đợt</button><button data-route="new" class="${r==='new'?'on':''}">Thêm tài sản lẻ</button></div>`;
+ const head=view.querySelector('.top');
+ if(head)head.insertAdjacentHTML('afterend',tabs);else view.insertAdjacentHTML('afterbegin',tabs);
+ }
   document.querySelector('[data-r="admin"]').hidden = demoRole !== 'admin';
   $('#roleHint').textContent = ROLE_INFO[demoRole] + ' · chỉ là giao diện demo';
-  if (r === 'new') {
+  if (r === 'new' && canWrite()) {
     const sync = () => { const ty = $('#nType').value; $('#nStage').innerHTML = STAGES[ty].map((s,i) => `<option value="${i}">${s}</option>`).join(''); $('#nBox').innerHTML = formFields({agency:'ĐHQG-HCM'}, ty); };
     sync(); $('#nType').addEventListener('change', sync);
   }
@@ -1434,11 +1641,11 @@ function render() {
   }
   scheduleDashboardEffects(h);
 }
-window.addEventListener('hashchange', () => { closeDlg(); showNotice(false); toolsPanel.open=false; if (!ROUTES.includes(location.hash.slice(1))) PT = nextPT || 'info'; nextPT = null; render(); view.focus({preventScroll:true}); scrollTo(0,0); });
+window.addEventListener('hashchange', () => { selected=null;closeDlg(); showNotice(false); toolsPanel.open=false; if (!ROUTES.includes(location.hash.slice(1))) PT = nextPT || 'info'; nextPT = null; render(); view.focus({preventScroll:true}); scrollTo(0,0); });
 const cur = () => data.find(x => x.id === location.hash.slice(1));
 function deadlineDetail(a,d){
   const batch=a.batch && visibleBatches().find(b=>b.id===a.batch);
-  const editable=canWrite()&&!d.done;
+  const editable=canDeadline(a,d)&&!d.done;
   openDlg(`<form class="dl-detail">
     <div class="row" style="justify-content:space-between"><span class="pill ${d.done?'s-protected':'s-plain'}">${d.done?'Đã xử lý':'Đang xử lý'}</span><span class="sample">Lịch hạn · DEMO</span></div>
     <div><h2>${esc(d.t)}</h2><p style="margin-top:6px">${esc(a.name)}</p></div>
@@ -1451,14 +1658,14 @@ function deadlineDetail(a,d){
     </dl>
     ${editable?`<label>Ghi chú kết quả (tuỳ chọn)<textarea name="resultNote" rows="3" maxlength="500" placeholder="Nhập kết quả xử lý mẫu…">${esc(d.resultNote||"")}</textarea></label>
     <p>Sau khi xác nhận, công việc sẽ chuyển sang mục Đã xử lý và không còn nhắc hạn.</p>`:''}
-    <div class="row"><button type="button" class="btn" data-x>Đóng</button>${editable?'<button class="btn pri" type="submit">Đã xử lý</button>':d.done&&canWrite()?'<button class="btn pri" type="submit">Hoàn tác</button>':''}</div>
+    <div class="row"><button type="button" class="btn" data-x>Đóng</button>${editable?'<button class="btn pri" type="submit">Đã xử lý</button>':d.done&&canDeadline(a,d)?'<button class="btn pri" type="submit">Hoàn tác</button>':''}</div>
   </form>`,form=>{
     return updateDeadline(a,d,!editable,form.elements.resultNote?.value.trim());
   });
   dlg.querySelector('[data-x]').focus({preventScroll:true});
 }
 function updateDeadline(a,d,undo,note){
-  if(!canWrite() || !d || Boolean(d.done)!==undo || !visibleData().includes(a))return false;
+  if(!canDeadline(a,d) || Boolean(d.done)!==undo || !visibleData().includes(a))return false;
   const question=undo?'Hoàn tác và chuyển công việc về “Đang xử lý”?':'Xác nhận chuyển công việc sang “Đã xử lý”?';
   if(!confirm(`${question}\n\n${d.t}\n${a.name}\nHạn: ${vn(d.d)}`))return false;
   const date=iso(new Date());
@@ -1476,29 +1683,33 @@ function updateDeadline(a,d,undo,note){
     d.completedOn=date;
     if(note!==undefined)d.resultNote=note;
   }
-  a.events.push({d:date,t:(undo?'Hoàn tác xử lý: ':'Hoàn thành: ')+d.t});
+  a.events.push({step:a.stage,auto:true,d:date,t:(undo?'Hoàn tác xử lý: ':'Hoàn thành: ')+d.t});
   save();render();toast(undo?'Đã chuyển về Đang xử lý':'Đã đánh dấu xử lý');
   return true;
 }
 view.addEventListener('click', e => {
   const t = e.target.closest('button,tr[data-go]');
   if (!t) return;
+  if(t.dataset.route){location.hash=t.dataset.route;return}
+  if(t.dataset.metric)return showMetric(t.dataset.metric);
+  if(t.dataset.group){bucket=t.dataset.group;F={...fresh(),metric:F.metric};return render()}
+  if(t.id==='clear'||t.hasAttribute('data-clear')){F=fresh();return render()}
   if (t.dataset.go) { if (!e.target.closest('a')) { nextPT = t.dataset.ptn || null; location.hash = t.dataset.go; } return; }
   if (t.dataset.aiOpen) { aiAssetId = t.dataset.aiOpen; aiReady = false; aiPanel = 'draft'; location.hash = 'ai-lab'; render(); return; }
   if (t.id === 'aiRun') { aiReady = true; aiPanel = 'draft'; render(); return; }
   if (t.dataset.aiTab) { aiPanel = t.dataset.aiTab; render(); return; }
   if (t.id === 'approveRemoval' || t.id === 'rejectRemoval') {
     if (!canApprove()) return toast('Vai trò này không có quyền phê duyệt');
-    const a = cur(); if (!a?.removalProposal) return;
-    if (t.id === 'approveRemoval') { a.status = 'removed'; a.removal = {...a.removalProposal, ap:demoRole==='leader'?'Lãnh đạo (demo)':'Admin (demo)',date:iso(today)}; a.events.push({d:iso(today), t:'Lãnh đạo phê duyệt loại bỏ'}); }
-    else a.events.push({d:iso(today), t:'Lãnh đạo không phê duyệt loại bỏ'});
-    a.removalProposal = null; save(); render(); toast('Đã ghi quyết định demo'); return;
+    const a = cur(); if (!a?.removalProposal||a.status!=='pursuing') return;
+    if (t.id === 'approveRemoval') { a.status = 'removed'; a.removal = {...a.removalProposal, ap:demoRole==='leader'?'Lãnh đạo (demo)':'Admin (demo)',date:iso(today)}; a.events.push({step:a.stage,auto:true,d:iso(today), t:'Lãnh đạo phê duyệt loại bỏ'}); }
+    else a.events.push({step:a.stage,auto:true,d:iso(today), t:'Lãnh đạo không phê duyệt loại bỏ'});
+    bucket=group(a);F=fresh();a.removalProposal = null; save(); render(); toast('Đã ghi quyết định demo'); return;
   }
   if (t.dataset.fill && !canWrite()) return toast('Vai trò chỉ xem');
   if (t.dataset.fill) { editDlg(visibleData().find(x => x.id === t.dataset.fill)); return; }
   if (t.id === 'addRow') { $('#iTbl tbody').insertAdjacentHTML('beforeend', intakeRow()); return; }
   if (t.dataset.chip) { F[t.dataset.chip] = !F[t.dataset.chip]; return render(); }
-  if (t.dataset.pt) { PT = t.dataset.pt; return render(); }
+  if (t.dataset.pt) { if(!['info','life','docs','fees'].includes(t.dataset.pt))return;PT = t.dataset.pt; return render(); }
   if (t.dataset.df) { DF = t.dataset.df; return render(); }
   if (t.hasAttribute('data-deadline')) {
     const asset=live().find(item=>item.id===t.dataset.deadline);
@@ -1510,19 +1721,41 @@ view.addEventListener('click', e => {
     return;
   }
   const a = cur(); if (!a || !visibleData().some(x=>x.id===a.id)) return;
-  if (!canWrite()) return toast('Vai trò hiện tại chỉ có quyền xem');
-  if (t.dataset.done) updateDeadline(a,a.deadlines.find(x=>x.id===t.dataset.done),t.hasAttribute('data-undo'));
+  if(t.dataset.step!==undefined&&PT==='life'&&STAGES[a.type][+t.dataset.step]){selected=+t.dataset.step;return render()}
+  if(!writable(a))return;
+  const i=viewing(a);
+  if(t.dataset.event!==undefined)return eventDlg(a,false,+t.dataset.event);
+  if(t.dataset.deleteEvent!==undefined){
+   const j=+t.dataset.deleteEvent,e=a.events[j];
+   if(PT==='life'&&editableEvent(a,e,i)&&confirm('Xóa diễn biến?'))recordChange(a,i,'Xóa diễn biến',e,null,()=>a.events.splice(j,1));
+   return;
+  }
+  if(t.dataset.supp!==undefined)return docDlg(a,'new',+t.dataset.supp);
+  if(t.dataset.drop&&PT==='docs'){
+   const x=checklist(a).find(y=>y.key===t.dataset.drop);
+   if(x&&allowed(a,x.step)&&confirm('Xóa tệp hoặc chứng từ bổ sung này?'))writeDoc(a,x,x.index!=null?null:{...docRecord(a,x),file:''});
+   return;
+  }
+  if (t.dataset.done&&PT==='life'&&current(a,i)) updateDeadline(a,a.deadlines.find(x=>x.id===t.dataset.done),t.hasAttribute('data-undo'));
   else if (t.dataset.docedit) docDlg(a, t.dataset.docedit);
   else if (t.id === 'addNat') natDlg(a, null);
   else if (t.dataset.nat) natDlg(a, +t.dataset.nat);
-  else if (t.id === 'verAll') { DOC_ORDER.forEach(k => { if (docSt(a, k) === 'recv') a.docs[k].st = 'ok'; }); a.events.push({d: iso(today), t: 'Xác minh tài liệu đã nhận'}); save(); render(); toast('Đã xác minh'); }
-  else if (t.id === 'adv') { a.stage++; a.events.push({d: iso(today), t: 'Chuyển sang bước: ' + STAGES[a.type][a.stage]}); if (/^Cấp/.test(STAGES[a.type][a.stage])) a.status = 'protected'; save(); render(); toast('Đã cập nhật vòng đời'); }
+
+  else if(t.id==='adv'){
+   if(PT!=='life'||!current(a,i)||!STAGES[a.type][i+1])return;
+   if(a.grp==='appeal')a.appealStep??=i;
+   for(const d of a.deadlines)d.step??=i;
+   a.stage++;selected=null;
+   const name=STAGES[a.type][a.stage];
+   a.events.push({d:iso(today),t:'Chuyển sang bước: '+name,step:a.stage,auto:true});
+   if(name.startsWith('Cấp'))a.status='protected';
+   bucket=group(a);F=fresh();save();render();toast('Đã cập nhật vòng đời');
+  }
   else if (t.id === 'rm') removeDlg(a);
   else if (t.id === 'edit') editDlg(a);
-  else if (t.id === 'chk') { a.checked = iso(today); a.events.push({d: iso(today), t: 'Đối chiếu với dữ liệu Cục SHTT'}); save(); render(); toast('Đã ghi nhận'); }
+  else if (t.id === 'chk') { a.checked = iso(today); a.events.push({step:a.stage,auto:true,d: iso(today), t: 'Đối chiếu với dữ liệu Cục SHTT'}); save(); render(); toast('Đã ghi nhận'); }
   else if (t.id === 'addEv') eventDlg(a, false);
   else if (t.id === 'addDl') eventDlg(a, true);
-  else if (t.id === 'restore') { a.status = 'pursuing'; a.removal = null; a.events.push({d: iso(today), t: 'Khôi phục từ Loại bỏ'}); save(); render(); toast('Đã khôi phục'); }
 });
 view.addEventListener('input', e => { if (e.target.id === 'fq') { F.q = e.target.value; const p = e.target.selectionStart; render(); const q = $('#fq'); q.focus(); q.setSelectionRange(p, p); } });
 view.addEventListener('change', e => {
@@ -1531,17 +1764,16 @@ view.addEventListener('change', e => {
   if (e.target.id === 'fu') { F.unit = e.target.value; render(); }
   if (e.target.id === 'fs') { F.st = e.target.value; render(); }
   if (e.target.id === 'fo') { F.origin = e.target.value; render(); }
-  if (e.target.id === 'up') { if (!canWrite()) return; const a = cur(); a.uploads = [...(a.uploads || []), ...[...e.target.files].map(f => f.name)]; save(); render(); toast('Đã thêm file'); }
 });
 view.addEventListener('submit', e => {
   e.preventDefault();
   if (!canWrite()) return toast('Vai trò hiện tại chỉ có quyền xem');
-  if (e.target.id === 'trlF') { const a = cur(); a.trl.push({d: iso(today), t: +$('#tT').value, c: +$('#tC').value, by: a.handler, n: $('#tN').value}); save(); render(); toast('Đã lưu đánh giá'); }
   if (e.target.id === 'inF') {
     const unit = $('#iUnit').value, receiver = $('#iRecv').value, date = $('#iDate').value;
     const rows = [...document.querySelectorAll('#iTbl .irow')].map(tr => { const o = {}; tr.querySelectorAll('[data-i]').forEach(el => o[el.dataset.i] = el.value.trim()); o.got = [...tr.querySelectorAll('[data-d]:checked')].map(x => x.dataset.d); return o; }).filter(o => o.name);
     if (!rows.length) { $('#iErr').textContent = 'Cần ít nhất một hồ sơ có tên.'; return; }
-    const n = batches.filter(b => b.id.startsWith('TN-' + date.slice(0,4))).length + 1;
+    let n = batches.filter(b => b.id.startsWith('TN-' + date.slice(0,4))).length + 1;
+    while(batches.some(b=>b.id===`TN-${date.slice(0,4)}-${String(n).padStart(2,'0')}`))n++;
     const b = {id: `TN-${date.slice(0,4)}-${String(n).padStart(2,'0')}`, unit, giver: $('#iGiver').value.trim(), receiver, date, note: $('#iNote').value.trim()};
     batches.push(b);
     rows.forEach((o, i) => {
@@ -1556,23 +1788,26 @@ view.addEventListener('submit', e => {
     const type = $('#nType').value, a = {type, stage: +$('#nStage').value};
     readForm($('#nBox'), a);
     const id = 'n' + Date.now(), dl = $('#nDl').value;
-    data.push(A({...a, id, docs: {}, code: mkCode(type, a.fileDate, a.unit), status: a.certNo ? 'protected' : 'pursuing',
+    const grant=STAGES[type].findIndex(s=>s.startsWith('Cấp'));
+    if(a.certNo&&a.stage<grant){
+      if(!confirm('Đã nhập số bằng. Ghi nhận hồ sơ ở bước cấp và đưa vào Duy trì?'))return;
+      a.stage=grant;
+    }
+    data.push(A({...a, id, docs: {}, code: mkCode(type, a.fileDate, a.unit), status: a.stage>=grant ? 'protected' : 'pursuing',
       authors: $('#nAuth').value.split(';').map(s => s.trim()).filter(Boolean).map((n,i,arr) => ({n, u: a.unit, p: Math.round(100/arr.length), e: '', a: 1})),
       events: [...(a.fileDate ? [{d: a.fileDate, t: 'Nộp đơn'}] : []), {d: iso(today), t: 'Thêm vào hệ thống'}],
       deadlines: dl ? [{id: 'd1', d: dl, t: $('#nDlT').value || 'Hạn cần lưu ý', done: 0}] : []}));
     save(); PT = 'info'; location.hash = id; toast('Đã thêm tài sản');
   }
 });
-$('#roleSelect').addEventListener('change', e => { demoRole = e.target.value; aiReady = false; location.hash = 'dashboard'; render(); });
-$('#reset').addEventListener('click', () => { data = seed(); batches = seedBatches(); save(); render(); toast('Đã khôi phục dữ liệu mẫu'); });
+$('#roleSelect').addEventListener('change', e => { closeDlg();selected=null;F=fresh();bucket="pursuing";demoRole = e.target.value; aiReady = false; location.hash = 'dashboard'; render(); });
+$('#reset').addEventListener('click', () => { if(!confirm('Thay thế toàn bộ dữ liệu bằng mẫu?'))return;releaseFiles();data = seed(); batches = seedBatches(); save(); render(); toast('Đã khôi phục dữ liệu mẫu'); });
 /* --- UI effects from supplied dashboard-kit; purely presentational, no network calls --- */
 const appShell = document.querySelector('.app');
 const motionToggle = document.querySelector('#motionSwitch');
 const motionStoreKey = 'shtt-hub-motion-sand-v1';
 let motionOn = true;
 try { motionOn = localStorage.getItem(motionStoreKey) !== 'off'; } catch {}
-
-
 let lastAnimatedRoute = '';
 const prefersReduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const motionEnabled = () => motionOn && !prefersReduced();
@@ -1601,11 +1836,9 @@ const paths={
 function icon(k){return `<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[k]}"/></svg>`}
 const menu=document.querySelector('#menu'),toggle=document.querySelector('#sidebarToggle'),toolsPanel=document.querySelector('#tools');
 for(const link of menu.querySelectorAll('a')){
-
  const name=link.firstChild.textContent.trim();
  link.title=name;link.setAttribute('aria-label',name);
  link.innerHTML=icon(link.dataset.r)+'<span>'+name+'</span>';
-
 }
 const compact=matchMedia('(max-width:860px)');
 let folded=false;
@@ -1655,7 +1888,6 @@ function decorate(route){
  }
  for(const [id,name] of Object.entries({fq:'Tìm hồ sơ',ft:'Loại tài sản',fs:'Tình trạng',fu:'Đơn vị',fo:'Nguồn hồ sơ'}))document.getElementById(id)?.setAttribute('aria-label',name);
 }
-
 const bellBtn=document.querySelector('#bellBtn');
 const bellCount=document.querySelector('#bellCount');
 const noticePopover=document.querySelector('#noticePopover');
@@ -1778,7 +2010,6 @@ motionToggle.onchange=()=>{
  updateMotion();
  toast(motionEnabled()?'Đã bật hiệu ứng':'Đã tắt hiệu ứng');
 };
-
 /* Portable demo backup/restore. This is NOT multi-device synchronization. */
 const portabilityStatus = document.getElementById('demoStorageStatus');
 let storageWorks = false;
@@ -1806,14 +2037,18 @@ function validDemoState(v) {
   if (!v || v.format!=='shtt-hub-portable-demo' || v.version!==1 ||
       !Array.isArray(v.assets) || !Array.isArray(v.batches) ||
       v.assets.length>3000 || v.batches.length>1000) return false;
-  const types=new Set(Object.keys(TYPES)), statuses=new Set(Object.keys(STATUS));
+  const types=new Set(Object.keys(TYPES)), statuses=new Set([...Object.keys(STATUS),'expired','removed']);
   const ids=new Set();
   for (const a of v.assets) {
     if (!a || typeof a!=='object' || typeof a.id!=='string' || !a.id || ids.has(a.id) ||
-        typeof a.name!=='string' || !types.has(a.type) || !statuses.has(a.status) ||
-        typeof a.unit!=='string' || !Array.isArray(a.authors) || !Array.isArray(a.trl) ||
+        typeof a.name!=='string' || !types.has(a.type)||!Number.isInteger(a.stage)||!STAGES[a.type][a.stage] || !statuses.has(a.status) ||
+        typeof a.unit!=='string' || !Array.isArray(a.authors) || (a.trl!=null&&!Array.isArray(a.trl)) ||
         !Array.isArray(a.events) || !Array.isArray(a.deadlines) || !Array.isArray(a.fees) ||
         !Array.isArray(a.nat) || !a.docs || typeof a.docs!=='object' || Array.isArray(a.docs)) return false;
+    if(a.uploads!=null&&(!Array.isArray(a.uploads)||a.uploads.some(u=>!u||!['string','object'].includes(typeof u))))return false;
+    if(a.audit!=null&&(!Array.isArray(a.audit)||a.audit.some(x=>!x||typeof x!=='object')))return false;
+    if(a.scans!=null&&Object.values(a.scans).some(v=>!Array.isArray(v)))return false;
+    if(a.removal?.reasons!=null&&!Array.isArray(a.removal.reasons))return false;
     ids.add(a.id);
   }
   return v.batches.every(b=>b && typeof b==='object' && typeof b.id==='string' && typeof b.unit==='string');
@@ -1828,7 +2063,7 @@ portableImport.addEventListener('change',async ev=>{
     const payload=JSON.parse(await f.text());
     if(!validDemoState(payload)) throw new Error('Sai định dạng hoặc dữ liệu không hợp lệ');
     if(!confirm('Nhập dữ liệu demo sẽ thay thế danh sách hồ sơ hiện tại trên máy này. Tiếp tục?'))return;
-    data=payload.assets; batches=payload.batches;
+    releaseFiles();F=fresh();bucket="pursuing";data=payload.assets; batches=payload.batches;
     save();
     location.hash='dashboard'; render();
     toast('Đã nhập dữ liệu demo từ file JSON');
