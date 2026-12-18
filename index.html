@@ -572,7 +572,7 @@ body:has(.ov.show){overflow:hidden}
  .deadline-table .dl-date{width:clamp(108px,10cqi,144px)}
  .deadline-table .dl-task{width:28%}
  .deadline-table .dl-owner{width:clamp(120px,13cqi,176px)}
- .deadline-table .dl-action{width:108px}
+ .deadline-table .dl-action{width:154px}
  /* Center headings and short values, keep asset names aligned to the left. */
  :is(.deadline-table,.upcoming-table,.intake-table) :is(th,td){
    text-align:center;vertical-align:middle;overflow-wrap:anywhere;text-wrap:balance
@@ -594,7 +594,7 @@ body:has(.ov.show){overflow:hidden}
  .deadline-table .dl-date{width:92px}
  .deadline-table .dl-task{width:26%}
  .deadline-table .dl-owner{width:108px}
- .deadline-table .dl-action{width:92px}
+ .deadline-table .dl-action{width:128px}
  .deadline-table .btn.sm{padding-inline:8px}
 }
 @media(max-width:600px){.deadline-table colgroup{display:none}}
@@ -640,6 +640,21 @@ body:has(.ov.show){overflow:hidden}
  #roleSelect option:checked{background:var(--accent-tint)}
  #roleSelect option:is(:hover,:focus-visible){background:var(--primary);color:white;outline:none}
 }
+
+.dl-status{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:6px 10px;border:1px solid #c7dbef;border-radius:10px;color:#235480;background:#edf5ff;font:600 13px/1.4 var(--font);white-space:nowrap}
+.dl-status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.dl-status::after{content:"›";font-size:18px;line-height:1}
+.dl-status.complete{color:#226047;background:#e7f5ed;border-color:#bddfcb}
+.dl-status:hover{border-color:currentColor}
+.dlg:has(.dl-detail){width:min(540px,100%)}
+.dl-detail{display:grid;gap:16px;overflow-wrap:anywhere}
+.dl-detail p,.dl-detail dl,.dl-detail dd{margin:0}
+.dl-detail dl{display:grid;grid-template-columns:40% 1fr;gap:12px;background:var(--soft);border-radius:12px;padding:16px}
+.dl-detail dt,.dl-detail p{color:var(--mute);font-size:13px}
+.dl-detail dd{font-weight:600}
+.dl-detail textarea{display:block;width:100%;border:1px solid var(--line);padding:10px;border-radius:8px;resize:vertical;font-size:14px;margin-top:6px}
+.dl-detail .row{justify-content:flex-end}
+@media(max-width:1100px){.dl-status{padding:6px;gap:4px;font-size:12px;min-height:44px}}
 </style>
 </head>
 <body>
@@ -1157,12 +1172,12 @@ function vDeadlines() {
     .sort((x,y) => x.d.d < y.d.d ? -1 : 1);
   const groups = {}; all.forEach(x => (groups[x.d.d.slice(0,7)] ||= []).push(x));
   return `<div class="top"><div><h1>Lịch hạn</h1><p>Hạn của các đơn đang theo đuổi và văn bằng còn hiệu lực</p></div></div>
-  <div class="card"><div class="tabs">${[['open','Chưa xử lý'],['soon','Trong 30 ngày'],['done','Đã xử lý'],['all','Tất cả']].map(([k,l]) => `<button data-df="${k}" class="${DF === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="card"><div class="tabs">${[['open','Đang xử lý'],['soon','Trong 30 ngày'],['done','Đã xử lý'],['all','Tất cả']].map(([k,l]) => `<button data-df="${k}" class="${DF === k ? 'on' : ''}">${l}</button>`).join('')}</div>
   ${Object.entries(groups).map(([m, xs]) => `<h3 style="margin:16px 0 6px">Tháng ${m.slice(5)}/${m.slice(0,4)}</h3>
     <div class="scroll"><table class="stack deadline-table">
       <colgroup><col class="dl-date"><col class="dl-task"><col><col class="dl-owner"><col class="dl-action"></colgroup>
-      <thead><tr><th>Ngày</th><th>Việc cần làm</th><th>Tài sản</th><th>Phụ trách</th><th aria-label="Thao tác"></th></tr></thead><tbody>
-    ${xs.map(({a,d}) => { const n = days(d.d); return `<tr><td><span class="due ${d.done ? 'later' : dueCls(n)}">${vn(d.d)}</span><br><small class="due ${d.done ? 'later' : dueCls(n)}">${d.done ? 'Đã xử lý' : dueTxt(n)}</small></td><td>${esc(d.t)}</td><td><a href="#${esc(a.id)}">${esc(a.name)}</a></td><td>${esc(a.handler)}</td><td>${d.done ? '' : `<button class="btn sm" data-done2="${esc(a.id)}|${esc(d.id)}">Đã xử lý</button>`}</td></tr>`; }).join('')}
+      <thead><tr><th>Ngày</th><th>Việc cần làm</th><th>Tài sản</th><th>Phụ trách</th><th>Trạng thái</th></tr></thead><tbody>
+    ${xs.map(({a,d}) => { const n = days(d.d); return `<tr><td><span class="due ${d.done ? 'later' : dueCls(n)}">${vn(d.d)}</span><br><small class="due ${d.done ? 'later' : dueCls(n)}">${d.done ? 'Đã xử lý' : dueTxt(n)}</small></td><td>${esc(d.t)}</td><td><a href="#${esc(a.id)}">${esc(a.name)}</a></td><td>${esc(a.handler)}</td><td><button class="dl-status${d.done?' complete':''}" aria-haspopup="dialog" data-deadline="${esc(a.id)}" data-index="${a.deadlines.indexOf(d)}">${d.done?'Đã xử lý':'Đang xử lý'}</button></td></tr>`; }).join('')}
     </tbody></table></div>`).join('') || '<div class="empty">Không có hạn nào</div>'}</div>`;
 }
 /* ---------- Tiếp nhận hồ sơ ---------- */
@@ -1418,7 +1433,31 @@ function render() {
 }
 window.addEventListener('hashchange', () => { closeDlg(); showNotice(false); toolsPanel.open=false; if (!ROUTES.includes(location.hash.slice(1))) PT = nextPT || 'info'; nextPT = null; render(); view.focus({preventScroll:true}); scrollTo(0,0); });
 const cur = () => data.find(x => x.id === location.hash.slice(1));
-const finish = (a, d) => { d.done = 1; a.events.push({d: iso(today), t: 'Hoàn thành: ' + d.t}); save(); render(); toast('Đã đánh dấu xử lý'); };
+function deadlineDetail(a,d){
+  const batch=a.batch && visibleBatches().find(b=>b.id===a.batch);
+  const editable=canWrite()&&!d.done;
+  openDlg(`<form class="dl-detail">
+    <div class="row" style="justify-content:space-between"><span class="pill ${d.done?'s-protected':'s-plain'}">${d.done?'Đã xử lý':'Đang xử lý'}</span><span class="sample">Lịch hạn · DEMO</span></div>
+    <div><h2>${esc(d.t)}</h2><p style="margin-top:6px">${esc(a.name)}</p></div>
+    <dl>
+      <dt>Hạn xử lý</dt><dd>${esc(vn(d.d))}</dd>
+      <dt>Người phụ trách</dt><dd>${esc(a.handler||'Chưa phân công')}</dd>
+      <dt>Người tiếp nhận hồ sơ</dt><dd>${esc(batch?.receiver||'Chưa ghi nhận')}</dd>
+      ${batch?`<dt>Đợt tiếp nhận</dt><dd>${esc(batch.id)}${batch.date?' · '+esc(vn(batch.date)):''}</dd>`:''}
+      ${d.done?`<dt>Ngày hoàn tất</dt><dd>${d.completedOn?esc(vn(d.completedOn)):'Chưa ghi nhận'}</dd><dt>Kết quả</dt><dd style="white-space:pre-wrap">${esc(d.resultNote||'Không có ghi chú')}</dd>`:''}
+    </dl>
+    ${editable?`<label>Ghi chú kết quả (tuỳ chọn)<textarea name="resultNote" rows="3" maxlength="500" placeholder="Nhập kết quả xử lý mẫu…"></textarea></label>
+    <p>Sau khi xác nhận, công việc sẽ chuyển sang mục Đã xử lý và không còn nhắc hạn.</p>`:''}
+    <div class="row"><button type="button" class="btn" data-x>Đóng</button>${editable?'<button class="btn pri" type="submit">Xác nhận đã xử lý</button>':''}</div>
+  </form>`,form=>{
+    if(!editable||!canWrite()||d.done)return false;
+    const note=form.elements.resultNote.value.trim();
+    if(note)d.resultNote=note;
+    finish(a,d);
+  });
+  dlg.querySelector('[data-x]').focus({preventScroll:true});
+}
+const finish = (a, d) => { d.completedOn=iso(new Date()); d.done = 1; a.events.push({d: iso(today), t: 'Hoàn thành: ' + d.t}); save(); render(); toast('Đã đánh dấu xử lý'); };
 view.addEventListener('click', e => {
   const t = e.target.closest('button,tr[data-go]');
   if (!t) return;
@@ -1439,7 +1478,12 @@ view.addEventListener('click', e => {
   if (t.dataset.chip) { F[t.dataset.chip] = !F[t.dataset.chip]; return render(); }
   if (t.dataset.pt) { PT = t.dataset.pt; return render(); }
   if (t.dataset.df) { DF = t.dataset.df; return render(); }
-  if (t.dataset.done2) { if (!canWrite()) return toast('Vai trò chỉ xem'); const [ai, di] = t.dataset.done2.split('|'); const aa = data.find(x => x.id === ai); return finish(aa, aa.deadlines.find(x => x.id === di)); }
+  if (t.hasAttribute('data-deadline')) {
+    const asset=live().find(item=>item.id===t.dataset.deadline);
+    const deadline=asset?.deadlines?.[Number(t.dataset.index)];
+    if(deadline)deadlineDetail(asset,deadline);
+    return;
+  }
   const a = cur(); if (!a || !visibleData().some(x=>x.id===a.id)) return;
   if (!canWrite()) return toast('Vai trò hiện tại chỉ có quyền xem');
   if (t.dataset.done) finish(a, a.deadlines.find(x => x.id === t.dataset.done));
