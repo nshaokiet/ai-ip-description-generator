@@ -655,6 +655,9 @@ body:has(.ov.show){overflow:hidden}
 .dl-detail textarea{display:block;width:100%;border:1px solid var(--line);padding:10px;border-radius:8px;resize:vertical;font-size:14px;margin-top:6px}
 .dl-detail .row{justify-content:flex-end}
 @media(max-width:1100px){.dl-status{padding:6px;gap:4px;font-size:12px;min-height:44px}}
+.dl-undo{display:block;margin:4px auto 0;background:none;border:0;padding:6px 12px;color:var(--primary-hover);font-size:13px;font-weight:600;border-radius:8px}
+.dl-undo:hover{background:var(--accent-tint)}
+@media(max-width:860px){.dl-undo{min-height:44px}}
 </style>
 </head>
 <body>
@@ -1122,7 +1125,7 @@ function vProfile(id) {
     ${a.status === 'pursuing' ? `<div class="row" style="margin-bottom:18px"><button class="btn pri" id="adv" ${cur >= st.length-1 ? 'disabled' : ''}>Chuyển sang: ${esc(st[cur+1] || '—')}</button><button class="btn" id="addEv">+ Ghi nhận sự kiện</button><button class="btn" id="addDl">+ Thêm hạn</button></div>` : ''}
     <div class="two" style="margin:0">
       <div><h3 style="margin-bottom:8px">Các hạn cần lưu ý</h3>
-      ${list.length ? `<table class="stack"><thead><tr><th>Hạn</th><th>Việc</th><th></th></tr></thead><tbody>${list.map(d => { const n = days(d.d); return `<tr><td><span class="due ${d.done ? 'later' : dueCls(n)}">${vn(d.d)}</span><br><small class="due ${d.done ? 'later' : dueCls(n)}">${d.done ? 'Đã xử lý' : dueTxt(n)}</small></td><td style="${d.done ? 'text-decoration:line-through;color:var(--mute)' : ''}">${esc(d.t)}<br><small class="sample">Nhắc trước 30 và 7 ngày · ${esc(a.handler)}</small></td><td>${d.done || rem ? '' : `<button class="btn sm" data-done="${esc(d.id)}">Đã xử lý</button>`}</td></tr>`; }).join('')}</tbody></table>` : '<p class="sample">Không có hạn nào.</p>'}</div>
+      ${list.length ? `<table class="stack"><thead><tr><th>Hạn</th><th>Việc</th><th></th></tr></thead><tbody>${list.map(d => { const n = days(d.d); return `<tr><td><span class="due ${d.done ? 'later' : dueCls(n)}">${vn(d.d)}</span><br><small class="due ${d.done ? 'later' : dueCls(n)}">${d.done ? 'Đã xử lý' : dueTxt(n)}</small></td><td style="${d.done ? 'text-decoration:line-through;color:var(--mute)' : ''}">${esc(d.t)}<br><small class="sample">Nhắc trước 30 và 7 ngày · ${esc(a.handler)}</small></td><td>${rem || !canWrite() ? '' : `<button class="btn sm" data-done="${esc(d.id)}" ${d.done?'data-undo':''}>${d.done?'Hoàn tác':'Đã xử lý'}</button>`}</td></tr>`; }).join('')}</tbody></table>` : '<p class="sample">Không có hạn nào.</p>'}</div>
       <div><h3 style="margin-bottom:8px">Diễn biến</h3><ol class="tl">${a.events.slice().reverse().map(e => `<li><time>${vn(e.d)}</time><br>${esc(e.t)}</li>`).join('')}</ol></div>
     </div>`;
   }
@@ -1177,7 +1180,7 @@ function vDeadlines() {
     <div class="scroll"><table class="stack deadline-table">
       <colgroup><col class="dl-date"><col class="dl-task"><col><col class="dl-owner"><col class="dl-action"></colgroup>
       <thead><tr><th>Ngày</th><th>Việc cần làm</th><th>Tài sản</th><th>Phụ trách</th><th>Trạng thái</th></tr></thead><tbody>
-    ${xs.map(({a,d}) => { const n = days(d.d); return `<tr><td><span class="due ${d.done ? 'later' : dueCls(n)}">${vn(d.d)}</span><br><small class="due ${d.done ? 'later' : dueCls(n)}">${d.done ? 'Đã xử lý' : dueTxt(n)}</small></td><td>${esc(d.t)}</td><td><a href="#${esc(a.id)}">${esc(a.name)}</a></td><td>${esc(a.handler)}</td><td><button class="dl-status${d.done?' complete':''}" aria-haspopup="dialog" data-deadline="${esc(a.id)}" data-index="${a.deadlines.indexOf(d)}">${d.done?'Đã xử lý':'Đang xử lý'}</button></td></tr>`; }).join('')}
+    ${xs.map(({a,d}) => { const n = days(d.d); return `<tr><td><span class="due ${d.done ? 'later' : dueCls(n)}">${vn(d.d)}</span><br><small class="due ${d.done ? 'later' : dueCls(n)}">${d.done ? 'Đã xử lý' : dueTxt(n)}</small></td><td>${esc(d.t)}</td><td><a href="#${esc(a.id)}">${esc(a.name)}</a></td><td>${esc(a.handler)}</td><td><button class="dl-status${d.done?' complete':''}" aria-haspopup="dialog" data-deadline="${esc(a.id)}" data-index="${a.deadlines.indexOf(d)}">${d.done?'Đã xử lý':'Đang xử lý'}</button>${d.done&&canWrite()?`<button class="dl-undo" data-undo data-deadline="${esc(a.id)}" data-index="${a.deadlines.indexOf(d)}">Hoàn tác</button>`:''}</td></tr>`; }).join('')}
     </tbody></table></div>`).join('') || '<div class="empty">Không có hạn nào</div>'}</div>`;
 }
 /* ---------- Tiếp nhận hồ sơ ---------- */
@@ -1446,18 +1449,37 @@ function deadlineDetail(a,d){
       ${batch?`<dt>Đợt tiếp nhận</dt><dd>${esc(batch.id)}${batch.date?' · '+esc(vn(batch.date)):''}</dd>`:''}
       ${d.done?`<dt>Ngày hoàn tất</dt><dd>${d.completedOn?esc(vn(d.completedOn)):'Chưa ghi nhận'}</dd><dt>Kết quả</dt><dd style="white-space:pre-wrap">${esc(d.resultNote||'Không có ghi chú')}</dd>`:''}
     </dl>
-    ${editable?`<label>Ghi chú kết quả (tuỳ chọn)<textarea name="resultNote" rows="3" maxlength="500" placeholder="Nhập kết quả xử lý mẫu…"></textarea></label>
+    ${editable?`<label>Ghi chú kết quả (tuỳ chọn)<textarea name="resultNote" rows="3" maxlength="500" placeholder="Nhập kết quả xử lý mẫu…">${esc(d.resultNote||"")}</textarea></label>
     <p>Sau khi xác nhận, công việc sẽ chuyển sang mục Đã xử lý và không còn nhắc hạn.</p>`:''}
-    <div class="row"><button type="button" class="btn" data-x>Đóng</button>${editable?'<button class="btn pri" type="submit">Xác nhận đã xử lý</button>':''}</div>
+    <div class="row"><button type="button" class="btn" data-x>Đóng</button>${editable?'<button class="btn pri" type="submit">Đã xử lý</button>':d.done&&canWrite()?'<button class="btn pri" type="submit">Hoàn tác</button>':''}</div>
   </form>`,form=>{
-    if(!editable||!canWrite()||d.done)return false;
-    const note=form.elements.resultNote.value.trim();
-    if(note)d.resultNote=note;
-    finish(a,d);
+    return updateDeadline(a,d,!editable,form.elements.resultNote?.value.trim());
   });
   dlg.querySelector('[data-x]').focus({preventScroll:true});
 }
-const finish = (a, d) => { d.completedOn=iso(new Date()); d.done = 1; a.events.push({d: iso(today), t: 'Hoàn thành: ' + d.t}); save(); render(); toast('Đã đánh dấu xử lý'); };
+function updateDeadline(a,d,undo,note){
+  if(!canWrite() || !d || Boolean(d.done)!==undo || !visibleData().includes(a))return false;
+  const question=undo?'Hoàn tác và chuyển công việc về “Đang xử lý”?':'Xác nhận chuyển công việc sang “Đã xử lý”?';
+  if(!confirm(`${question}\n\n${d.t}\n${a.name}\nHạn: ${vn(d.d)}`))return false;
+  const date=iso(new Date());
+  if(undo){
+    d.done=0;
+    delete d.completedOn;
+    // Keep the note as a draft and re-enable only this deadline's reminders.
+    const keys=[true,false].map(over=>JSON.stringify([a.id,d.id,d.d,d.t,over]));
+    for(const role of Object.keys(seenByRole)){
+      if(Array.isArray(seenByRole[role]))seenByRole[role]=seenByRole[role].filter(key=>!keys.includes(key));
+    }
+    try{localStorage.setItem(readKey,JSON.stringify(seenByRole))}catch{}
+  }else{
+    d.done=1;
+    d.completedOn=date;
+    if(note!==undefined)d.resultNote=note;
+  }
+  a.events.push({d:date,t:(undo?'Hoàn tác xử lý: ':'Hoàn thành: ')+d.t});
+  save();render();toast(undo?'Đã chuyển về Đang xử lý':'Đã đánh dấu xử lý');
+  return true;
+}
 view.addEventListener('click', e => {
   const t = e.target.closest('button,tr[data-go]');
   if (!t) return;
@@ -1481,12 +1503,15 @@ view.addEventListener('click', e => {
   if (t.hasAttribute('data-deadline')) {
     const asset=live().find(item=>item.id===t.dataset.deadline);
     const deadline=asset?.deadlines?.[Number(t.dataset.index)];
-    if(deadline)deadlineDetail(asset,deadline);
+    if(deadline){
+      if(t.hasAttribute('data-undo'))updateDeadline(asset,deadline,true);
+      else deadlineDetail(asset,deadline);
+    }
     return;
   }
   const a = cur(); if (!a || !visibleData().some(x=>x.id===a.id)) return;
   if (!canWrite()) return toast('Vai trò hiện tại chỉ có quyền xem');
-  if (t.dataset.done) finish(a, a.deadlines.find(x => x.id === t.dataset.done));
+  if (t.dataset.done) updateDeadline(a,a.deadlines.find(x=>x.id===t.dataset.done),t.hasAttribute('data-undo'));
   else if (t.dataset.docedit) docDlg(a, t.dataset.docedit);
   else if (t.id === 'addNat') natDlg(a, null);
   else if (t.dataset.nat) natDlg(a, +t.dataset.nat);
