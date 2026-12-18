@@ -214,7 +214,7 @@ a{color:var(--primary)} a:hover{color:var(--accent-dark)}
 .header-icon-btn{width:39px;height:39px;display:grid;place-items:center;background:#fff;color:var(--primary);border:1px solid var(--border-default);border-radius:10px;transition:transform .2s,background .2s;flex:0 0 auto;position:relative}
 .header-icon-btn:hover{transform:translateY(-2px);background:var(--accent-tint)}
 .header-icon-btn:focus-visible,.motion-controls button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.bell-indicator{position:absolute;right:-4px;top:-5px;background:var(--accent-dark);color:#fff;font-size:10px;min-width:19px;height:19px;border-radius:99px;display:grid;place-items:center;padding:0 4px;border:2px solid #fff}
+.bell-indicator{position:absolute;right:-4px;top:-5px;background:var(--alert-red);color:#fff;font-size:10px;min-width:19px;height:19px;border-radius:99px;display:grid;place-items:center;padding:0 4px;border:2px solid #fff}
 .notification-wrap{position:relative}
 .notice-popover{position:absolute;z-index:12;top:52px;right:0;width:min(408px,calc(100vw - 40px));background:white;border:1px solid var(--border-default);border-radius:14px;box-shadow:0 16px 48px #24344726;overscroll-behavior:contain}
 .notice-head,.notice-row,.notice-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px;background:white}
@@ -231,14 +231,27 @@ a{color:var(--primary)} a:hover{color:var(--accent-dark)}
 .notice-popover button:hover{background:var(--accent-tint);color:var(--ink)}
 .notice-empty{padding:24px 16px;text-align:center;margin:0}
 .notice-foot{padding-block:0}
+:root{--alert-red:#cf2336}
+:is(#bellBtn,#navBell).has-alert svg{color:var(--alert-red);stroke-width:2}
+:is(#bellBtn,#navBell).has-alert svg path:first-child{fill:currentColor}
+.deadline-nav a.on + #navBell.has-alert svg{color:#ff737d}
 @keyframes ringBell{
-  from{transform:rotate(-12deg)}
-  to{transform:rotate(12deg)}
+  0%,32%,100%{transform:rotate(0)}
+  4%,12%{transform:rotate(19deg)}
+  8%,16%{transform:rotate(-17deg)}
+  21%{transform:rotate(10deg)}
+  26%{transform:rotate(-6deg)}
+}
+@keyframes alertPulse{
+  0%,45%,100%{box-shadow:0 0 0 0 #eb354500}
+  8%{box-shadow:0 0 0 2px #eb354554}
+  40%{box-shadow:0 0 0 7px #eb354500}
 }
 .motion-on :is(#bellBtn,#navBell).has-alert svg{
   transform-origin:50% 12%;
-  animation:ringBell .48s ease-in-out infinite alternate;
+  animation:ringBell 2.6s ease-in-out infinite;
 }
+.motion-on .has-alert .bell-indicator{animation:alertPulse 2.6s ease-out infinite}
 .demo-notice{background:var(--accent-tint);color:var(--text-primary);border:1px solid #e5dacc;border-left:4px solid var(--accent);border-radius:12px;padding:12px 15px;gap:8px;box-shadow:var(--shadow-sm)}
 .demo-notice strong{color:var(--accent-dark);white-space:nowrap;font-size:11px;letter-spacing:.025em}
 .guide-card{border:1px solid #dfe5eb;box-shadow:var(--shadow-sm);border-radius:14px;background:var(--bg-surface);padding:14px 17px;margin-bottom:16px}
@@ -315,9 +328,9 @@ h1{font-size:clamp(26px,2.1vw,30px)}
 #navBell{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--mute)}
 #navBell:hover{background:#9c7e6126}
 .deadline-nav a.on + #navBell{color:white}
-#navBell svg{margin-right:8px}#navBell .bell-indicator{top:3px;right:0;border:0;background:var(--accent-tint);color:#704f32}
+#navBell svg{margin-right:12px}#navBell .bell-indicator{top:1px;right:0;border:1px solid white}
 .sidebar-collapsed #navBell{display:none}
-.sidebar-collapsed .deadline-nav:has(.has-alert) a:after{content:"";position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--accent);border:1px solid white}
+.sidebar-collapsed .deadline-nav:has(.has-alert) a:after{content:"";position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--alert-red);border:1px solid white}
 .side .foot{opacity:1;margin-top:auto;background:var(--soft);color:var(--mute);border-radius:12px;padding:16px;font-size:12px}
 #reset{display:flex;margin:8px auto 0}
 .sidebar-collapsed{grid-template-columns:76px minmax(0,1fr)}
