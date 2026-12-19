@@ -319,15 +319,15 @@ h1,h2,h3{line-height:1.35;letter-spacing:-.015em;font-weight:700}
 h1{font-size:clamp(26px,2.1vw,30px)}
 :focus-visible{outline:3px solid #426a94;outline-offset:3px}
 #view:focus{outline:none}
-.app{display:grid;grid-template-columns:clamp(224px,16vw,256px) minmax(0,1fr);min-height:100%;transition:grid-template-columns .24s}
-.side{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;background:white;border-right:1px solid #dee4eb;padding:24px 16px;gap:4px;overflow:auto;z-index:5}
+.app{display:grid;grid-template-columns:208px minmax(0,1fr);min-height:100%;transition:grid-template-columns .24s}
+.side{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;background:white;border-right:1px solid #dee4eb;padding:20px 8px;gap:4px;overflow:auto;z-index:5}
 .side{text-align:center}
-.brand,.side a{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center}
+.brand,.side a{display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
 .brand svg,.side a svg{flex:none}
-.brand{font-size:21px;font-weight:700;line-height:1.2;padding:0 8px 20px}
+.brand{font-size:19px;font-weight:700;line-height:1.2;padding:0 8px 20px}
 .nav-caption:has(+ a[hidden]){display:none}.brand small{display:block;margin-top:4px;font-size:12px;letter-spacing:.1em;color:var(--mute);opacity:1}
-.nav-caption{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);padding:20px 12px 8px}
-.side a{justify-content:flex-start;text-align:left;padding:12px;text-decoration:none;border-radius:var(--r-control);min-height:44px;font-size:14px;font-weight:600;white-space:nowrap;transition:background .18s}
+.nav-caption{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);padding:16px 4px 8px}
+.side a{justify-content:flex-start;text-align:left;padding:12px 8px;text-decoration:none;border-radius:var(--r-control);min-height:44px;font-size:14px;font-weight:600;white-space:nowrap;transition:background .18s}
 .side a span{white-space:normal;text-wrap:balance}
 .side a:hover,.btn:not(.pri,.acc):hover{background:var(--soft);color:var(--primary-hover)}
 .side a.on{background:var(--primary);color:white}
@@ -339,12 +339,12 @@ h1{font-size:clamp(26px,2.1vw,30px)}
 #navBell svg{margin-right:12px}#navBell .bell-indicator{top:1px;right:0;border:1px solid white}
 .sidebar-collapsed #navBell{display:none}
 .sidebar-collapsed .deadline-nav:has(.has-alert) a:after{content:"";position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--alert-red);border:1px solid white}
-.side .foot{opacity:1;margin-top:auto;background:var(--soft);color:var(--mute);border-radius:var(--r-panel);padding:16px;font-size:12px}
+.side .foot{opacity:1;margin-top:auto;background:var(--soft);color:var(--mute);border-radius:var(--r-panel);padding:12px 8px;font-size:12px}
 #reset{display:flex;margin:8px auto 0}
 .sidebar-collapsed{grid-template-columns:76px minmax(0,1fr)}
 .sidebar-collapsed :is(.brand div,.nav-caption,.side a span,.foot){display:none}
 .sidebar-collapsed :is(.brand,.side a){padding-inline:0;justify-content:center}
-main{width:100%;padding:0 24px 32px;container-type:inline-size}
+main{width:100%;padding:0 16px 32px;container-type:inline-size}
 html{scroll-padding-top:calc(var(--top-size,120px) + 12px)}
 .sticky-top{position:sticky;top:0;z-index:4;background:var(--bg);padding-bottom:12px;margin-bottom:12px}
 .platform-head{position:relative;z-index:4;border:0;flex-wrap:nowrap;padding:12px 0;margin:0}
@@ -442,12 +442,12 @@ body:has(.ov.show){overflow:hidden}
  .kpi:nth-child(n+9){grid-column:span 2}
  .distribution{grid-template-columns:36% 1fr;gap:4%}
  :root{--pad:16px}
- main{padding-inline:20px}
+
  .role-switch label{display:none}
 }
 @media(max-width:860px){
  .app{grid-template-columns:minmax(0,1fr)}
- .side{position:fixed;top:68px;bottom:0;height:auto;width:260px;box-shadow:12px 12px 32px #24344725}
+ .side{position:fixed;top:68px;bottom:0;height:auto;width:min(208px,100vw);box-shadow:12px 12px 32px #24344725}
 
  .btn.sm,.motion-actions button,.motion-switch,.portable-tools-actions .btn,summary,.chip,.role-switch select{min-height:44px}
  .demo-notice{flex-wrap:wrap;gap:4px}
@@ -456,7 +456,7 @@ body:has(.ov.show){overflow:hidden}
  .ai-grid{grid-template-columns:1fr}
 }
 @media(max-width:720px){
- main{padding-inline:16px}
+
  .platform-head{gap:8px;flex-wrap:wrap}
  .side a{min-height:46px}
  .platform-head .workspace{font-size:13px;white-space:nowrap}
