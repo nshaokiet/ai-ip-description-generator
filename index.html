@@ -1207,7 +1207,7 @@ ${stopped?'':`    <button class="btn sm ${F.due ? 'pri' : ''}" data-chip="due" a
     <button class="btn sm ${F.inc ? 'pri' : ''}" data-chip="inc" aria-pressed="${F.inc}">Chưa hoàn thiện (${pool.filter(incomplete).length})</button>`}
     <button class="btn sm ${F.pct ? 'pri' : ''}" data-chip="pct" aria-pressed="${F.pct}">Có đơn PCT (${pool.filter(a => a.pctNo).length})</button>${Object.values(F).some(Boolean)?'<button class="btn sm" data-clear>Xóa bộ lọc</button>':''}</div>
 
-  <div class="scroll" tabindex="0"><table class="assets-table"><thead><tr>${columns.map(x=>`<th class="${['Tài sản','Đơn vị','Mốc đã đạt','Dừng ở mốc','Lý do dừng'].includes(x)?'long-text':''}">${x}</th>`).join('')}</tr></thead><tbody>
+  <div class="scroll" tabindex="0"><table class="assets-table"><thead><tr>${columns.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>
   ${rows.map(a=>{
     const d=openDl(a)[0];
     return `<tr class="click" data-go="${esc(a.id)}"><td>${workPill(a)}</td>${cell(a.code)}
