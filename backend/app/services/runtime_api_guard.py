@@ -18,7 +18,7 @@ from backend.app.core.config import (
     OPENAI_DEFAULT_MAX_OUTPUT_TOKENS, OPENAI_DRAFT_MAX_OUTPUT_TOKENS,
     OPENAI_DRAFT_MAX_RETRIES, OPENAI_DRAFT_MODEL, OPENAI_EXTRACTION_MODEL, OPENAI_MAX_RETRIES,
 )
-from backend.app.services.confidentiality import OfflineConfidentialityGate, SourceRevision
+from backend.app.services.confidentiality import ConsentReceipt, OfflineConfidentialityGate, SourceRevision
 from backend.app.services.custody_review import freeze_originals, review_documents
 
 ANALYSIS = "SCIENTIFIC_ANALYSIS"
@@ -137,6 +137,10 @@ class RuntimeGuard:
         self._limits, self._price = limits, price
         self._held = self._spent = Units()
         self._sequence = 0
+        self._clock = clock
+        # At most one current receipt per document and purpose. Identity matters
+        # even when the host grants identical requests at a fixed clock time.
+        self._claimed: dict[tuple[str, str], ConsentReceipt] = {}
         self._audit = deque(maxlen=1024)
         self._current: dict[str, Binding] = {}
         # The gate is private. All writers use the same outer lock as dispatch.
@@ -152,12 +156,15 @@ class RuntimeGuard:
         with self._lock:
             return tuple(event.copy() for event in self._audit)
 
-    def _record(self, op: int, attempt: int, event: str, reason: str = "") -> None:
+    def _record(self, op: int, attempt: int, event: str, reason: str = "", *,
+                spent: Units | None = None, held: Units | None = None) -> None:
         try:
-            now = _utc()
+            now = self._clock()
+            if type(now) is not datetime or now.utcoffset() is None:
+                raise Denied("audit")
             self._audit.append(dict(operation=op, attempt=attempt, event=event, reason=reason,
                                     utc=now.astimezone(timezone.utc).isoformat(),
-                                    spent=self._spent, held=self._held))
+                                    spent=spent or self._spent, held=held or self._held))
         except Exception:
             self._active = False
             raise Denied("audit") from None
@@ -186,7 +193,7 @@ class RuntimeGuard:
                              destination=binding.destination, purpose=purpose, actor=actor,
                              context="offline_mock", expires_at=expires_at)
 
-    def _authorize(self, binding: Binding, purpose: str, request: dict) -> None:
+    def _authorize(self, binding: Binding, purpose: str, request: dict) -> ConsentReceipt:
         if type(binding) is not Binding or not self._active:
             raise Denied("disabled")
         if (self._current.get(binding.source.document_id) != binding
@@ -194,11 +201,15 @@ class RuntimeGuard:
             raise Denied("source")
         decision = self._gate.check(binding.source, _scope(binding, request), owner=binding.owner,
                                     destination=DESTINATION, purpose=purpose)
-        if decision.allowed is not True or not self._active:
+        if decision.allowed is not True or decision.consent is None or not self._active:
             raise Denied("consent")
+        return decision.consent
 
-    def _reserve(self, binding: Binding, purpose: str, request: dict, retries: int) -> Units:
-        self._authorize(binding, purpose, request)
+    def _reservation_unit(self, binding: Binding, purpose: str, request: dict, retries: int) -> Units:
+        if (any(request.get(flag) is not False for flag in ("store", "stream", "background"))
+                or request.keys() - {"model", "instructions", "input", "reasoning", "store",
+                                     "stream", "background", "max_output_tokens", "text"}):
+            raise Denied("policy")
         _, model, ceiling, max_output = POLICY[purpose]
         if (type(retries) is not int or retries != ceiling or ceiling != 2
                 or type(self._price) is not MockPrice or self._price.model != model
@@ -213,11 +224,7 @@ class RuntimeGuard:
         if (any(type(n) is not int or n <= 0 for n in (binding.input_bound, outputs))
                 or outputs > max_output):
             raise Denied("bound")
-        unit = self._price.quote(binding.input_bound, outputs)
-        proposed = self._held.plus(unit, retries + 1)
-        self._check_budget(proposed)
-        self._held = proposed
-        return unit
+        return self._price.quote(binding.input_bound, outputs)
 
     def _check_budget(self, proposed: Units) -> None:
         if (type(self._limits) is not Units or not self._limits.valid()
@@ -227,20 +234,7 @@ class RuntimeGuard:
 
     def invoke(self, binding: Binding, purpose: str, request: dict,
                lookup: Callable[[], MockTransport], *, timeout: float, max_retries: int) -> Any:
-        with self._lock:
-            self._sequence += 1
-            op = self._sequence
-            try:
-                if type(request) is not dict or type(purpose) is not str:
-                    raise Denied("policy")
-                frozen = freeze_originals(request)
-                snapshot = review_documents(frozen)
-                price = self._price
-                unit = self._reserve(binding, purpose, snapshot, max_retries)
-            except Exception as exc:
-                self._record(op, 0, "deny", _reason(exc))
-                raise Denied("admission") from None
-
+        reserved = False
         attempts = 0
         closed = False
 
@@ -256,24 +250,46 @@ class RuntimeGuard:
                         raise Denied("payload")
                 except Exception:
                     raise Denied("payload") from None
-                self._authorize(binding, purpose, snapshot)
+                if self._authorize(binding, purpose, snapshot) is not receipt:
+                    raise Denied("consent")
                 self._check_budget(self._held)
                 if self._price is not price or not self._held.plus(unit, -1).valid():
                     self._active = False
                     raise Denied("accounting")
-                self._record(op, attempts + 1, "dispatch", "retry" if attempts else "initial")
+                held, spent = self._held.plus(unit, -1), self._spent.plus(unit)
+                self._record(op, attempts + 1, "dispatch", "retry" if attempts else "initial",
+                             held=held, spent=spent)
                 # Commit the full amount before the attempt leaves admission.
                 # Errors, timeouts and cancellations keep this charge.
-                self._held = self._held.plus(unit, -1)
-                self._spent = self._spent.plus(unit)
+                self._held, self._spent = held, spent
                 attempts += 1
             return review_documents(frozen)
 
         try:
             with self._lock:
+                self._sequence += 1
+                op = self._sequence
+                try:
+                    if type(request) is not dict or type(purpose) is not str or purpose not in POLICY:
+                        raise Denied("policy")
+                    frozen = freeze_originals(request)
+                    snapshot = review_documents(frozen)
+                    receipt = self._authorize(binding, purpose, snapshot)
+                    key = (binding.source.document_id, purpose)
+                    if self._claimed.get(key) is receipt:
+                        raise Denied("consent")
+                    price = self._price
+                    unit = self._reservation_unit(binding, purpose, snapshot, max_retries)
+                    proposed = self._held.plus(unit, max_retries + 1)
+                    self._check_budget(proposed)
+                except Exception as exc:
+                    self._record(op, 0, "deny", _reason(exc))
+                    raise Denied("admission") from None
+                self._claimed[key] = receipt
+                self._held = proposed
+                reserved = True
                 self._record(op, 0, "reserve")
-                self._authorize(binding, purpose, snapshot)
-                transport = lookup()
+            transport = lookup()
             if type(transport) is not MockTransport:
                 raise Denied("transport")
             response = transport.create(dispatch, timeout=timeout, max_retries=max_retries)
@@ -286,26 +302,33 @@ class RuntimeGuard:
                     actual = price.quote(inputs, outputs)
                     if not attempts or not unit.plus(actual, -1).valid():
                         raise Denied("accounting")
-                except Exception:
+                except Exception as exc:
                     self._active = False
-                    raise Denied("usage") from None
+                    reason = _reason(exc)
+                    raise Denied(reason if reason in ("pricing", "accounting") else "usage") from None
                 # Only the final, confirmed attempt can release its excess.
-                self._record(op, attempts, "settle")
-                self._spent = self._spent.plus(unit, -1).plus(actual)
+                settled = self._spent.plus(unit, -1).plus(actual)
+                self._record(op, attempts, "settle", spent=settled)
+                self._spent = settled
             return response
         except BaseException as exc:
-            with self._lock:
-                closed = True
-                self._record(op, attempts, "failed" if attempts else "deny", _reason(exc))
+            if reserved:
+                with self._lock:
+                    closed = True
+                    if _reason(exc) != "audit":
+                        self._record(op, attempts, "failed" if attempts else "deny", _reason(exc))
             raise
         finally:
-            with self._lock:
-                self._held = self._held.plus(unit, -(max_retries + 1 - attempts))
-                self._record(op, attempts, "release")
+            if reserved:
+                with self._lock:
+                    self._held = self._held.plus(unit, -(max_retries + 1 - attempts))
+                    if not attempts and self._claimed.get(key) is receipt:
+                        del self._claimed[key]
+                    self._record(op, attempts, "release")
 
 
 def guarded_response(guard: RuntimeGuard | None, binding: Binding | None, *args, **kwargs):
-    if not issubclass(type(guard), RuntimeGuard) or type(binding) is not Binding:
+    if type(guard) is not RuntimeGuard or type(binding) is not Binding:
         logging.getLogger(__name__).warning("offline_guard_denied")
         raise Denied("disabled")
-    return guard.invoke(binding, *args, **kwargs)
+    return RuntimeGuard.invoke(guard, binding, *args, **kwargs)

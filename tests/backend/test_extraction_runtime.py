@@ -40,7 +40,7 @@ class OpenAIExtractionRuntimeTests(unittest.TestCase):
     def runtime(self, *, response=None, error=None, **kwargs) -> tuple[OpenAIExtractionRuntime, FakeClient]:
         client = FakeClient(response=response, error=error)
         return OpenAIExtractionRuntime(
-            self.settings, client=client.responses, **contract_access("upload", "doc-runtime-001"), **kwargs,
+            self.settings, client=client.responses, **contract_access(self, "upload", "doc-runtime-001"), **kwargs,
         ), client
 
     def assert_runtime_error(self, runtime, expected_code: str) -> None:
@@ -127,7 +127,7 @@ class OpenAIExtractionRuntimeTests(unittest.TestCase):
             patch.object(MockTransport, "create", autospec=True, side_effect=MockTransport.create) as create,
         ):
             OpenAIExtractionRuntime(
-                configured, client=client.responses, **contract_access("upload", "doc-runtime-001"),
+                configured, client=client.responses, **contract_access(self, "upload", "doc-runtime-001"),
             ).run_extraction(self.envelope)
         constructor.assert_not_called()
         create.assert_called_once()

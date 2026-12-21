@@ -64,7 +64,7 @@ class OpenAIDraftRuntimePlumbingTests(unittest.TestCase):
         client = FakeClient(response=response, error=error)
         document = kwargs.pop("document", "doc-draft-representative")
         return OpenAIDraftRuntime(
-            self.settings, client=client.responses, **contract_access("custody", document), **kwargs,
+            self.settings, client=client.responses, **contract_access(self, "custody", document), **kwargs,
         ), client
 
     def assert_runtime_error(
@@ -240,7 +240,7 @@ class OpenAIDraftRuntimePlumbingTests(unittest.TestCase):
             patch.object(MockTransport, "create", autospec=True, side_effect=MockTransport.create) as create,
         ):
             OpenAIDraftRuntime(
-                configured, client=client.responses, **contract_access("custody", "doc-draft-representative"),
+                configured, client=client.responses, **contract_access(self, "custody", "doc-draft-representative"),
             ).run_draft_generation(
                 self.source_analysis,
                 self.selected_title_candidate_id,
@@ -459,7 +459,7 @@ class OpenAIDraftRuntimePlumbingTests(unittest.TestCase):
         )
         client = FakeClient(response=fake_response(self.expected_draft))
         runtime = OpenAIDraftRuntime(
-            configured, client=client.responses, **contract_access("custody", "doc-draft-representative"),
+            configured, client=client.responses, **contract_access(self, "custody", "doc-draft-representative"),
         )
         with self.assertLogs("backend.app.services.draft_runtime", level="INFO") as captured:
             runtime.run_draft_generation(

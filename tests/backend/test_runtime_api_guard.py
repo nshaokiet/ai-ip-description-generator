@@ -12,7 +12,7 @@ import pytest
 from backend.app.core.config import OPENAI_EXTRACTION_MODEL
 from backend.app.services.confidentiality import ConsentError, SourceRevision
 from backend.app.services.runtime_api_guard import (
-    ANALYSIS, DRAFT, Binding, Denied, MockPrice, MockTransport, RuntimeGuard, Units,
+    ANALYSIS, DRAFT, Binding, Denied, MockPrice, MockTransport, RuntimeGuard, Units, guarded_response,
 )
 from tests.e2e.provider_tripwire import ProviderTripwire
 
@@ -45,7 +45,7 @@ def permit(guard, purpose=ANALYSIS, document="doc_CANARY", bound=100, **changes)
     body = {"document_metadata": {"document_id": document, "sha256": source.source_sha256}}
     request = dict(model=PRICE.model, max_output_tokens=50, instructions="prompt_CANARY",
                    input=json.dumps(body if purpose == ANALYSIS else {"source_analysis": body}),
-                   text={"schema": "schema_CANARY"}, store=False)
+                   text={"schema": "schema_CANARY"}, store=False, stream=False, background=False)
     request.update(changes)
     guard.classify(binding, actor=OWNER, classification="PUBLIC")
     guard.grant(binding, purpose, request, actor=OWNER, expires_at=EXPIRES)
@@ -295,6 +295,7 @@ def test_redacted_events_and_errors(caplog):
     guard = ledger(Units(10, 2000, 100))
     call = permit(guard, instructions="path_CANARY key_CANARY prompt_CANARY")
     send(guard, call, MockTransport((OK,)))
+    guard.grant(*call, actor=OWNER, expires_at=EXPIRES)
     with pytest.raises(Denied) as caught:
         send(guard, call, MockTransport(({"usage": {"input_tokens": "CANARY"}},)))
     guard.stop()
@@ -302,3 +303,116 @@ def test_redacted_events_and_errors(caplog):
     assert "CANARY" not in output and "a" * 64 not in output
     assert guard.events[-3]["reason"] == "usage"
     assert guard.events[-1]["event"] == "stop"
+
+
+def test_stop_during_lookup():
+    guard = ledger()
+    call = permit(guard)
+    entered, resume = Event(), Event()
+    transport = MockTransport((OK,))
+
+    def lookup():
+        entered.set()
+        assert resume.wait(10)
+        return transport
+
+    with ThreadPoolExecutor(2) as pool:
+        pending = pool.submit(guard.invoke, *call, lookup, timeout=180, max_retries=2)
+        try:
+            assert entered.wait(5)
+            pool.submit(guard.stop).result(timeout=5)
+        finally:
+            resume.set()
+        with pytest.raises(Denied):
+            pending.result()
+    assert [e["event"] for e in guard.events] == ["reserve", "stop", "deny", "release"]
+    assert not transport.calls and guard.totals == (Units(), Units())
+
+
+def test_subclass_denied():
+    class Substitute(RuntimeGuard):
+        def invoke(self, *args, **kwargs):
+            pytest.fail("subclass entered")
+
+    with pytest.raises(Denied):
+        guarded_response(Substitute(), *permit(ledger()), Mock(), timeout=180, max_retries=2)
+
+
+@pytest.mark.parametrize("purpose", [ANALYSIS, DRAFT])
+def test_single_use_grant(purpose):
+    guard = ledger(LIMIT.plus(LIMIT))
+    call = permit(guard, purpose)
+    send(guard, call, MockTransport((TimeoutError(), OK)))
+    deny_before_lookup(guard, call)
+    guard.grant(*call, actor=OWNER, expires_at=EXPIRES)
+    assert send(guard, call, MockTransport((OK,))) == OK
+
+
+@pytest.mark.parametrize("field,value", [
+    ("store", 0), ("background", True), ("stream", None), ("tools", []),
+    ("conversation", None), ("previous_response_id", "CANARY"), ("retrieval", {}),
+])
+def test_no_retention_or_tools(field, value):
+    guard = ledger()
+    deny_before_lookup(guard, permit(guard, **{field: value}))
+
+
+def test_clock_and_settlement_reason():
+    guard = ledger()
+    call = permit(guard)
+    create = MockTransport.create
+
+    def change_price(client, *args, **kwargs):
+        response = create(client, *args, **kwargs)
+        guard._price = None
+        return response
+
+    with patch.object(MockTransport, "create", change_price), pytest.raises(Denied):
+        send(guard, call, MockTransport((OK,)))
+    assert guard.events[-2]["reason"] == "pricing"
+    assert all(event["utc"] == NOW.isoformat() for event in guard.events)
+    assert guard.totals == (FULL, Units())
+
+
+def test_concurrent_replay_and_grant_replacement():
+    guard = ledger(LIMIT.plus(LIMIT))
+    call = permit(guard)
+    transport = MockTransport((OK,))
+    entered, resume = Event(), Event()
+
+    def lookup():
+        entered.set()
+        assert resume.wait(10)
+        return transport
+
+    with ThreadPoolExecutor(1) as pool:
+        pending = pool.submit(guard.invoke, *call, lookup, timeout=180, max_retries=2)
+        try:
+            assert entered.wait(5)
+            deny_before_lookup(guard, call)
+            guard.grant(*call, actor=OWNER, expires_at=EXPIRES)
+            assert send(guard, call, MockTransport((OK,))) == OK
+        finally:
+            resume.set()
+        with pytest.raises(Denied):
+            pending.result()
+    assert not transport.calls and guard.totals == (ACTUAL, Units())
+    deny_before_lookup(guard, call)
+
+
+def test_cancel_at_reserve_releases_hold():
+    guard = ledger()
+    call = permit(guard)
+    record = guard._record
+
+    def interrupt(op, attempt, event, *args, **kwargs):
+        record(op, attempt, event, *args, **kwargs)
+        if event == "reserve":
+            raise asyncio.CancelledError()
+
+    with patch.object(guard, "_record", interrupt), pytest.raises(asyncio.CancelledError):
+        send(guard, call, MockTransport((OK,)))
+    assert guard.totals == (Units(), Units())
+    assert send(guard, call, MockTransport((OK,))) == OK
+    assert guard.events[-3]["spent"] == FULL
+    assert guard.events[-2]["spent"] == ACTUAL

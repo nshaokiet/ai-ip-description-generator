@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import patch
 
 from backend.app.core.config import OPENAI_EXTRACTION_MODEL
 from backend.app.schemas.analysis_input import ExtractionInputEnvelope
@@ -84,23 +85,29 @@ class FakeClient:
         self.responses = MockTransport((error if error is not None else response,))
 
 
-class _ContractFixture(RuntimeGuard):
-    """Test-only host approving the exact synthetic contract-test request once."""
-
-    def invoke(self, binding, purpose, request, lookup, **options):
-        self.grant(binding, purpose, request, actor="tester",
-                   expires_at=datetime.now(timezone.utc) + timedelta(minutes=1))
-        return super().invoke(binding, purpose, request, lookup, **options)
-
-
-def contract_access(stage: str, document: str, digest: str = "b" * 64) -> dict:
+def contract_access(case, stage: str, document: str, digest: str = "b" * 64) -> dict:
     binding = Binding(SourceRevision(document, digest, 1), "tester", stage, 100_000)
-    guard = _ContractFixture(
+    guard = RuntimeGuard(
         mock_enabled=True, authorizer=lambda action: action.owner == action.actor == "tester",
         limits=Units(3, 500_000, 500_000),
         price=MockPrice(OPENAI_EXTRACTION_MODEL, "synthetic-v1", 1, 2),
     )
     guard.classify(binding, actor="tester", classification="PUBLIC")
+    # Only this synthetic host may approve the first assembled contract request.
+    from backend.app.services import draft_runtime, extraction_runtime
+    runtime = extraction_runtime if stage == "upload" else draft_runtime
+    respond = runtime.guarded_response
+    granted = False
+
+    def approve_once(candidate, source, purpose, request, *args, **kwargs):
+        nonlocal granted
+        if candidate is guard and source is binding and not granted:
+            guard.grant(binding, purpose, request, actor="tester",
+                        expires_at=datetime.now(timezone.utc) + timedelta(minutes=1))
+            granted = True
+        return respond(candidate, source, purpose, request, *args, **kwargs)
+
+    case.enterContext(patch.object(runtime, "guarded_response", approve_once))
     return {"binding": binding, "guard": guard}
 
 
