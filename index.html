@@ -326,11 +326,11 @@ body{font-size:14px;overflow-x:visible;line-height:1.5}
 #view:focus{outline:none}
 .app{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100%;transition:grid-template-columns .24s}
 .side{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;background:white;border-right:1px solid #dee4eb;padding:18px 10px;gap:3px;overflow:auto;z-index:5;text-align:left}
-.brand,.side a{display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:left}
+.brand{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;font-size:18px;font-weight:700;line-height:1.2;padding:2px 8px 18px}
+.side a{display:flex;align-items:center;justify-content:flex-start;gap:10px;text-align:left}
 .brand svg,.side a svg{flex:none}
-.brand{font-size:18px;font-weight:700;line-height:1.2;padding:2px 10px 18px}
 .nav-caption:has(+ a[hidden]){display:none}.brand small{display:block;margin-top:3px;font-size:11.5px;letter-spacing:.08em;color:var(--mute);font-weight:600;opacity:1}
-.nav-caption{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:14px 10px 6px;text-align:left}
+.nav-caption{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:14px 6px 6px;text-align:center}
 .side a{padding:10px 10px;text-decoration:none;border-radius:var(--r-control);min-height:42px;font-size:13.5px;font-weight:500;white-space:nowrap;color:var(--text-primary);transition:background .16s,color .16s}
 .side a span{white-space:normal;text-wrap:balance}
 .side a:hover,.btn:not(.pri,.acc):hover{background:var(--soft);color:var(--primary-hover)}
@@ -601,8 +601,8 @@ body:has(.ov.show){overflow:hidden}
 }
 .asset-list .filters>*{width:100%;min-width:0}
 .assets-table :is(th,td){padding:13px 10px;text-align:center;font-size:13.5px;line-height:1.5;vertical-align:middle}
-.assets-table th{padding-block:11px;font-size:11.5px;font-weight:600;color:var(--text-secondary)}
-.assets-table :is(th,td).col-left{text-align:left}
+.assets-table th{padding-block:11px;font-size:11.5px;font-weight:600;color:var(--text-secondary);text-align:center}
+.assets-table td.col-left{text-align:left}
 .assets-table .due{display:inline-block;line-height:1.5;font-family:var(--font-mono);font-size:12.5px}
 .assets-table .long-text{text-align:left}
 .assets-table .title b{display:block;white-space:nowrap;overflow-wrap:normal;min-width:100%;width:0;overflow:hidden;text-overflow:ellipsis}
@@ -669,10 +669,11 @@ body:has(.ov.show){overflow:hidden}
  .deadline-table .dl-task{width:28%}
  .deadline-table .dl-owner{width:clamp(124px,13cqi,176px)}
  .deadline-table .dl-action{width:154px}
- .deadline-table :is(th,td){text-align:left;vertical-align:middle;overflow-wrap:anywhere}
- .deadline-table :is(th,td):last-child{text-align:center}
- .intake-table :is(th,td){text-align:left;vertical-align:middle;overflow-wrap:anywhere}
- .intake-table :is(th,td):nth-child(n+5){text-align:right;white-space:nowrap}
+ .deadline-table th,.intake-table th{text-align:center;vertical-align:middle}
+ .deadline-table td{text-align:left;vertical-align:middle;overflow-wrap:anywhere}
+ .deadline-table td:first-child,.deadline-table td:last-child{text-align:center}
+ .intake-table td{text-align:left;vertical-align:middle;overflow-wrap:anywhere}
+ .intake-table td:nth-child(n+5){text-align:right;white-space:nowrap}
  .intake-table th{white-space:normal;overflow-wrap:normal}
  .intake-table th:nth-child(n+6){width:9%;padding-inline:8px}
  .deadline-table .btn.sm{white-space:nowrap}
