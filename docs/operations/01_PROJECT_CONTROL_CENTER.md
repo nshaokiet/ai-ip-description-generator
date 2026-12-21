@@ -8,16 +8,22 @@
 |---|---|
 | Document ID | OPS-001 |
 | Document title | AI IP Generator – Project Control Center |
-| Version | 0.3.134 |
+| Version | 0.3.135 |
 | Status | Active — approved specification baseline |
 | Owner | Human / Product Owner |
 | Author | ChatGPT/Codex |
 | Reviewer | Historical reviewers retained; current PR170 independent Security/Quality PENDING, authorized Medium profiles |
 | Created date | 18/09/2026 |
-| Last updated | 12/12/2026 Asia/Saigon — S2-B / PR182 postmerge verification |
+| Last updated | 21/12/2026 Asia/Saigon - DEP-SEC-SEMVER-20261221-001 |
 | Related task ID | SPEC-004 |
 | Source of Truth | Operational status bridge; bản nguồn Git tại `docs/operations/01_PROJECT_CONTROL_CENTER.md` |
 | Confidentiality level | Public-safe documentary projection; original internal records retained privately |
+
+## Phase A — dependency candidate (21/12/2026)
+
+[DEP-SEC-SEMVER-20261221-001](../tasks/DEP-SEC-SEMVER-20261221-001.md) is open for GHSA-rfgr-cjwv-66j6. Separate lockfile fix, independent Security and Quality pending. A5 [Draft #184](https://github.com/nshaokiet/ai-ip-description-generator/pull/184) at 32811f9 remains blocked after DEP-001 failure. Five findings await re-review. Integrate only after an authorized dependency merge and verified main CI. Phase A remains 4/7 (57.1%). A6 and A7 pending.
+
+OPS-001 0.3.134 → 0.3.135, 21/12/2026, Codex. Updated README and Control Center for the A5 dependency blocker. Earlier records below retain their original dates. Breaking change No.
 
 ## Phase A — S2-B offline website E2E (12/12/2026)
 
