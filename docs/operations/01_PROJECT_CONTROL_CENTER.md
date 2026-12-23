@@ -8,16 +8,22 @@
 |---|---|
 | Document ID | OPS-001 |
 | Document title | AI IP Generator – Project Control Center |
-| Version | 0.3.135 |
+| Version | 0.3.136 |
 | Status | Active — approved specification baseline |
 | Owner | Human / Product Owner |
 | Author | ChatGPT/Codex |
-| Reviewer | Historical reviewers retained; current PR170 independent Security/Quality PENDING, authorized Medium profiles |
+| Reviewer | Historical reviewers retained. See the Review Log for PR186. A5 re-review pending. |
 | Created date | 18/09/2026 |
-| Last updated | 21/12/2026 Asia/Saigon - DEP-SEC-SEMVER-20261221-001 |
+| Last updated | 23/12/2026 Asia/Saigon - DEP-SEC-SEMVER-20261221-001 |
 | Related task ID | SPEC-004 |
 | Source of Truth | Operational status bridge; bản nguồn Git tại `docs/operations/01_PROJECT_CONTROL_CENTER.md` |
 | Confidentiality level | Public-safe documentary projection; original internal records retained privately |
+
+## Phase A — dependency merge verified (23/12/2026)
+
+[PR186 evidence](../tasks/DEP-SEC-SEMVER-20261221-001.md) supersedes the dependency blocker below. PR184 integrated verified main and passed CI. All five SEC-A5 findings await fresh independent review. PR184 stays Draft. Phase A remains 4/7 (57.1%). A6 and A7 have no new authorization.
+
+OPS-001 0.3.135 → 0.3.136, 23/12/2026, Codex. Reconciled README and Control Center after PR186 and corrected stale reviewer metadata (SEC-NB-001). Breaking change No.
 
 ## Phase A — dependency candidate (21/12/2026)
 
