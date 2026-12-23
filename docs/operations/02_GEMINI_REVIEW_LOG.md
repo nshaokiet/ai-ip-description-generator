@@ -10,13 +10,13 @@
 | Document title | Gemini Review Log |
 | Project | AI Intellectual Property Description Generator |
 | Project deadline | 02/10/2026 |
-| Version | 0.4.3 |
+| Version | 0.4.4 |
 | Status | Active review log |
 | Owner | Human / Product Owner |
 | Author | ChatGPT/Codex |
 | Reviewer | Gemini 3.1 Pro High + Gemini 3.8 Flash High (historical); Google Antigravity (Advanced Agentic Coding) for REV-P0-006-IMPLEMENTATION, REV-P0-007-SPECIFICATION, REV-P0-007-IMPLEMENTATION and REV-P0-008-SPECIFICATION; Google Antigravity / Gemini 1.5 Pro (Advanced Agentic Coding) for REV-P0-008-IMPLEMENTATION; Gemini 3.1 Pro High for REV-P0-009-IMPLEMENTATION, REV-EVAL-001-SPECIFICATION, REV-EVAL-001-FRAMEWORK-IMPLEMENTATION, REV-EVAL-001-GOLD, REV-P0-010-FINAL-CLOSEOUT, REV-P1-001-IMPLEMENTATION, REV-DEPLOY-001-ROADMAP, REV-P1-002-IMPLEMENTATION, REV-P1-003-IMPLEMENTATION, REV-P1-003-CLOSEOUT, REV-P1-004-IMPLEMENTATION, REV-P1-004-CLOSEOUT, REV-P1-005-IMPLEMENTATION, REV-P1-005-CLOSEOUT, REV-P1-006-IMPLEMENTATION, REV-P1-006-CLOSEOUT, REV-DEPLOY-001-IMPLEMENTATION, REV-DEPLOY-001-REWRITE-REMEDIATION, REV-P2-001-IMPLEMENTATION, REV-P2-000-SPECIFICATION, REV-P2-000-IMPLEMENTATION, REV-P2-000-R2-IMPLEMENTATION, REV-P2-000-R3-IMPLEMENTATION and REV-P2-000-R3-CLOSEOUT |
 | Created date | 18/09/2026 |
-| Last updated | 12/12/2026 — PR182 acceptance record |
+| Last updated | 23/12/2026 — PR186 evidence |
 | P2-002 reviewer / task | Gemini 3.1 Pro High / Antigravity read-only; REV-P2-002-SPECIFICATION, REV-P2-002-IMPLEMENTATION and REV-P2-002-CLOSEOUT |
 | P2-004 reviewer / task | Gemini 3.1 Pro High / Antigravity read-only; REV-P2-004-SPECIFICATION, IMPLEMENTATION and CLOSEOUT all CLOSED — PASS / findings NONE; separate final-status reconciliation fixed-SHA review PENDING; Human-supplied external review evidence, not GitHub-native approval |
 | P2-003 reviewer / task | Gemini 3.1 Pro High / Antigravity read-only; REV-P2-003-SPECIFICATION, REV-P2-003-IMPLEMENTATION and REV-P2-003-CLOSEOUT; Human-supplied external review evidence, not GitHub-native approval; implementation and closeout reviews CLOSED — PASS / findings NONE |
@@ -4168,3 +4168,14 @@ Metadata version increases on this branch record recovery only; canonical accept
 The Owner accepted QR-INFO-02 for PR182 alone, preserving requested Hydrogen Medium and actual High. TR-NB-01 RECORD_LIMITATION covers the absent local standalone TypeScript log. TR-NB-02 ACCEPT_AND_DEFER covers test helper duplication. PR171 QR-NB-03 manual visual inspection remains outstanding outside A4. SEC-INFO-01–04 and prior findings remain recorded. No blocking reviewer finding. No production or provider authorization.
 
 REVIEW-001 0.4.2 → 0.4.3, 12/12/2026, Codex. Appended PR182 evidence and the Human decision for auditability. Format unchanged. Breaking change No.
+
+## PR186 · DEP-SEC-SEMVER-20261221-001 · 2026-12-21
+
+Both independent Antigravity reports PASS on `a0b14e35936630f585effc5e79bd72737e723014`, zero blocking findings. Human acceptance conditional on original evidence verification. Separate transcripts corroborate model labels and isolated read-only review. Identity is procedural. Original reports and logs retained privately.
+
+- Security, Gemini Neon (Medium), session 4d78c5eb-c053-4cec-bf00-89ecf889ec58. ACCEPT SEC-NB-001 stale PR170 metadata, SEC-NB-002 existing ESLint deprecation and unrs-resolver warning, SEC-NB-003 unresolved Windows HTTPS cancellation.
+- Quality, Gemini Hydrogen (Medium), session 95ea00a3-5bd0-4494-9c00-b77e5be19099. ACCEPT Windows limitation and pre-existing unused path import. Windows 86 passed, two cancellations reproduced on BASE, four tests did not run. No fix or waiver. Demo log shows six passed and two failed before isolated temporary storage gave eight passes.
+
+Neither verdict covers A5, this documentation candidate or production. See [merge evidence](../tasks/DEP-SEC-SEMVER-20261221-001.md).
+
+REVIEW-001 0.4.3 → 0.4.4, 23/12/2026, Codex. Appended PR186 evidence for traceability. Format unchanged. Breaking change No.

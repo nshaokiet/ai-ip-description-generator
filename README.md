@@ -1,11 +1,11 @@
-## Project status — Phase A (2026-12-21)
+## Project status — Phase A (2026-12-23)
 
 | Workstream | Verified status |
 |---|---|
 | A1–A3 | Website precommit [#181](https://github.com/nshaokiet/ai-ip-description-generator/pull/181) and business outputs [#171](https://github.com/nshaokiet/ai-ip-description-generator/pull/171) accepted. No additional source lifecycle implementation required for this phase. |
 | A4 · S2-B | **MERGED_VERIFIED** at [40504d14](https://github.com/nshaokiet/ai-ip-description-generator/commit/40504d14ae3de2293f1b792bc086c545934a7343). [PR #182](https://github.com/nshaokiet/ai-ip-description-generator/pull/182) · [Human decision](https://github.com/nshaokiet/ai-ip-description-generator/pull/182#issuecomment-7654582342) · [main CI](https://github.com/nshaokiet/ai-ip-description-generator/actions/runs/48992661453). All 14 gates passed on attempt 1. Expanded synthetic website tests and backend revision coverage only. |
-| A5–A7 | 4/7 (57.1%). [A5 #184](https://github.com/nshaokiet/ai-ip-description-generator/pull/184) remains Draft, blocked on DEP-001 and independent re-review. A6 integration preflight and A7 API-READY acceptance pending. |
-| [DEP-SEC-SEMVER-20261221-001](docs/tasks/DEP-SEC-SEMVER-20261221-001.md) | Separate semver lockfile candidate under review. A5 integration deferred until verified dependency merge. |
+| A5–A7 | 4/7 (57.1%). [A5 #184](https://github.com/nshaokiet/ai-ip-description-generator/pull/184) remains Draft. [CI](https://github.com/nshaokiet/ai-ip-description-generator/actions/runs/50782674118) passed on `bdea1d0`. Fresh Security and Quality reviews pending. A6 integration preflight and A7 API-READY acceptance pending. |
+| [DEP-SEC-SEMVER-20261221-001](docs/tasks/DEP-SEC-SEMVER-20261221-001.md) | [#186](https://github.com/nshaokiet/ai-ip-description-generator/pull/186) merged as `ec8b93f`. [Main CI](https://github.com/nshaokiet/ai-ip-description-generator/actions/runs/50777842070) and both audits passed. A5 integrated this commit. |
 
 Only `controller.pdf` and `research-b.docx` are admitted. Interactive browser revision, manual visual QA, validated translation and live semantic acceptance remain outstanding. Claims OFF, Provider NOT_RUN, API budget USD 0, Production NOT_APPROVED, Render auto-deploy OFF. BLK-003 remains open and EVAL-001 PRODUCT_RUNTIME awaits funding.
 
