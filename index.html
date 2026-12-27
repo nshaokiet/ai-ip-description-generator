@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SHTT Hub V2 · ĐHQG-HCM (Demo Offline)</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%230054A2'/%3E%3Cpath fill='%230095D4' d='M5 13 18 6l13 7-13 7z'/%3E%3Cpath d='m7 18 11 6 11-6M7 23l11 6 11-6' fill='none' stroke='white' stroke-width='2'/%3E%3Ccircle cx='29' cy='8.5' r='2.8' fill='%23EF6524'/%3E%3C/svg%3E">
 <style>
 /* =======================================================================
    SHTT HUB V2 · VNUHCM INNOVATION HUB (VIH) BRAND DESIGN SYSTEM
@@ -43,13 +44,13 @@
   --bad-bd: #F5BCC4;
   --vio: #5330A8;
   --vio-bg: #F1ECFE;
-  --shadow-sm: 0 3px 12px rgba(13, 44, 79, .055);
-  --shadow-md: 0 10px 26px rgba(13, 44, 79, .10);
-  --shadow-hero: 0 10px 24px rgba(0, 84, 162, .20);
-  --r-lg: 20px;
-  --r-md: 16px;
-  --r-sm: 11px;
-  --r-xs: 8px;
+  --shadow-sm: 0 1px 2px rgba(13, 44, 79, .04), 0 3px 10px rgba(13, 44, 79, .03);
+  --shadow-md: 0 8px 24px rgba(13, 44, 79, .09), 0 2px 6px rgba(13, 44, 79, .04);
+  --shadow-hero: 0 10px 26px rgba(0, 84, 162, .22);
+  --r-lg: 16px;
+  --r-md: 14px;
+  --r-sm: 10px;
+  --r-xs: 7px;
   --font: "Be Vietnam Pro", "Segoe UI", "Inter", system-ui, -apple-system, Arial, sans-serif;
   --font-head: "Montserrat", "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -269,19 +270,36 @@ main {
 
 .global-search {
   position: relative;
-  flex: 0 1 300px;
+  flex: 0 1 320px;
   min-width: 140px;
 }
 .global-search input {
   width: 100%;
   min-height: 40px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 11px;
   background: var(--bg-surface);
-  padding: 6px 12px 6px 34px;
+  padding: 6px 66px 6px 34px;
   font-size: 13.5px;
   box-shadow: var(--shadow-sm);
 }
+.cmd-kbd {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-soft);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: 1.3;
+}
+.cmd-kbd:hover { border-color: var(--accent); color: var(--primary); background: var(--primary-tint); }
 .global-search svg {
   position: absolute;
   left: 10px;
@@ -602,12 +620,53 @@ button.kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); bo
 .kpi.hero .kpi-label, .kpi.hero .kpi-unit, .kpi.hero .kpi-sub { color: #D4E8FB; }
 .kpi.hero .kpi-val { color: #fff; }
 .kpi.hero .kpi-ic { background: rgba(255, 255, 255, .18); color: #fff; }
-.kpi.alarm { border-left: 4px solid var(--bad); background: var(--bad-bg); border-color: var(--bad-bd); }
-.kpi.alarm .kpi-ic { background: #FBD7DC; color: var(--bad); }
-.kpi.alarm .kpi-val { color: var(--bad); }
-.kpi.warn-k { border-left: 4px solid var(--orange); background: var(--orange-soft); border-color: #F4C4AC; }
-.kpi.warn-k .kpi-ic { background: #FCDCC9; color: var(--orange-text); }
+.kpi.alarm { border-top: 3px solid var(--bad); background: var(--bg-surface); border-color: var(--border); }
+.kpi.alarm .kpi-ic { background: var(--bad-bg); color: var(--bad); }
+.kpi.alarm .kpi-val { color: var(--text-primary); }
+.kpi.warn-k { border-top: 3px solid var(--orange); background: var(--bg-surface); border-color: var(--border); }
+.kpi.warn-k .kpi-ic { background: var(--orange-soft); color: var(--orange-text); }
+.kpi.ok-k { border-top: 3px solid var(--ok); background: var(--bg-surface); border-color: var(--border); }
 .kpi.ok-k .kpi-ic { background: var(--ok-bg); color: var(--ok); }
+/* Tremor-style proportion bar & donut chart */
+.kpi-bar { display: flex; height: 6px; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; gap: 2px; margin-top: 2px; }
+.kpi-bar i { display: block; height: 100%; border-radius: 999px; }
+.seg-bar { display: flex; height: 11px; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; gap: 2px; margin: 6px 0 12px; }
+.seg-bar button { border: 0; padding: 0; height: 100%; cursor: pointer; transition: opacity .15s ease; }
+.seg-bar button:hover { opacity: .82; }
+.donut-wrap { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; align-items: center; }
+.donut-box { position: relative; width: 140px; height: 140px; display: grid; place-items: center; }
+.donut-box svg { width: 140px; height: 140px; transform: rotate(-90deg); }
+.donut-box circle.slice { cursor: pointer; transition: opacity .16s ease, stroke-width .16s ease; }
+.donut-box circle.slice:hover { opacity: .82; stroke-width: 21; }
+.donut-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.donut-center b { font-size: 24px; font-weight: 700; line-height: 1; color: var(--text-primary); }
+.donut-center span { font-size: 11px; color: var(--text-secondary); margin-top: 3px; font-weight: 600; }
+.donut-legend { display: grid; gap: 4px; }
+.donut-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; width: 100%; border: 0; background: none; padding: 4px 6px; border-radius: 7px; text-align: left; font-size: 12.5px; }
+.donut-row:hover { background: var(--bg-soft); }
+.donut-row i { width: 9px; height: 9px; border-radius: 3px; display: block; }
+.donut-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+.donut-row b { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-primary); }
+.donut-row small { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); min-width: 32px; text-align: right; }
+/* Status dots inside pills (accessible color + shape) */
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .78; flex: none; }
+.pill.mono::before, .pill.no-dot::before { display: none; }
+/* Tabler-style refined table */
+.hb-track { height: 10px; background: var(--bg-subtle); border-radius: 999px; display: flex; overflow: hidden; }
+/* Command Palette (shadcn-admin Ctrl/Cmd+K) */
+.cmd-ov { position: fixed; inset: 0; background: rgba(13, 44, 79, .45); backdrop-filter: blur(2px); display: grid; place-items: start center; padding: 12vh 16px 16px; z-index: 95; }
+.cmd-box { width: min(580px, 100%); background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 24px 64px rgba(13, 44, 79, .24); overflow: hidden; }
+.cmd-in-wrap { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.cmd-in-wrap input { flex: 1; border: 0; outline: none; background: transparent; font-size: 14.5px; color: var(--text-primary); min-height: 28px; }
+.cmd-list { max-height: min(56vh, 380px); overflow-y: auto; padding: 8px; }
+.cmd-group { font-family: var(--font-head); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); padding: 8px 10px 4px; }
+.cmd-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; border: 0; background: none; padding: 9px 10px; border-radius: 10px; text-align: left; color: var(--text-primary); font-size: 13.5px; cursor: pointer; }
+.cmd-item:hover, .cmd-item.act { background: var(--primary-tint); color: var(--primary); }
+.cmd-item .cmd-meta { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; }
+.cmd-item.act .cmd-meta { color: var(--primary); }
+.cmd-foot { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: var(--bg-soft); border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-secondary); }
+@media (max-width: 1180px) { .donut-wrap { grid-template-columns: 1fr; justify-items: center; } .donut-legend { width: 100%; } }
+@media (max-width: 640px) { .cmd-kbd { display: none; } .global-search input { padding-right: 12px; } }
 .kpi-split { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 2px; }
 .kpi-chip {
   display: flex;
@@ -680,7 +739,7 @@ button.kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); bo
 }
 .hb:hover { background: var(--bg-soft); }
 .hb-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
-.hb-track { height: 14px; background: var(--bg-subtle); border-radius: 5px; display: flex; overflow: hidden; }
+.hb-track { height: 10px; background: var(--bg-subtle); border-radius: 999px; display: flex; overflow: hidden; }
 .hb-track i { display: block; height: 100%; }
 .hb-num { text-align: right; font-family: var(--font-mono); font-weight: 700; font-size: 12.5px; color: var(--text-primary); }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12px; color: var(--text-secondary); margin-top: 8px; }
@@ -777,14 +836,14 @@ button.kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); bo
 
 .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-th, td { padding: 10px 10px; border-bottom: 1px solid var(--bg-subtle); text-align: left; vertical-align: top; line-height: 1.45; }
+th, td { padding: 9px 11px; border-bottom: 1px solid #E7EFF7; text-align: left; vertical-align: middle; line-height: 1.42; }
 th {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: .035em;
+  letter-spacing: .04em;
   color: var(--text-secondary);
-  background: var(--bg-soft);
+  background: #F6F9FD;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
@@ -1173,6 +1232,7 @@ body.motion-off * { animation: none !important; transition: none !important; }
         <div class="global-search" id="gSearchWrap">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input id="gq" type="search" placeholder="Tìm tài sản, đơn, bằng, tác giả..." aria-label="Tìm kiếm toàn hệ thống" autocomplete="off">
+          <button type="button" class="cmd-kbd" id="cmdTrigger" title="Mở hộp lệnh nhanh (Ctrl+K / ⌘K)" aria-label="Mở hộp lệnh nhanh">Ctrl K</button>
           <div class="pop" id="gr" hidden></div>
         </div>
         <div class="role-switch">
@@ -1230,6 +1290,20 @@ body.motion-off * { animation: none !important; transition: none !important; }
 <div class="ov" id="ov" hidden>
   <div class="dlg" id="dlg" role="dialog" aria-modal="true"></div>
 </div>
+<div class="cmd-ov" id="cmdOv" hidden>
+  <div class="cmd-box" role="dialog" aria-modal="true" aria-label="Hộp lệnh nhanh">
+    <div class="cmd-in-wrap">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0054A2" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="cmdInput" type="search" placeholder="Tìm TS/DN/VB hoặc gõ lệnh (VD: nghẽn, tồn đọng, tạo đơn)..." autocomplete="off">
+      <button type="button" class="btn sm" id="cmdClose" style="min-height:28px;padding:2px 8px;font-size:11.5px">ESC</button>
+    </div>
+    <div class="cmd-list" id="cmdList"></div>
+    <div class="cmd-foot">
+      <span>↑↓ Di chuyển · Enter Chọn · ESC Đóng</span>
+      <span style="color:#0054A2;font-weight:700">SHTT Hub V2 · VIH</span>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -1285,7 +1359,7 @@ const MOTION_KEY = 'shtt-hub-v2-motion';
 const READ_KEY = 'shtt-hub-v2-read-notifs';
 const IDB_NAME = 'shtt-hub-v2-files';
 const IDB_STORE = 'blobs';
-const CUT_DATE = '2026-04-01'; // Mốc chuyển tiếp theo Brief.docx
+const CUT_DATE = '2026-04-01'; // Mốc chuyển tiếp theo quy định nghiệp vụ
 
 const TYPES = {
   SC: 'Sáng chế',
@@ -1421,7 +1495,7 @@ const CLS_LABEL = flow => flow === 'NH' ? ['Nhóm Nice & danh mục hàng hóa/D
   : flow === 'GCT' ? ['Loài cây', '']
   : ['Phân loại IPC', '51'];
 
-/* 8 luồng khởi tạo theo Brief.docx & seedCfg từ HTML mẫu */
+/* 8 luồng khởi tạo theo cấu hình nghiệp vụ demo */
 function seedWorkflowConfig() {
   const prep = { n: 'Chuẩn bị hồ sơ', t: 45, u: 'd', from: 'step', who: 'staff', provisional: true, law: '' };
   const file = { n: 'Nộp đơn', t: 7, u: 'd', from: 'step', key: 'fileDate', who: 'staff', provisional: true, law: '' };
@@ -1448,7 +1522,7 @@ function seedWorkflowConfig() {
   return {
     version: '2.0.0',
     updatedAt: '2026-04-01 00:00:00',
-    updatedBy: 'Hệ thống khởi tạo (theo Brief.docx)',
+    updatedBy: 'Hệ thống khởi tạo',
     flows: JSON.parse(JSON.stringify({
       SC: [prep, file, form, valid, pub19, askEx(42), exam(12, 18, 'Công bố trước 01/04/2026: 18 tháng; từ 01/04/2026: 12 tháng'), fee, cert],
       GPHI: [prep, file, form, valid, pub19, askEx(36), exam(12, 18, 'Công bố trước 01/04/2026: 18 tháng; từ 01/04/2026: 12 tháng'), fee, cert],
@@ -2455,7 +2529,7 @@ const officeLabel = p => p.jurisdiction === 'Việt Nam' ? 'Cục SHTT' : p.flow
 const holderLabel = p => p.holder === 'office' ? officeLabel(p) : (HOLD[p.holder] || p.holder);
 const stepLabel = p => p.status === 'granted' ? 'Đã được cấp' : p.status === 'ended' ? 'Đã dừng' : p.currentStepIndex === null ? 'Chưa rõ bước' : `${p.currentStepIndex + 1}. ${stepsOfApp(p)[p.currentStepIndex]?.n || 'Bước không rõ'}`;
 
-/* Hạn duy trì / gia hạn văn bằng theo Brief.docx:
+/* Hạn duy trì / gia hạn văn bằng theo quy định nghiệp vụ:
    - SC, GPHI: hằng năm
    - NH: gia hạn mỗi 10 năm
    - KDCN: gia hạn mỗi 5 năm, tối đa 2 lần
@@ -2926,6 +3000,31 @@ const hBar = (label, total, max, jumpAttr, jamCount = 0, color = '#0054A2') => `
 
 const jAttr = (route, patch) => `data-jump='${esc(JSON.stringify([route, patch]))}'`;
 
+function renderDonutHtml(items, total) {
+  if (!total) return '<p class="empty">Chưa có tài sản.</p>';
+  let offset = 0;
+  const slices = items.map(x => {
+    const pct = (x.n * 100) / total;
+    const el = `<circle class="slice" cx="60" cy="60" r="46" pathLength="100" fill="none" stroke="${x.c}" stroke-width="18" stroke-dasharray="${pct} ${100 - pct}" stroke-dashoffset="${-offset}" ${jAttr('assets', { type: x.k })}><title>${esc(x.l)}: ${x.n} (${Math.round(pct)}%)</title></circle>`;
+    offset += pct;
+    return el;
+  }).join('');
+  return `<div class="donut-wrap">
+    <div class="donut-box">
+      <svg viewBox="0 0 120 120" aria-label="Biểu đồ tròn phân loại tài sản">
+        <circle cx="60" cy="60" r="46" fill="none" stroke="#E3EDF7" stroke-width="18"/>
+        ${slices}
+      </svg>
+      <div class="donut-center"><b>${total}</b><span>tài sản</span></div>
+    </div>
+    <div class="donut-legend">
+      ${items.map(x => `<button type="button" class="donut-row" ${jAttr('assets', { type: x.k })}>
+        <i style="background:${x.c}"></i><span>${esc(x.l)}</span><b>${x.n}</b><small>${Math.round((x.n * 100) / total)}%</small>
+      </button>`).join('')}
+    </div>
+  </div>`;
+}
+
 function viewDenied(msg = 'Vai trò hiện tại không có quyền xem nội dung này.') {
   return `<section class="denied-card">
     <div style="color:var(--bad);margin-bottom:8px">${ICONS.alert}</div>
@@ -2972,7 +3071,7 @@ function vDashboard() {
         <div class="kpi"><span class="kpi-label">Chế độ xem <span class="kpi-ic">${ICONS.admin}</span></span><div class="kpi-val" style="font-size:20px">Khách</div><span class="kpi-sub">Chỉ đọc dữ liệu công khai</span></div>
       </div>
       <div class="g2">
-        <section class="card"><div class="card-head"><h2>Tài sản theo loại</h2><span class="sm-txt mu">Đơn vị: tài sản</span></div><div class="hb-list">${byType.map(x => hBar(x.l, x.n, maxType, jAttr('assets', { type: x.k }), 0, x.c)).join('')}</div></section>
+        <section class="card"><div class="card-head"><h2>Tài sản theo loại</h2><span class="sm-txt mu">Đơn vị: tài sản</span></div>${renderDonutHtml(byType, A.length)}</section>
         <section class="card"><div class="card-head"><h2>Tài sản theo đơn vị</h2><span class="sm-txt mu">Đơn vị: tài sản</span></div><div class="hb-list">${byUnit.map(x => hBar(x.l, x.n, maxUnit, jAttr('assets', { unitId: x.k }), 0, '#0095D4')).join('')}</div></section>
       </div>`;
   }
@@ -2986,11 +3085,20 @@ function vDashboard() {
   const maxStep = Math.max(1, ...byStep.map(x => x.total));
 
   const blStats = [
-    ['unfiltered', 'Chưa lọc', 'p-mute'],
-    ['continue', 'Xử lý tiếp', 'p-blue'],
-    ['revise', 'Sửa đổi', 'p-orange'],
-    ['stop', 'Dừng có quyết định', 'p-bad']
-  ].map(([k, l, cls]) => ({ k, l, cls, n: backlogApps.filter(p => (p.backlogDecision?.status || 'unfiltered') === k).length }));
+    ['unfiltered', 'Chưa lọc', 'p-mute', '#94A3B8'],
+    ['continue', 'Xử lý tiếp', 'p-blue', '#0095D4'],
+    ['revise', 'Sửa đổi', 'p-orange', '#EF6524'],
+    ['stop', 'Dừng có quyết định', 'p-bad', '#A61C2B']
+  ].map(([k, l, cls, col]) => ({ k, l, cls, col, n: backlogApps.filter(p => (p.backlogDecision?.status || 'unfiltered') === k).length }));
+  const blTotal = backlogApps.length || 1;
+  const jamTotal = jammed.length || 1;
+  const waitPct = jammed.length ? Math.round((jamWait * 100) / jamTotal) : 0;
+  const actPct = jammed.length ? (100 - waitPct) : 0;
+  const overdueTasks = due30Tasks.filter(t => t.delta < 0).length;
+  const todayTasks = due30Tasks.filter(t => t.delta === 0).length;
+  const soonOnlyTasks = due30Tasks.length - overdueTasks - todayTasks;
+  const dueTotal = due30Tasks.length || 1;
+  const activeGrantPct = G.length ? Math.round((activeGrants.length * 100) / G.length) : 0;
 
   return `
     <div class="page-top">
@@ -3009,6 +3117,10 @@ function vDashboard() {
         <button type="button" style="border:0;background:none;padding:0;text-align:left" ${jAttr('jam', {})}>
           <div class="kpi-val">${jammed.length}<span class="kpi-unit">đơn</span></div>
         </button>
+        <div class="kpi-bar" aria-hidden="true">
+          <i style="width:${waitPct}%;background:#0095D4"></i>
+          <i style="width:${actPct}%;background:#A61C2B"></i>
+        </div>
         <div class="kpi-split">
           <a href="#nghen" class="kpi-chip wait" ${jAttr('jam', { side: 'wait' })}><span>Đang chờ</span><b>${jamWait}</b></a>
           <a href="#nghen" class="kpi-chip bad" ${jAttr('jam', { side: 'act' })}><span>Cần xử lý</span><b>${jamAct}</b></a>
@@ -3017,16 +3129,27 @@ function vDashboard() {
       <button type="button" class="kpi warn-k" ${jAttr('deadlines', { scope: 'soon' })}>
         <span class="kpi-label">Việc đến hạn ≤ 30 ngày <span class="kpi-ic">${ICONS.cal}</span></span>
         <div class="kpi-val">${due30Tasks.length}<span class="kpi-unit">việc</span></div>
-        <span class="kpi-sub">${due30Tasks.filter(t => t.delta < 0).length} đã quá hạn · ${due30Tasks.filter(t => t.delta === 0).length} hôm nay</span>
+        <div class="kpi-bar" aria-hidden="true">
+          <i style="width:${Math.round((overdueTasks * 100) / dueTotal)}%;background:#A61C2B"></i>
+          <i style="width:${Math.round((todayTasks * 100) / dueTotal)}%;background:#EF6524"></i>
+          <i style="width:${Math.round((soonOnlyTasks * 100) / dueTotal)}%;background:#0095D4"></i>
+        </div>
+        <span class="kpi-sub">${overdueTasks} quá hạn · ${todayTasks} hôm nay · ${soonOnlyTasks} sắp tới</span>
       </button>
       <button type="button" class="kpi hero" ${jAttr('apps', { status: 'open' })}>
         <span class="kpi-label">Đơn đang theo đuổi <span class="kpi-ic">${ICONS.app}</span></span>
         <div class="kpi-val">${openApps.length}<span class="kpi-unit">đơn</span></div>
+        <div class="kpi-bar" style="background:rgba(255,255,255,.22)" aria-hidden="true">
+          <i style="width:${P.length ? Math.round((openApps.length * 100) / P.length) : 0}%;background:#FFFFFF"></i>
+        </div>
         <span class="kpi-sub">Trên tổng ${P.length} đơn · ${backlogApps.length} đơn tồn đọng</span>
       </button>
       <button type="button" class="kpi ok-k" ${jAttr('grants', { validity: 'active' })}>
         <span class="kpi-label">Văn bằng còn hiệu lực <span class="kpi-ic">${ICONS.grant}</span></span>
         <div class="kpi-val">${activeGrants.length}<span class="kpi-unit">văn bằng</span></div>
+        <div class="kpi-bar" aria-hidden="true">
+          <i style="width:${activeGrantPct}%;background:#14633A"></i>
+        </div>
         <span class="kpi-sub">${grantsSoon.length} sắp đến kỳ duy trì/gia hạn (≤ 90 ngày)</span>
       </button>
     </div>
@@ -3064,15 +3187,18 @@ function vDashboard() {
       </section>
       <section class="card">
         <div class="card-head"><h2>Kết quả lọc đơn tồn đọng</h2><a href="#ton-dong" class="btn sm">Mở danh sách</a></div>
-        <p class="sm-txt mu" style="margin-bottom:8px">Tổng cộng <b>${backlogApps.length}</b> đơn có nhãn Tồn đọng (nằm trên cùng dữ liệu đơn, không nhân đôi).</p>
-        ${blStats.map(x => `<button type="button" class="stat-row" ${jAttr('backlog', { loc: x.k })}><span class="pill ${x.cls}">${esc(x.l)}</span><b>${x.n} đơn</b></button>`).join('')}
+        <p class="sm-txt mu" style="margin-bottom:4px">Tổng cộng <b>${backlogApps.length}</b> đơn có nhãn Tồn đọng (nằm trên cùng dữ liệu đơn, không nhân đôi).</p>
+        <div class="seg-bar" role="group" aria-label="Tỷ trọng kết quả lọc tồn đọng">
+          ${blStats.filter(x => x.n > 0).map(x => `<button type="button" style="width:${(x.n * 100) / blTotal}%;background:${x.col}" title="${esc(x.l)}: ${x.n} đơn" ${jAttr('backlog', { loc: x.k })}></button>`).join('')}
+        </div>
+        ${blStats.map(x => `<button type="button" class="stat-row" ${jAttr('backlog', { loc: x.k })}><span class="pill ${x.cls}">${esc(x.l)}</span><span><b>${x.n} đơn</b> <span class="sm-txt mu mono" style="margin-left:6px">${Math.round((x.n * 100) / blTotal)}%</span></span></button>`).join('')}
       </section>
     </div>
 
     <div class="g3">
       <section class="card">
         <div class="card-head"><h2>Tài sản theo loại</h2><span class="sm-txt mu">${A.length} TS</span></div>
-        <div class="hb-list">${byType.map(x => hBar(x.l, x.n, maxType, jAttr('assets', { type: x.k }), 0, x.c)).join('')}</div>
+        ${renderDonutHtml(byType, A.length)}
       </section>
       <section class="card">
         <div class="card-head"><h2>Tài sản theo đơn vị</h2><span class="sm-txt mu">${A.length} TS</span></div>
@@ -5368,7 +5494,106 @@ window.__SHTT_V2_DEBUG__ = {
   getDB: () => DB
 };
 
-window.addEventListener('hashchange', () => { closeDlg(); $('#noticePop').hidden = true; $('#gr').hidden = true; render(); window.scrollTo(0, 0); });
+/* Command Palette (shadcn-admin Ctrl/Cmd + K) */
+const cmdOv = $('#cmdOv'), cmdInput = $('#cmdInput'), cmdList = $('#cmdList');
+let cmdItems = [], cmdActive = 0;
+
+function buildCmdItems(query) {
+  const q = norm(query);
+  const actions = [
+    { group: 'Điều hướng nhanh', label: 'Tổng quan quản trị', meta: '#tong-quan', run: () => { location.hash = 'tong-quan'; } },
+    { group: 'Điều hướng nhanh', label: 'Tài sản trí tuệ', meta: '#tai-san', run: () => { location.hash = 'tai-san'; } },
+    { group: 'Điều hướng nhanh', label: 'Tất cả đơn đăng ký', meta: '#don', run: () => { location.hash = 'don'; } },
+    ...(!isGuest() ? [
+      { group: 'Điều hướng nhanh', label: 'Hồ sơ đang nghẽn', meta: '#nghen', run: () => { location.hash = 'nghen'; } },
+      { group: 'Điều hướng nhanh', label: 'Đơn tồn đọng', meta: '#ton-dong', run: () => { location.hash = 'ton-dong'; } },
+      { group: 'Điều hướng nhanh', label: 'Lịch hạn 30 ngày', meta: '#lich-han', run: () => { location.hash = 'lich-han'; } }
+    ] : []),
+    { group: 'Điều hướng nhanh', label: 'Văn bằng bảo hộ', meta: '#van-bang', run: () => { location.hash = 'van-bang'; } },
+    { group: 'Điều hướng nhanh', label: 'AI Patent Draft (đang tắt)', meta: '#ai-lab', run: () => { location.hash = 'ai-lab'; } },
+    ...(isAdmin() ? [{ group: 'Điều hướng nhanh', label: 'Quản trị hệ thống (8 luồng)', meta: '#quan-tri', run: () => { location.hash = 'quan-tri'; } }] : []),
+    ...(canEdit() ? [
+      { group: 'Thao tác nhanh', label: '+ Thêm tài sản trí tuệ mới', meta: 'Tạo mới', run: () => ACT['new-asset']() },
+      { group: 'Thao tác nhanh', label: '+ Tạo đơn đăng ký mới', meta: 'Tạo mới', run: () => ACT['new-app']() },
+      { group: 'Thao tác nhanh', label: '+ Nhập văn bằng lịch sử', meta: 'Tạo mới', run: () => ACT['new-legacy-grant']() }
+    ] : [])
+  ].filter(x => !q || norm(x.label + ' ' + x.meta).includes(q));
+
+  const recHits = [];
+  visAssets().forEach(a => {
+    if (!q || norm([a.id, a.code, a.name, ...a.authors.map(x => x.name)].join(' ')).includes(q)) {
+      recHits.push({ group: 'Tài sản trí tuệ', label: a.name, meta: `${a.id} · ${TYPES[a.type]}`, run: () => { location.hash = a.id; } });
+    }
+  });
+  visApps().forEach(p => {
+    const a = assetById(p.assetId);
+    if (!q || norm([p.id, p.appNo, a?.name || ''].join(' ')).includes(q)) {
+      recHits.push({ group: 'Đơn đăng ký', label: `${p.appNo || p.id} — ${a?.name || ''}`, meta: `${p.id} · ${FLOWS[p.flow]}`, run: () => { location.hash = p.id; } });
+    }
+  });
+  visGrants().forEach(g => {
+    const a = assetById(g.assetId);
+    if (!q || norm([g.id, g.certNo, a?.name || ''].join(' ')).includes(q)) {
+      recHits.push({ group: 'Văn bằng bảo hộ', label: `${g.certNo} — ${a?.name || ''}`, meta: g.id, run: () => { location.hash = g.id; } });
+    }
+  });
+  return [...actions.slice(0, q ? 8 : 9), ...recHits.slice(0, q ? 12 : 6)];
+}
+
+function renderCmdList() {
+  cmdItems = buildCmdItems(cmdInput.value);
+  if (cmdActive >= cmdItems.length) cmdActive = 0;
+  if (!cmdItems.length) {
+    cmdList.innerHTML = '<div class="pop-empty">Không có lệnh hoặc hồ sơ phù hợp.</div>';
+    return;
+  }
+  let html = '', lastGrp = '';
+  cmdItems.forEach((it, i) => {
+    if (it.group !== lastGrp) {
+      html += `<div class="cmd-group">${esc(it.group)}</div>`;
+      lastGrp = it.group;
+    }
+    html += `<button type="button" class="cmd-item ${i === cmdActive ? 'act' : ''}" data-cmd-idx="${i}"><span>${esc(it.label)}</span><span class="cmd-meta">${esc(it.meta)}</span></button>`;
+  });
+  cmdList.innerHTML = html;
+}
+
+function openCmd() {
+  closeDlg();
+  cmdOv.hidden = false;
+  cmdInput.value = '';
+  cmdActive = 0;
+  renderCmdList();
+  cmdInput.focus();
+}
+function closeCmd() { cmdOv.hidden = true; }
+
+$('#cmdTrigger')?.addEventListener('click', openCmd);
+$('#cmdClose')?.addEventListener('click', closeCmd);
+cmdOv.addEventListener('click', e => { if (e.target === cmdOv) closeCmd(); });
+cmdInput.addEventListener('input', () => { cmdActive = 0; renderCmdList(); });
+cmdList.addEventListener('click', e => {
+  const b = e.target.closest('[data-cmd-idx]');
+  if (!b) return;
+  const it = cmdItems[Number(b.dataset.cmdIdx)];
+  closeCmd();
+  it?.run();
+});
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    if (cmdOv.hidden) openCmd(); else closeCmd();
+    return;
+  }
+  if (!cmdOv.hidden) {
+    if (e.key === 'Escape') { e.preventDefault(); closeCmd(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); cmdActive = (cmdActive + 1) % Math.max(1, cmdItems.length); renderCmdList(); cmdList.querySelector('.act')?.scrollIntoView({ block: 'nearest' }); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); cmdActive = (cmdActive - 1 + Math.max(1, cmdItems.length)) % Math.max(1, cmdItems.length); renderCmdList(); cmdList.querySelector('.act')?.scrollIntoView({ block: 'nearest' }); }
+    else if (e.key === 'Enter') { e.preventDefault(); const it = cmdItems[cmdActive]; closeCmd(); it?.run(); }
+  }
+});
+
+window.addEventListener('hashchange', () => { closeDlg(); closeCmd(); $('#noticePop').hidden = true; $('#gr').hidden = true; render(); window.scrollTo(0, 0); });
 render();
 })();
 </script>
