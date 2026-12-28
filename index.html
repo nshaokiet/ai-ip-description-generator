@@ -267,7 +267,11 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   gap: 10px;
   flex-shrink: 0;
 }
-.search-btn {
+.search-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+.search-box {
   width: 292px;
   height: 36px;
   padding: 0 9px 0 12px;
@@ -279,18 +283,25 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   gap: 8px;
   color: var(--ink-3);
   font-size: 12.4px;
-  white-space: nowrap;
-  transition: border-color var(--dur-fast), box-shadow var(--dur-fast), color var(--dur-fast);
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
 }
-.search-btn span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.search-box:hover, .search-box:focus-within {
+  border-color: var(--vih-sky);
+  box-shadow: 0 0 0 3px var(--vih-sky-tint);
 }
-.search-btn svg { flex-shrink: 0; }
-.search-btn kbd { flex-shrink: 0; }
-.search-btn:hover { border-color: var(--vih-sky); color: var(--ink-2); box-shadow: 0 0 0 3px var(--vih-sky-tint); }
-.search-btn kbd {
+.search-box svg { flex-shrink: 0; color: var(--ink-3); }
+.search-inp {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 12.4px;
+  color: var(--ink);
+}
+.search-inp::placeholder { color: var(--ink-3); }
+.search-box kbd {
+  flex-shrink: 0;
   margin-left: auto;
   font: 500 10.2px var(--mono);
   padding: 2px 6px;
@@ -300,6 +311,67 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   color: var(--ink-2);
   white-space: nowrap;
 }
+.search-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(460px, calc(100vw - 24px));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: var(--shadow-float);
+  z-index: 125;
+  overflow: hidden;
+  transform-origin: top right;
+  animation: viewIn 280ms var(--ease-out) both;
+}
+.search-pop-in {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.search-pop-in input { flex: 1; border: 0; outline: 0; font-size: 13px; background: transparent; color: var(--ink); }
+.search-pop-list {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 6px;
+}
+.search-pop-sec {
+  font-size: 10.2px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-4);
+  padding: 7px 10px 4px;
+}
+.cmd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12.6px;
+  color: var(--ink);
+  text-align: left;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.cmd-item > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmd-item small {
+  color: var(--ink-3);
+  font-size: 11.2px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.cmd-item:hover { background: var(--surface-hover); color: var(--vih-blue); }
 
 /* Role Switcher (matches reference screenshot cleanly) */
 .role-wrap {
@@ -1042,12 +1114,13 @@ table.data tbody tr:hover td { background: #F9FBFD; }
 
 /* Responsive */
 @media (max-width: 1520px) {
-  .search-btn { width: 205px; }
-  .search-btn kbd { display: none; }
+  .search-box { width: 205px; }
+  .search-box kbd { display: none; }
 }
 @media (max-width: 1360px) {
-  .search-btn { width: 36px; padding: 0; justify-content: center; }
-  .search-btn span, .search-btn kbd { display: none; }
+  .search-box { width: 36px; padding: 0; justify-content: center; cursor: pointer; }
+  .search-box .search-inp, .search-box kbd { display: none; }
+  .search-pop-in { display: flex; }
   .role-lbl { display: none; }
 }
 @media (max-width: 1120px) {
@@ -1102,11 +1175,21 @@ table.data tbody tr:hover td { background: #F9FBFD; }
   </nav>
 
   <div class="top-right">
-    <button type="button" class="search-btn" id="cmdBtn" title="Tìm nhanh (Ctrl K)">
-      <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <span>Tìm tài sản, đơn, bằng, tác giả...</span>
-      <kbd>Ctrl K</kbd>
-    </button>
+    <div class="search-wrap" id="searchWrap">
+      <div class="search-box" id="searchBox">
+        <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="search-inp" id="searchInp" type="text" placeholder="Tìm tài sản, đơn, bằng, tác giả..." autocomplete="off" aria-label="Tìm kiếm nhanh">
+        <kbd>Ctrl K</kbd>
+      </div>
+      <div class="search-pop" id="searchPop" hidden>
+        <div class="search-pop-in">
+          <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="var(--ink-3)" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="searchPopInp" type="text" placeholder="Tìm tài sản, đơn, bằng, tác giả..." autocomplete="off">
+          <kbd style="font:500 10px var(--mono);color:var(--ink-4)">ESC</kbd>
+        </div>
+        <div class="search-pop-list" id="searchPopList"></div>
+      </div>
+    </div>
 
     <div class="role-wrap">
       <label class="role-lbl" for="roleSel">Vai trò</label>
@@ -1368,10 +1451,7 @@ table.data tbody tr:hover td { background: #F9FBFD; }
   <div class="dft" id="ddFoot"></div>
 </aside>
 
-<!-- COMMAND PALETTE -->
-<div class="cmd-ov" id="cmdOv" hidden>
-  <div class="cmd-box"><div class="cmd-in"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ink-3)" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cmdIn" type="text" placeholder="Tìm hồ sơ, chuyển phân hệ hoặc tác vụ..."><kbd style="font:500 10px var(--mono);color:var(--ink-4)">ESC</kbd></div><div class="cmd-list" id="cmdList"></div></div>
-</div>
+<!-- inline search dropdown lives inside .search-wrap in header -->
 
 <div class="tip" id="tip"></div>
 <div id="toastSlot"></div>
@@ -1685,7 +1765,13 @@ function renderOverview() {
   if (S.filter.status === 'granted') chips.push({ k: 'status', l: 'Đã cấp bằng' });
   const fs = $('#filterStrip');
   fs.innerHTML = chips.length ? chips.map(c => `<span class="fchip">${c.l}<button type="button" data-clr="${c.k}">×</button></span>`).join('') + `<button type="button" class="link-quiet" id="clrAll">Đặt lại</button>` : '';
-  $$('[data-clr]', fs).forEach(b => b.onclick = () => { S.filter[b.dataset.clr] = null; renderOverview(); });
+  $$('[data-clr]', fs).forEach(b => b.onclick = () => {
+    const k = b.dataset.clr;
+    S.filter[k] = null;
+    if (k === 'status' && S.tab === 'jam') S.tab = 'all';
+    S.showAll = false;
+    renderOverview();
+  });
   if ($('#clrAll')) $('#clrAll').onclick = clearOverviewFilters;
 
   const active = S.apps.filter(x => ['ok','jam','wait'].includes(x.state));
@@ -2015,31 +2101,83 @@ function init() {
   $$('[data-pipe]').forEach(b => b.onclick = () => { S.pipeMode = Number(b.dataset.pipe); $$('[data-pipe]').forEach(x=>x.classList.toggle('active',x===b)); renderOverview(); });
   $$('[data-rmode]').forEach(b => b.onclick = () => { S.recMode = b.dataset.rmode; $$('[data-rmode]').forEach(x=>x.classList.toggle('active',x===b)); moveSegPill($('#recSeg'), $('#recPill')); renderRecords(); });
   $('#kTotal').onclick = clearOverviewFilters;
-  $('#kJam').onclick = () => { S.filter.status = S.filter.status==='jam'?null:'jam'; S.tab = S.filter.status==='jam'?'jam':'all'; renderOverview(); };
-  $('#kActive').onclick = () => { S.filter.status = S.filter.status==='active'?null:'active'; renderOverview(); };
-  $('#kGrant').onclick = () => { S.filter.status = S.filter.status==='granted'?null:'granted'; renderOverview(); };
+  $('#kJam').onclick = () => {
+    const next = S.filter.status === 'jam' ? null : 'jam';
+    S.filter.status = next;
+    S.tab = next === 'jam' ? 'jam' : 'all';
+    S.showAll = false;
+    renderOverview();
+  };
+  $('#kActive').onclick = () => {
+    const next = S.filter.status === 'active' ? null : 'active';
+    S.filter.status = next;
+    S.tab = 'all';
+    S.showAll = false;
+    renderOverview();
+  };
+  $('#kGrant').onclick = () => {
+    const next = S.filter.status === 'granted' ? null : 'granted';
+    S.filter.status = next;
+    S.tab = 'all';
+    S.showAll = false;
+    renderOverview();
+  };
 
-  const cmdOv = $('#cmdOv'), cmdIn = $('#cmdIn'), cmdList = $('#cmdList');
-  const drawCmd = () => {
-    const q = cmdIn.value.trim().toLowerCase();
-    const list = [
+  // Inline dropdown search anchored directly under header search bar
+  const searchBox = $('#searchBox'), searchInp = $('#searchInp'), searchPop = $('#searchPop'), searchPopInp = $('#searchPopInp'), searchPopList = $('#searchPopList');
+  const getSearchQuery = () => (window.innerWidth <= 1360 ? searchPopInp.value : searchInp.value).trim().toLowerCase();
+  const drawSearchPop = () => {
+    const q = getSearchQuery();
+    const actions = [
       { l: 'Chuyển sang: Quản lý SHTT', h: 'Phân hệ', fn: () => switchModule('shtt') },
       { l: 'Chuyển sang: AI IP Generator', h: 'Phân hệ', fn: () => switchModule('ai') },
-      { l: '+ Nhập nhanh 1 hồ sơ', h: 'N', fn: () => { switchModule('shtt'); openQuickAdd(); } },
-      ...S.apps.map(ap => ({ l: `${ap.id} — ${assetOf(ap.assetId).title}`, h: unitOf(assetOf(ap.assetId).unitId).name, fn: () => { switchModule('shtt'); openDetail(ap.id); } }))
-    ];
-    const hit = q ? list.filter(x=>(x.l+' '+x.h).toLowerCase().includes(q)).slice(0,9) : list.slice(0,8);
-    cmdList.innerHTML = hit.map((c,i)=>`<button type="button" class="cmd-item" data-c="${i}"><span>${c.l}</span><small style="color:var(--ink-4)">${c.h}</small></button>`).join('');
-    $$('[data-c]', cmdList).forEach(b=>b.onclick=()=>{ cmdOv.hidden=true; hit[Number(b.dataset.c)].fn(); });
+      ...(S.role !== 'guest' ? [{ l: '+ Nhập nhanh 1 hồ sơ', h: 'Phím N', fn: () => { switchModule('shtt'); openQuickAdd(); } }] : [])
+    ].filter(x => !q || (x.l + ' ' + x.h).toLowerCase().includes(q));
+    const records = S.apps
+      .map(ap => {
+        const a = assetOf(ap.assetId), u = unitOf(a.unitId);
+        return { l: `${ap.id} — ${a.title}`, h: u.name, fn: () => { switchModule('shtt'); openDetail(ap.id); } };
+      })
+      .filter(x => !q || (x.l + ' ' + x.h).toLowerCase().includes(q))
+      .slice(0, q ? 10 : 6);
+    const items = [];
+    let html = '';
+    if (actions.length) {
+      html += '<div class="search-pop-sec">Thao tác nhanh</div>';
+      actions.forEach(c => { const i = items.push(c) - 1; html += `<button type="button" class="cmd-item" data-si="${i}"><span>${c.l}</span><small>${c.h}</small></button>`; });
+    }
+    if (records.length) {
+      html += '<div class="search-pop-sec">Hồ sơ SHTT</div>';
+      records.forEach(c => { const i = items.push(c) - 1; html += `<button type="button" class="cmd-item" data-si="${i}"><span>${c.l}</span><small>${c.h}</small></button>`; });
+    }
+    searchPopList.innerHTML = html || '<div style="padding:18px;text-align:center;color:var(--ink-3);font-size:12.4px">Không tìm thấy kết quả phù hợp.</div>';
+    $$('[data-si]', searchPopList).forEach(b => b.onclick = () => {
+      closeSearch();
+      items[Number(b.dataset.si)].fn();
+    });
   };
-  const openCmd = () => { cmdOv.hidden=false; cmdIn.value=''; drawCmd(); setTimeout(()=>cmdIn.focus(),30); };
-  $('#cmdBtn').onclick = openCmd; cmdIn.oninput = drawCmd; cmdOv.onclick = e => { if(e.target===cmdOv) cmdOv.hidden=true; };
+  const openSearch = () => {
+    notifPop.hidden = true; bellBtn.classList.remove('open'); bellBtn.setAttribute('aria-expanded', 'false');
+    searchPop.hidden = false;
+    drawSearchPop();
+    if (window.innerWidth <= 1360) setTimeout(() => searchPopInp.focus(), 20);
+    else searchInp.focus();
+  };
+  const closeSearch = () => { searchPop.hidden = true; };
+
+  searchBox.onclick = e => { if (e.target !== searchInp) openSearch(); else openSearch(); };
+  searchInp.onfocus = openSearch;
+  searchInp.oninput = () => { searchPop.hidden = false; searchPopInp.value = searchInp.value; drawSearchPop(); };
+  searchPopInp.oninput = () => { searchInp.value = searchPopInp.value; drawSearchPop(); };
+  document.addEventListener('click', e => {
+    if (!searchPop.hidden && !e.target.closest('.search-wrap')) closeSearch();
+  });
 
   document.addEventListener('keydown', e => {
     const t = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
-    if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k') { e.preventDefault(); cmdOv.hidden?openCmd():(cmdOv.hidden=true); return; }
-    if (e.key==='Escape') { cmdOv.hidden=true; notifPop.hidden=true; bellBtn.classList.remove('open'); closeDr(); return; }
-    if (!t && e.key.toLowerCase()==='n' && cmdOv.hidden && S.mod==='shtt' && S.role!=='guest') { e.preventDefault(); openQuickAdd(); }
+    if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k') { e.preventDefault(); searchPop.hidden ? openSearch() : closeSearch(); return; }
+    if (e.key==='Escape') { closeSearch(); notifPop.hidden=true; bellBtn.classList.remove('open'); closeDr(); return; }
+    if (!t && e.key.toLowerCase()==='n' && searchPop.hidden && S.mod==='shtt' && S.role!=='guest') { e.preventDefault(); openQuickAdd(); }
   });
   window.addEventListener('resize', () => { moveModInk(); moveSegPill($('#pipeSeg'), $('#pipePill')); moveTabInk(); moveSegPill($('#recSeg'), $('#recPill')); });
 
