@@ -230,42 +230,167 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 10px;
   flex-shrink: 0;
 }
-#quickAddBtn {
-  transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out), background var(--dur-fast), box-shadow var(--dur-fast);
-}
-#quickAddBtn.is-hidden {
-  opacity: 0;
-  transform: scale(0.96);
-  pointer-events: none;
-  visibility: hidden;
-}
 .search-btn {
-  width: 196px;
-  height: 32px;
-  padding: 0 8px 0 10px;
-  border-radius: 8px;
-  background: var(--bg);
-  border: 1px solid var(--line);
+  width: 292px;
+  height: 36px;
+  padding: 0 9px 0 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   color: var(--ink-3);
-  font-size: 12.2px;
-  transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
+  font-size: 12.4px;
+  white-space: nowrap;
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast), color var(--dur-fast);
 }
-.search-btn:hover { background: var(--surface); border-color: var(--line-strong); color: var(--ink-2); }
+.search-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-btn svg { flex-shrink: 0; }
+.search-btn kbd { flex-shrink: 0; }
+.search-btn:hover { border-color: var(--vih-sky); color: var(--ink-2); box-shadow: 0 0 0 3px var(--vih-sky-tint); }
 .search-btn kbd {
   margin-left: auto;
-  font: 500 10px var(--mono);
-  padding: 1px 4.5px;
-  border-radius: 4px;
+  font: 500 10.2px var(--mono);
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+/* Role Switcher (matches reference screenshot cleanly) */
+.role-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.role-lbl {
+  font-size: 12.3px;
+  color: var(--ink-3);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.role-sel-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.role-sel {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 36px;
+  padding: 0 28px 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.role-sel:hover, .role-sel:focus {
+  outline: 0;
+  border-color: var(--vih-sky);
+  box-shadow: 0 0 0 3px rgba(0, 149, 212, 0.16);
+}
+.role-chev {
+  position: absolute;
+  right: 9px;
+  pointer-events: none;
+  color: var(--ink-2);
+}
+
+/* Notification Bell + Badge + Popover */
+.bell-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+.bell-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast), color var(--dur-fast), background var(--dur-fast);
+}
+.bell-btn:hover, .bell-btn.open {
+  border-color: var(--vih-sky);
+  color: var(--vih-blue);
+  background: #FAFDFE;
+  box-shadow: 0 0 0 3px var(--vih-sky-tint);
+}
+.bell-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 19px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: #B91C1C;
+  color: #FFFFFF;
+  font: 700 10.2px/18px var(--font);
+  text-align: center;
+  box-shadow: 0 0 0 2px #FFFFFF;
+  transition: transform 280ms var(--ease-out), opacity 280ms var(--ease-out);
+}
+.bell-badge.zero { opacity: 0; transform: scale(0.5); pointer-events: none; }
+
+.notif-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(356px, calc(100vw - 24px));
   background: var(--surface);
   border: 1px solid var(--line);
-  color: var(--ink-3);
+  border-radius: 13px;
+  box-shadow: var(--shadow-float);
+  z-index: 120;
+  overflow: hidden;
+  transform-origin: top right;
+  animation: viewIn 300ms var(--ease-out) both;
 }
+.notif-hd {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.notif-hd b { font-size: 13.2px; font-weight: 650; color: var(--ink); }
+.notif-list { max-height: 320px; overflow-y: auto; }
+.notif-item {
+  width: 100%;
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid #F1F3F7;
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  gap: 9px;
+  align-items: start;
+  transition: background var(--dur-fast);
+}
+.notif-item:last-child { border-bottom: 0; }
+.notif-item:hover { background: var(--surface-hover); }
+.notif-item b { display: block; font-size: 12.4px; font-weight: 600; color: var(--ink); line-height: 1.3; }
+.notif-item span { display: block; font-size: 11.4px; color: var(--ink-3); margin-top: 2px; }
+.notif-item.urgent span { color: var(--vih-orange-text); font-weight: 500; }
 .btn {
   display: inline-flex;
   align-items: center;
@@ -308,7 +433,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 /* ==================== 2. BODY SHELL (LEFT SIDEBAR + MAIN) ==================== */
 .app-shell {
   display: grid;
-  grid-template-columns: 234px minmax(0, 1fr);
+  grid-template-columns: 238px minmax(0, 1fr);
   min-height: calc(100dvh - var(--top-h));
   transition: grid-template-columns var(--dur-med) var(--ease-spring);
 }
@@ -346,20 +471,20 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   gap: 10px;
   padding: 7.5px 10px;
   border-radius: 8px;
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   text-align: left;
   white-space: nowrap;
   transition: background var(--dur-fast), color var(--dur-fast);
 }
-.sb-item svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.72; transition: opacity var(--dur-fast); }
+.sb-item svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.9; transition: opacity var(--dur-fast); }
 .sb-item:hover { background: var(--surface-hover); color: var(--ink); }
 .sb-item:hover svg { opacity: 1; }
 .sb-item.active {
   background: var(--vih-blue-tint);
   color: var(--vih-blue);
-  font-weight: 600;
+  font-weight: 650;
 }
 .sb-item.active svg { opacity: 1; color: var(--vih-blue); }
 .sb-item.active::before {
@@ -372,15 +497,17 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   border-radius: 0 3px 3px 0;
   background: var(--vih-blue);
 }
-.sb-item.future { color: var(--ink-3); }
+.sb-item.future { color: var(--ink-3); font-weight: 500; }
 .sb-item.future svg { opacity: 0.5; }
+.sb-item.future:hover { color: var(--ink-2); }
+.sb-item.future:hover svg { opacity: 0.72; }
 .sb-badge {
   margin-left: auto;
   font: 600 10.6px var(--mono);
-  color: var(--ink-3);
+  color: var(--ink);
   padding: 1px 6px;
   border-radius: 99px;
-  background: #F1F4F8;
+  background: #E9EEF4;
 }
 .sb-item.active .sb-badge { background: rgba(0, 84, 162, 0.12); color: var(--vih-blue); }
 .sb-soon {
@@ -428,9 +555,9 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .main-pane { min-width: 0; display: flex; flex-direction: column; }
 .page {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1760px;
   margin: 0 auto;
-  padding: 22px 26px 40px;
+  padding: 18px 24px 34px;
 }
 .page-hd {
   display: flex;
@@ -438,7 +565,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 .page-hd h1 {
   margin: 0;
@@ -467,10 +594,10 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   border-radius: 14px;
   box-shadow: var(--shadow-card);
   overflow: hidden;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 .kcell {
-  position: relative; padding: 17px 20px; text-align: left; display: flex; flex-direction: column; gap: 8px;
+  position: relative; padding: 15px 22px; text-align: left; display: flex; flex-direction: column; gap: 7px;
   transition: background var(--dur-fast);
 }
 .kcell + .kcell { border-left: 1px solid var(--line); }
@@ -496,7 +623,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .hair-bar i { display: block; height: 100%; border-radius: 99px; transition: width 860ms var(--ease-out); }
 
 /* ==================== OVERVIEW 68 / 32 GRID ==================== */
-.workspace-grid { display: grid; grid-template-columns: minmax(0, 1.88fr) minmax(290px, 1fr); gap: 18px; align-items: start; }
+.workspace-grid { display: grid; grid-template-columns: minmax(0, 2.08fr) minmax(330px, 1fr); gap: 16px; align-items: start; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-card); overflow: hidden; }
 .panel-hd { padding: 15px 20px 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .panel-hd h2 { margin: 0; font-size: 14px; font-weight: 650; letter-spacing: -0.01em; color: var(--ink); }
@@ -561,8 +688,8 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .utab-ink { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--vih-blue); border-radius: 2px 2px 0 0; transition: transform 580ms var(--ease-out), width 580ms var(--ease-out); will-change: transform, width; pointer-events: none; }
 
 .lrow {
-  display: grid; grid-template-columns: 16px minmax(0, 1fr) 150px 98px; align-items: center;
-  gap: 12px; padding: 11.5px 20px; border-bottom: 1px solid #F1F3F7; transition: background var(--dur-fast);
+  display: grid; grid-template-columns: 16px minmax(0, 1fr) 196px 104px; align-items: center;
+  gap: 14px; padding: 10.5px 20px; border-bottom: 1px solid #F1F3F7; transition: background var(--dur-fast);
 }
 .lrow:last-child { border-bottom: 0; }
 .lrow:hover { background: #F9FBFD; }
@@ -592,9 +719,9 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .link-quiet:hover { color: var(--vih-blue); }
 
 /* Side Rail */
-.side-stack { display: flex; flex-direction: column; gap: 16px; }
-.side-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 15px 17px; box-shadow: var(--shadow-card); }
-.side-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
+.side-stack { display: flex; flex-direction: column; gap: 14px; }
+.side-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; box-shadow: var(--shadow-card); }
+.side-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .side-hd h3 { margin: 0; font-size: 13.3px; font-weight: 650; color: var(--ink); }
 .side-hd span { font-size: 11.2px; color: var(--ink-3); font-family: var(--mono); }
 
@@ -664,12 +791,12 @@ table.data tbody tr:hover td { background: #F9FBFD; }
   background: var(--surface);
   border: 1px dashed var(--line-strong);
   border-radius: 14px;
-  padding: 40px 28px;
+  padding: 36px 28px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  max-width: 720px;
+  max-width: 960px;
 }
 .placeholder-card h2 { margin: 0; font-size: 17px; font-weight: 650; color: var(--ink); }
 .placeholder-card p { margin: 0; font-size: 13.2px; color: var(--ink-2); line-height: 1.6; }
@@ -735,10 +862,17 @@ table.data tbody tr:hover td { background: #F9FBFD; }
 .toast button { padding: 3.5px 9px; border-radius: 6px; background: rgba(255,255,255,0.14); color: #fff; font-weight: 600; font-size: 11.8px; }
 
 /* Responsive */
+@media (max-width: 1520px) {
+  .search-btn { width: 205px; }
+  .search-btn kbd { display: none; }
+}
+@media (max-width: 1360px) {
+  .search-btn { width: 36px; padding: 0; justify-content: center; }
+  .search-btn span, .search-btn kbd { display: none; }
+  .role-lbl { display: none; }
+}
 @media (max-width: 1120px) {
   .workspace-grid, .intake-grid, .ai-grid { grid-template-columns: 1fr; }
-  .search-btn { width: auto; padding: 0 8px; }
-  .search-btn span, .search-btn kbd { display: none; }
 }
 @media (max-width: 860px) {
   .app-shell { grid-template-columns: 1fr; }
@@ -789,16 +923,37 @@ table.data tbody tr:hover td { background: #F9FBFD; }
   </nav>
 
   <div class="top-right">
-    <button type="button" class="search-btn" id="cmdBtn">
-      <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <span>Tìm nhanh...</span>
+    <button type="button" class="search-btn" id="cmdBtn" title="Tìm nhanh (Ctrl K)">
+      <svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span>Tìm tài sản, đơn, bằng, tác giả...</span>
       <kbd>Ctrl K</kbd>
     </button>
-    <button type="button" class="btn btn-primary" id="quickAddBtn">
-      <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
-      Nhập nhanh
-      <kbd>N</kbd>
-    </button>
+
+    <div class="role-wrap">
+      <label class="role-lbl" for="roleSel">Vai trò</label>
+      <div class="role-sel-box">
+        <select class="role-sel" id="roleSel" aria-label="Chọn vai trò mô phỏng">
+          <option value="specialist">Chuyên viên SHTT</option>
+          <option value="admin">Quản trị viên</option>
+          <option value="guest">Khách</option>
+        </select>
+        <svg class="role-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+    </div>
+
+    <div class="bell-wrap">
+      <button type="button" class="bell-btn" id="bellBtn" aria-label="Thông báo hạn" aria-expanded="false">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="bell-badge" id="bellBadge">0</span>
+      </button>
+      <div class="notif-pop" id="notifPop" hidden>
+        <div class="notif-hd">
+          <b>Thông báo &amp; nhắc hạn</b>
+          <button type="button" class="link-quiet" id="markReadBtn" style="font-size:11.6px">Đánh dấu đã đọc</button>
+        </div>
+        <div class="notif-list" id="notifList"></div>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -823,7 +978,14 @@ table.data tbody tr:hover td { background: #F9FBFD; }
             <h1>Tổng quan SHTT</h1>
             <p class="page-sub" id="subSummary">Đang tổng hợp...</p>
           </div>
-          <div class="fstrip" id="filterStrip"></div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <div class="fstrip" id="filterStrip"></div>
+            <button type="button" class="btn btn-primary" id="quickAddBtn">
+              <svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>
+              Nhập nhanh
+              <kbd>N</kbd>
+            </button>
+          </div>
         </div>
 
         <section class="kpi-strip">
@@ -1163,6 +1325,8 @@ const GRANTS = [
 const S = {
   mod: 'shtt',         // 'shtt' | 'ai'
   view: 'overview',
+  role: 'specialist',  // 'specialist' | 'admin' | 'guest'
+  notifRead: false,
   assets: structuredClone(INIT_ASSETS),
   apps: structuredClone(INIT_APPS),
   grants: structuredClone(GRANTS),
@@ -1224,7 +1388,13 @@ function setNum(el, val) {
 
 /* ==================== RENDER SIDEBAR ==================== */
 function renderSidebar() {
-  const groups = SIDEBAR_MENUS[S.mod];
+  const groups = SIDEBAR_MENUS[S.mod].filter(g => {
+    if (S.role === 'guest' && g.label === 'Hệ thống') return false;
+    return true;
+  }).map(g => ({
+    ...g,
+    items: g.items.filter(it => !(S.role === 'guest' && it.id === 'intake'))
+  }));
   $('#sbContent').innerHTML = groups.map(g => `
     <div class="sb-group-label">${g.label}</div>
     ${g.items.map(it => `
@@ -1245,7 +1415,6 @@ function renderSidebar() {
 function switchModule(mod) {
   S.mod = mod;
   $$('.mod-btn').forEach(b => b.classList.toggle('active', b.dataset.mod === mod));
-  $('#quickAddBtn').classList.toggle('is-hidden', mod !== 'shtt');
   selectView(mod === 'shtt' ? 'overview' : 'ai-home');
   moveModInk();
   requestAnimationFrame(() => moveModInk());
@@ -1386,16 +1555,18 @@ function renderOverview() {
 
   let rows = base.filter(x => S.tab==='jam' ? (x.state==='jam'||x.state==='wait') : S.tab==='today' ? (x.dueDays===0 && ['ok','jam','wait'].includes(x.state)) : S.tab==='soon' ? (x.dueDays!==null && x.dueDays>0 && x.dueDays<=30 && ['ok','jam','wait'].includes(x.state)) : S.tab==='backlog' ? !!x.backlog : true);
   rows.sort((a,b) => { const rk={jam:0,wait:1,ok:2,granted:3,stopped:4}; const d=rk[a.state]-rk[b.state]; return d!==0?d:(a.dueDays??9999)-(b.dueDays??9999); });
-  const shown = S.showAll ? rows : rows.slice(0, 7);
+  const shown = S.showAll ? rows : rows.slice(0, 9);
   $('#rowList').innerHTML = shown.length ? shown.map(ap => {
     const a = assetOf(ap.assetId), u = unitOf(a.unitId), st = stepOf(ap.step);
     const sg = ap.state==='jam'?'sg-jam':ap.state==='wait'?'sg-wait':ap.state==='granted'?'sg-grant':ap.state==='stopped'?'sg-stop':'sg-ok';
     const dueTxt = ap.dueDays===null?'—':ap.dueDays<0?`Quá ${Math.abs(ap.dueDays)} ngày`:ap.dueDays===0?'Hôm nay':`Còn ${ap.dueDays} ngày`;
-    const act = (ap.state==='jam'||ap.state==='wait')?`<button type="button" class="qact urgent" data-unjam="${ap.id}">Gỡ nghẽn</button>`:(ap.state==='ok'&&ap.step<9?`<button type="button" class="qact" data-adv="${ap.id}">Bước tiếp →</button>`:'');
+    const act = S.role === 'guest'
+      ? `<button type="button" class="qact" data-open="${ap.id}">Xem</button>`
+      : ((ap.state==='jam'||ap.state==='wait')?`<button type="button" class="qact urgent" data-unjam="${ap.id}">Gỡ nghẽn</button>`:(ap.state==='ok'&&ap.step<9?`<button type="button" class="qact" data-adv="${ap.id}">Bước tiếp →</button>`:''));
     return `<div class="lrow ${S.flash===ap.id?'row-new':''}"><span class="sg ${sg}"></span><div class="lrow-main" data-open="${ap.id}"><div class="lrow-title">${a.title}</div><div class="lrow-meta"><span class="mono" style="color:var(--ink-2)">${ap.id}</span><span>·</span><span>${TYPES[a.type].short}</span><span>·</span><span>${u.name}</span></div></div><div class="lrow-stage">B${st.n}: ${st.name}<small class="${ap.dueDays!==null&&ap.dueDays<=0?'late':''}">${dueTxt}</small></div><div class="lrow-act">${act}</div></div>`;
   }).join('') : `<div style="padding:32px;text-align:center;color:var(--ink-3)">Không có hồ sơ phù hợp bộ lọc.</div>`;
   S.flash = null;
-  $('#listFooter').innerHTML = rows.length > 7 ? `<span>Hiển thị ${shown.length} / ${rows.length} hồ sơ</span><button type="button" class="link-quiet" id="moreRows">${S.showAll?'Thu gọn':`Xem toàn bộ ${rows.length} →`}</button>` : `<span>${rows.length} hồ sơ</span>`;
+  $('#listFooter').innerHTML = rows.length > 9 ? `<span>Hiển thị ${shown.length} / ${rows.length} hồ sơ</span><button type="button" class="link-quiet" id="moreRows">${S.showAll?'Thu gọn':`Xem toàn bộ ${rows.length} →`}</button>` : `<span>${rows.length} hồ sơ</span>`;
   if ($('#moreRows')) $('#moreRows').onclick = () => { S.showAll = !S.showAll; renderOverview(); };
   bindRowActions($('#rowList'));
 
@@ -1428,8 +1599,55 @@ function renderOverview() {
 
   $('#renewalList').innerHTML = S.grants.filter(g=>g.nextFee!=='—').map(g => `<div class="rrow"><div><b>${assetOf(g.assetId)?.title||g.id}</b><span class="mono">${g.no}</span></div><div style="text-align:right;flex-shrink:0"><b style="color:${g.urgent?'var(--vih-orange-text)':'var(--ink)'}">${g.nextFee}</b><span>${g.note}</span></div></div>`).join('');
 
+  const qaBtn = $('#quickAddBtn');
+  if (qaBtn) qaBtn.hidden = S.role === 'guest';
   requestAnimationFrame(() => { moveSegPill($('#pipeSeg'), $('#pipePill')); moveTabInk(); });
   bindTips();
+}
+
+function getNotifItems() {
+  const appNotifs = S.apps
+    .filter(ap => ap.dueDays !== null && ap.dueDays <= 30 && ['ok','jam','wait'].includes(ap.state))
+    .sort((a,b) => a.dueDays - b.dueDays)
+    .map(ap => ({
+      id: ap.id,
+      title: `${ap.id} · ${assetOf(ap.assetId)?.title || ''}`,
+      sub: ap.dueDays < 0 ? `Quá hạn ${Math.abs(ap.dueDays)} ngày · ${stepOf(ap.step).name}` : ap.dueDays === 0 ? `Đến hạn hôm nay · ${stepOf(ap.step).name}` : `Còn ${ap.dueDays} ngày · ${stepOf(ap.step).name}`,
+      urgent: ap.dueDays <= 0,
+      kind: 'app'
+    }));
+  const grantNotifs = S.grants
+    .filter(g => g.nextFee !== '—')
+    .map(g => ({
+      id: g.id,
+      title: `${g.id} (${g.no}) · Phí duy trì`,
+      sub: `${g.nextFee} · ${g.note}`,
+      urgent: !!g.urgent,
+      kind: 'grant'
+    }));
+  return [...appNotifs, ...grantNotifs];
+}
+
+function renderNotifs() {
+  const items = getNotifItems();
+  const badge = $('#bellBadge');
+  const count = S.notifRead ? 0 : items.length;
+  badge.textContent = count;
+  badge.classList.toggle('zero', count === 0);
+  $('#notifList').innerHTML = items.length ? items.map(it => `
+    <button type="button" class="notif-item ${it.urgent ? 'urgent' : ''}" data-nid="${it.id}" data-nkind="${it.kind}">
+      <span class="kdot" style="margin:5px 0 0;background:${it.urgent ? 'var(--vih-orange)' : 'var(--vih-sky)'}"></span>
+      <div><b>${it.title}</b><span>${it.sub}</span></div>
+    </button>`).join('') : `<div style="padding:20px;text-align:center;color:var(--ink-3);font-size:12.4px">Không có nhắc hạn nào sắp tới.</div>`;
+  $$('[data-nid]', $('#notifList')).forEach(b => {
+    b.onclick = () => {
+      $('#notifPop').hidden = true;
+      $('#bellBtn').classList.remove('open');
+      $('#bellBtn').setAttribute('aria-expanded', 'false');
+      if (b.dataset.nkind === 'app') { switchModule('shtt'); openDetail(b.dataset.nid); }
+      else { switchModule('shtt'); S.recMode = 'grants'; selectView('records'); }
+    };
+  });
 }
 
 function bindRowActions(root) {
@@ -1474,7 +1692,7 @@ function renderCurrentView() {
   if (S.view === 'records') renderRecords();
   if (S.view === 'intake') $('#pageAutoCode').textContent = `TS-${String(S.assets.length+1).padStart(4,'0')} · DN-${String(S.apps.length+1).padStart(4,'0')}`;
 }
-function renderAll() { renderSidebar(); renderCurrentView(); }
+function renderAll() { renderSidebar(); renderCurrentView(); renderNotifs(); }
 
 /* ==================== DRAWERS, FORMS, CMD ==================== */
 function openDr(id) { $$('.drawer').forEach(d=>d.classList.remove('open')); $('#backdrop').classList.add('open'); $('#'+id).classList.add('open'); }
@@ -1551,6 +1769,37 @@ function init() {
   $('#brandHome').onclick = e => { e.preventDefault(); switchModule('shtt'); clearOverviewFilters(); };
   $('#backToShttBtn').onclick = () => switchModule('shtt');
   $('#collapseBtn').onclick = () => $('#appShell').classList.toggle('collapsed');
+
+  // Role switcher
+  $('#roleSel').onchange = e => {
+    S.role = e.target.value;
+    if (S.role === 'guest' && ['intake','rbac','audit','settings'].includes(S.view)) {
+      selectView('overview');
+    } else {
+      renderAll();
+    }
+    const labels = { specialist: 'Chuyên viên SHTT', admin: 'Quản trị viên', guest: 'Khách (chỉ xem)' };
+    toast(`Đã chuyển vai trò: ${labels[S.role]}`);
+  };
+
+  // Notification bell popover
+  const bellBtn = $('#bellBtn'), notifPop = $('#notifPop');
+  bellBtn.onclick = e => {
+    e.stopPropagation();
+    const opening = notifPop.hidden;
+    notifPop.hidden = !opening;
+    bellBtn.classList.toggle('open', opening);
+    bellBtn.setAttribute('aria-expanded', String(opening));
+    if (opening) renderNotifs();
+  };
+  $('#markReadBtn').onclick = () => { S.notifRead = true; renderNotifs(); toast('Đã đánh dấu toàn bộ thông báo là đã đọc.'); };
+  document.addEventListener('click', e => {
+    if (!notifPop.hidden && !e.target.closest('.bell-wrap')) {
+      notifPop.hidden = true;
+      bellBtn.classList.remove('open');
+      bellBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
   $$('[data-pipe]').forEach(b => b.onclick = () => { S.pipeMode = Number(b.dataset.pipe); $$('[data-pipe]').forEach(x=>x.classList.toggle('active',x===b)); renderOverview(); });
   $$('[data-rmode]').forEach(b => b.onclick = () => { S.recMode = b.dataset.rmode; $$('[data-rmode]').forEach(x=>x.classList.toggle('active',x===b)); moveSegPill($('#recSeg'), $('#recPill')); renderRecords(); });
   $('#kTotal').onclick = clearOverviewFilters;
@@ -1577,13 +1826,14 @@ function init() {
   document.addEventListener('keydown', e => {
     const t = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
     if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k') { e.preventDefault(); cmdOv.hidden?openCmd():(cmdOv.hidden=true); return; }
-    if (e.key==='Escape') { cmdOv.hidden=true; closeDr(); return; }
-    if (!t && e.key.toLowerCase()==='n' && cmdOv.hidden && S.mod==='shtt') { e.preventDefault(); openQuickAdd(); }
+    if (e.key==='Escape') { cmdOv.hidden=true; notifPop.hidden=true; bellBtn.classList.remove('open'); closeDr(); return; }
+    if (!t && e.key.toLowerCase()==='n' && cmdOv.hidden && S.mod==='shtt' && S.role!=='guest') { e.preventDefault(); openQuickAdd(); }
   });
   window.addEventListener('resize', () => { moveModInk(); moveSegPill($('#pipeSeg'), $('#pipePill')); moveTabInk(); moveSegPill($('#recSeg'), $('#recPill')); });
 
   renderSidebar();
   renderOverview();
+  renderNotifs();
   moveModInk(true);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { moveModInk(true); moveTabInk(); moveSegPill($('#pipeSeg'), $('#pipePill')); });
 }
