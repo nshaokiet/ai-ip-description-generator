@@ -1589,8 +1589,30 @@ dialog::backdrop{background:rgba(23,43,66,0.32);backdrop-filter:blur(6px);-webki
 .saved-more{padding:10px 20px;background:var(--ok-tint);color:var(--ok);border-bottom:1px solid #A7F3D0;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:600}
 .bulk-stats{display:flex;gap:18px;flex-wrap:wrap;padding:10px 13px;background:#FAFBFD;border:1px solid rgba(14,23,38,0.07);border-radius:10px;font-size:12.6px}
 .info-bullets{margin:8px 0;padding-left:18px;line-height:1.6;font-size:12.6px}
-.hit-row{border-bottom:1px solid rgba(14,23,38,0.05);padding:4px 0}
-.hit-row .hit{border:0;padding:8px 4px;flex:1}
+/* Anchored Global Search Dropdown directly under header search bar */
+#popup.is-search{
+ position:fixed;margin:0!important;max-width:calc(100vw - 20px);
+ max-height:min(490px,calc(100vh - 80px));
+ border-radius:14px;border:1px solid rgba(15,23,42,0.10);
+ box-shadow:0 22px 52px rgba(10,37,64,0.16),0 4px 14px rgba(10,37,64,0.08);
+ background:#FFFFFF;overflow:hidden;
+ animation:applePop 140ms var(--ease-out)
+}
+#popup.is-search::backdrop{background:transparent;backdrop-filter:none}
+#popup.is-search .dialogHead{padding:10px 12px;gap:8px;border-bottom:1px solid #EDF2F7;background:#FAFBFD}
+#popup.is-search #finder{height:36px;border-radius:10px;padding:0 12px;font-size:13.2px;background:#FFFFFF;border:1px solid rgba(0,84,162,0.28)}
+#popup.is-search #hits{padding:6px 8px;max-height:min(410px,calc(100vh - 150px));overflow-y:auto}
+.hit-row{border-bottom:1px solid #F1F5F9;padding:4px 4px;gap:8px;align-items:center;border-radius:9px;transition:background 110ms var(--ease-out)}
+.hit-row:last-child{border-bottom:0}
+.hit-row:hover{background:#F4F8FE}
+.hit-row .hit{border:0;background:transparent;box-shadow:none;padding:6px 8px;flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.hit-row .hit:hover{background:transparent}
+.hit-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;line-height:1.25}
+.hit-top b{font-size:12.6px;color:var(--vih-blue);white-space:nowrap}
+.hit-alias{font:550 11px/1.2 var(--mono);color:var(--ink-3);background:#F1F5F9;padding:2px 6px;border-radius:6px;white-space:nowrap}
+.hit-kind{font-size:11.4px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.hit-title{font-size:13px;font-weight:550;color:var(--ink);line-height:1.35;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hit-row>.btn-sm{flex:none;white-space:nowrap}
 .toast-btn{padding:3px 9px;font-size:11.6px;border-radius:7px;background:#fff;color:var(--vih-blue);border:0;margin-left:8px}
 #toast:not(:empty){border-radius:12px;background:rgba(14,23,38,0.92);backdrop-filter:blur(10px);box-shadow:var(--shadow-float)}
 
@@ -7502,8 +7524,26 @@ function restoreDrawerFocus(){
    if(target&&typeof target.focus==='function'){target.focus({preventScroll:true});return}
  }
 }
+function resetPopupAnchor(){
+ const d=popup()
+ d.classList.remove('is-search')
+ d.style.top='';d.style.left='';d.style.width=''
+}
+function positionSearchPop(){
+ const d=popup()
+ if(!d.open||!d.classList.contains('is-search'))return
+ const box=$('#top .search-box')
+ const w=Math.min(540,window.innerWidth-20)
+ const r=box?box.getBoundingClientRect():null
+ const top=r?Math.round(r.bottom+8):58
+ const left=r?Math.max(10,Math.min(Math.round(r.left),window.innerWidth-w-10)):Math.round((window.innerWidth-w)/2)
+ d.style.width=w+'px'
+ d.style.top=top+'px'
+ d.style.left=left+'px'
+}
 function closeAll(restoreFocus=false){
  if(popup().open){formBaseline='';formDirtyTouched=false;formIsConfirmOnly=false;popup().close()}
+ resetPopupAnchor()
  if($('#drawer').open)$('#drawer').close()
  stack=[];submitFn=null
  if(restoreFocus)restoreDrawerFocus()
@@ -7716,10 +7756,14 @@ function showAlerts(){
 }
 
 function findRecord(){
+ closeNotif();closeDropdowns()
  const d=popup()
+ d.classList.remove('is-confirm')
+ d.classList.add('is-search')
  d.innerHTML=`<div class="dialogHead"><input id="finder" type="search" placeholder="Tìm theo mã TS, mã đơn, mã cũ, số đơn, số bằng, tên tài sản, tác giả…">${btn('cancel','✕','','icon','aria-label="Đóng"')}</div><div id="hits" class="pad"></div>`
  if(role==='guest')$('#finder').placeholder='Tìm tên tài sản, tác giả, số đơn, số văn bằng…'
- d.showModal()
+ if(!d.open)d.showModal()
+ positionSearchPop()
  const f=$('#finder')
  f.oninput=()=>{
    const q=normVi(f.value.trim())
@@ -7728,13 +7772,14 @@ function findRecord(){
      .sort((a,b)=>Number(normVi(b.alias)===q||normVi(b.code)===q)-Number(normVi(a.alias)===q||normVi(a.code)===q))
    $('#hits').innerHTML=found.slice(0,50).map(x=>{
      const kind=x.flow?`Đơn · ${x.appNo||'chưa số'} · ${status(x)}`:x.grantDate?`Văn bằng · ${x.certNo||'chưa số'}`:`Tài sản · ${typeNames[x.type]}`
-     return `<div class="hit-row between">${btn('openFull',`<b>${e(x.code)}</b>${x.alias?` <span class="muted">(${e(x.alias)})</span>`:''} — ${e(asset(x).title)}${small(kind)}`,x.id,'hit')}${btn('open','Xem nhanh',x.id,'btn-sm')}</div>`
+     return `<div class="hit-row between">${btn('openFull',`<span class="hit-top"><b class="mono nw">${e(x.code)}</b>${x.alias?`<span class="hit-alias">${e(x.alias)}</span>`:''}<span class="hit-kind">${e(kind)}</span></span><span class="hit-title">${e(asset(x).title)}</span>`,x.id,'hit')}${btn('open','Xem nhanh',x.id,'btn-sm plain')}</div>`
    }).join('')||empty('Không tìm thấy hồ sơ khớp từ khóa.')
  }
  f.oninput();f.focus()
 }
 
 function peekAssetLinks(val){
+ resetPopupAnchor()
  const [aid,kind]=val.split('|')
  const a=by(db.assets,aid);if(!a)return
  const list=kind==='apps'?related(a):certs(a)
@@ -8023,6 +8068,15 @@ $('#drawer').addEventListener('click',ev=>{
 })
 $('#drawer').oncancel=()=>{stack=[];queueMicrotask(restoreDrawerFocus)}
 
+popup().addEventListener('close',resetPopupAnchor)
+popup().addEventListener('click',ev=>{
+ const d=popup()
+ if(ev.target!==d||!d.classList.contains('is-search'))return
+ const r=d.getBoundingClientRect()
+ const inside=ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom
+ if(!inside)closeAll()
+})
+window.addEventListener('resize',positionSearchPop)
 popup().addEventListener('cancel',ev=>{
  if(isFormDirty()){
    ev.preventDefault()
