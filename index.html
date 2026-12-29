@@ -4597,17 +4597,9 @@ function shell(){
    acctMenu
 
  const curNav=activeMainNav()
- const navCounts={
-   assets:db.assets.length,
-   apps:db.apps.length,
-   backlog:db.apps.filter(p=>p.backlog).length,
-   grants:db.grants.length
- }
  const navBtn=k=>{
    const [label,ic]=labels[k]
-   const n=navCounts[k]
-   const badgeCls=k==='backlog'&&n>0?'sb-badge sb-badge-warn':'sb-badge'
-   return btn('nav',icon(ic)+`<span>${label}</span>${n==null?'':`<b class="${badgeCls}">${n}</b>`}`,k,k===curNav?'sb-item active':'sb-item',`title="${label}" aria-label="${label}" ${k===curNav?'aria-current="page"':''}`)
+   return btn('nav',icon(ic)+`<span>${label}</span>`,k,k===curNav?'sb-item active':'sb-item',`title="${label}" aria-label="${label}" ${k===curNav?'aria-current="page"':''}`)
  }
  const profileInfo=role==='admin'
    ?{init:'QT',name:'Quản trị viên',sub:'Quản trị hệ thống'}
