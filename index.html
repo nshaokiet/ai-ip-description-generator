@@ -288,13 +288,13 @@ textarea{resize:vertical;min-height:65px}
 
   --font: "Be Vietnam Pro", "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --ease-spring: cubic-bezier(0.2, 0, 0, 1);
-  --dur-fast: 110ms;
-  --dur-med: 180ms;
-  --dur-drawer: 210ms;
-  --dur-bar: 220ms;
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 220ms;
+  --dur-med: 320ms;
+  --dur-drawer: 380ms;
+  --dur-bar: 460ms;
   --top-h: 56px;
 }
 
@@ -793,7 +793,7 @@ body{background:var(--bg);margin:0}
 body.mini{--side:56px}
 :focus-visible{outline:2px solid var(--vih-blue)!important;outline-offset:2px!important}
 button,input,select,textarea{font-family:var(--font);line-height:1.45}
-button{font-weight:550;transition:background var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),box-shadow var(--dur-fast) var(--ease-out),transform 90ms var(--ease-out)}
+button{font-weight:550;transition:background var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out),border-color var(--dur-fast) var(--ease-out),box-shadow var(--dur-fast) var(--ease-out),transform 160ms var(--ease-out)}
 button:active:not(:disabled):not(#shade){transform:scale(0.985)}
 .nw{white-space:nowrap}
 .num{text-align:right;font-variant-numeric:tabular-nums}
@@ -803,9 +803,9 @@ button:active:not(:disabled):not(#shade){transform:scale(0.985)}
 .center{text-align:center;padding:14px}
 .wrap-gap{gap:10px;flex-wrap:wrap}
 
-@keyframes appleFadeUp{from{opacity:.78;transform:translate3d(0,4px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-@keyframes applePop{from{opacity:0;transform:translate3d(0,4px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-@keyframes appleSlide{from{opacity:.35;transform:translate3d(18px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes appleFadeUp{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes applePop{from{opacity:0;transform:translate3d(0,6px,0) scale(0.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes appleSlide{from{opacity:0;transform:translate3d(28px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes rowSavedFlash{0%{background:#DCEEFF}100%{background:transparent}}
 .data-tbl tbody tr.row-saved-flash td{animation:rowSavedFlash 750ms var(--ease-out) both}
 
@@ -888,7 +888,7 @@ body.mini .sb-mod-switch{display:none!important}
  background:#FFFFFF;border:1px solid rgba(15,23,42,0.09);border-radius:16px;
  box-shadow:0 22px 52px rgba(10,37,64,0.16),0 4px 14px rgba(10,37,64,0.08);
  overflow:hidden;display:flex;flex-direction:column;text-align:left;
- animation:applePop 150ms var(--ease-out)
+ animation:applePop 260ms var(--ease-out)
 }
 .np-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 16px 8px}
 .np-title-wrap{display:inline-flex;align-items:center;gap:8px}
@@ -950,7 +950,7 @@ body.mini .sb-mod-switch{display:none!important}
  width:100%;display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:10px;
  padding:9px 16px;border:0;border-bottom:1px solid #F1F5F9;border-radius:0;
  background:#FFFFFF;text-align:left;box-shadow:none;min-height:50px;
- transition:background 120ms var(--ease-out)
+ transition:background var(--dur-fast) var(--ease-out)
 }
 .np-row:last-child{border-bottom:0}
 .np-row.unread{background:#F1F7FF;border-bottom-color:#E4EFFC}
@@ -983,7 +983,7 @@ details.dd-menu{position:relative;margin:0;display:inline-flex;align-items:cente
  background:rgba(255,255,255,0.97);backdrop-filter:blur(16px);
  border:1px solid rgba(23,43,66,0.10);border-radius:12px;padding:5px;
  box-shadow:var(--shadow-float);display:flex;flex-direction:column;gap:1px;
- animation:applePop 130ms var(--ease-out)
+ animation:applePop 260ms var(--ease-out)
 }
 .dd-panel.right{left:auto;right:0}
 .dd-panel hr{border:0;border-top:1px solid rgba(14,23,38,0.06);margin:4px 4px}
@@ -1000,7 +1000,7 @@ details.dd-menu{position:relative;margin:0;display:inline-flex;align-items:cente
 .sidebar{
  left:0;top:var(--top);bottom:0;height:auto;width:var(--side);z-index:40;
  padding:10px 8px 10px;background:#FFFFFF;border-right:1px solid #E5ECF3;
- display:flex;flex-direction:column;gap:3px;transition:width 180ms var(--ease-out)
+ display:flex;flex-direction:column;gap:3px;transition:width var(--dur-med) var(--ease-out)
 }
 .sb-ws-head{
  display:flex;align-items:center;justify-content:space-between;gap:6px;
@@ -1087,12 +1087,12 @@ details.dd-menu{position:relative;margin:0;display:inline-flex;align-items:cente
 /* ==================== MAIN CANVAS & FLAT OPERLY CARDS ==================== */
 main{
  margin-left:var(--side);padding:calc(var(--top) + 12px) 20px 28px;max-width:1680px;
- overflow-x:clip;transition:margin-left 180ms var(--ease-out)
+ overflow-x:clip;transition:margin-left var(--dur-med) var(--ease-out)
 }
 section,.card-box,.list-card{
  background:var(--surface);border:1px solid var(--line);border-radius:12px;
  box-shadow:var(--shadow-card);padding:14px 18px;margin-bottom:13px;max-width:100%;overflow-x:clip;
- animation:appleFadeUp 160ms var(--ease-out) both
+ animation:appleFadeUp var(--dur-med) var(--ease-out) both
 }
 .list-card{padding:0;overflow:hidden}
 .list-card .flt-wrap{padding:14px 16px 10px}
@@ -1493,7 +1493,7 @@ small,.hint{font-size:12px;line-height:18px;color:var(--ink-3)}
 /* ==================== FROSTED DRAWER & MODALS (§5.1 & §6) ==================== */
 dialog{
  width:min(680px,96vw);border-radius:16px;border:1px solid var(--line-strong);
- box-shadow:var(--shadow-float);animation:applePop 170ms var(--ease-out)
+ box-shadow:var(--shadow-float);animation:applePop 300ms var(--ease-out)
 }
 #popup.is-confirm{width:min(460px,94vw)}
 dialog::backdrop{background:rgba(23,43,66,0.32);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -1596,13 +1596,13 @@ dialog::backdrop{background:rgba(23,43,66,0.32);backdrop-filter:blur(6px);-webki
  border-radius:14px;border:1px solid rgba(15,23,42,0.10);
  box-shadow:0 22px 52px rgba(10,37,64,0.16),0 4px 14px rgba(10,37,64,0.08);
  background:#FFFFFF;overflow:hidden;
- animation:applePop 140ms var(--ease-out)
+ animation:applePop 260ms var(--ease-out)
 }
 #popup.is-search::backdrop{background:transparent;backdrop-filter:none}
 #popup.is-search .dialogHead{padding:10px 12px;gap:8px;border-bottom:1px solid #EDF2F7;background:#FAFBFD}
 #popup.is-search #finder{height:36px;border-radius:10px;padding:0 12px;font-size:13.2px;background:#FFFFFF;border:1px solid rgba(0,84,162,0.28)}
 #popup.is-search #hits{padding:6px 8px;max-height:min(410px,calc(100vh - 150px));overflow-y:auto}
-.hit-row{border-bottom:1px solid #F1F5F9;padding:4px 4px;gap:8px;align-items:center;border-radius:9px;transition:background 110ms var(--ease-out)}
+.hit-row{border-bottom:1px solid #F1F5F9;padding:4px 4px;gap:8px;align-items:center;border-radius:9px;transition:background var(--dur-fast) var(--ease-out)}
 .hit-row:last-child{border-bottom:0}
 .hit-row:hover{background:#F4F8FE}
 .hit-row .hit{border:0;background:transparent;box-shadow:none;padding:6px 8px;flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
