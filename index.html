@@ -999,42 +999,35 @@ details.dd-menu{position:relative;margin:0;display:inline-flex;align-items:cente
 /* Ballast-inspired Frosted Glass Left Sidebar (176px desktop, 56px collapsed) */
 .sidebar{
  left:0;top:var(--top);bottom:0;height:auto;width:var(--side);z-index:40;
- padding:12px 9px 12px;
+ padding:10px 8px 10px;
  background:linear-gradient(180deg,rgba(255,255,255,0.84) 0%,rgba(247,250,254,0.78) 100%);
  backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
  border-right:1px solid rgba(15,23,42,0.075);
  box-shadow:inset -1px 0 0 rgba(255,255,255,0.75),4px 0 24px -16px rgba(10,37,64,0.09);
- display:flex;flex-direction:column;gap:4px;transition:width var(--dur-med) var(--ease-out)
+ display:flex;flex-direction:column;gap:2px;transition:width var(--dur-med) var(--ease-out)
 }
-.sb-ws-head{
- display:flex;align-items:center;justify-content:space-between;gap:6px;
- padding:9px 8px 9px 11px;margin-bottom:6px;border-radius:12px;
- background:rgba(255,255,255,0.72);border:1px solid rgba(220,230,242,0.85);
- box-shadow:0 1px 3px rgba(15,23,42,0.04),inset 0 1px 0 rgba(255,255,255,0.92)
-}
-.sb-ws-info{min-width:0;display:flex;flex-direction:column;gap:2px;align-items:flex-start}
-.sb-ws-info b,.sb-prof-txt b{
+.sb-prof-txt b{
  background:transparent!important;border:0!important;padding:0!important;margin:0!important;
  border-radius:0!important;box-shadow:none!important;font-family:var(--font)!important;
- display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+ display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ font-size:12px;font-weight:650;color:var(--ink);line-height:1.25
 }
-.sb-ws-info b{font-size:12.4px;font-weight:700;color:var(--ink);line-height:1.25;letter-spacing:-.01em}
-.sb-ws-info small{font-size:11px;color:var(--ink-3);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sidebar .sb-toggle{
+ position:absolute;top:51px;right:10px;
  border:0;background:transparent;box-shadow:none;justify-content:center;
- width:28px;height:28px;min-height:28px;padding:0;border-radius:8px;
+ width:24px;height:24px;min-height:24px;padding:0;border-radius:7px;
  color:#64748B;flex:none
 }
 .sidebar .sb-toggle:hover{background:rgba(0,84,162,0.08);color:var(--vih-blue)}
-.sidebar .sb-toggle i{width:15px;height:15px}
+.sidebar .sb-toggle i{width:14px;height:14px}
 .sb-sec-lbl{
  font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.075em;
- color:#8A97A8;padding:12px 11px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+ color:#8A97A8;padding:10px 32px 4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
 .sidebar .sb-item{
  border:1px solid transparent;background:transparent;box-shadow:none;justify-content:flex-start;
- min-height:38px;padding:8px 11px;color:#475569;border-radius:10px;
- font-size:13.2px;line-height:19px;font-weight:500;gap:10px;width:100%;white-space:nowrap
+ min-height:34px;padding:6px 10px;color:#475569;border-radius:9px;
+ font-size:13px;line-height:18px;font-weight:500;gap:9px;width:100%;white-space:nowrap
 }
 .sb-item i{width:16px;height:16px;opacity:.76;flex:none}
 .sidebar .sb-item:hover{background:rgba(255,255,255,0.68);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,0.85)}
@@ -1046,53 +1039,32 @@ details.dd-menu{position:relative;margin:0;display:inline-flex;align-items:cente
 }
 .sidebar .sb-item.active i{opacity:1;color:var(--vih-blue)}
 .sidebar .sb-item.active::before{display:none}
-.sidebar .sb-badge{
- animation:none;margin-left:auto;background:transparent;border:0;
- font:600 11.5px var(--mono);color:#64748B;padding:0 2px;white-space:nowrap
-}
-.sidebar .sb-item:hover .sb-badge{background:transparent;color:var(--ink);transform:none;border:0}
-.sidebar .sb-item.active .sb-badge{background:transparent;color:var(--vih-blue);border:0}
-.sidebar .sb-badge.sb-badge-warn,
-.sidebar .sb-item:hover .sb-badge.sb-badge-warn,
-.sidebar .sb-item.active .sb-badge.sb-badge-warn{
- background:#FDE7C2;color:#9A4E00;border:0;
- min-width:21px;height:20px;padding:0 6px;border-radius:99px;
- display:inline-flex;align-items:center;justify-content:center;
- font:700 11px/1 var(--mono)
-}
 .sb-foot{
- margin-top:auto;padding-top:10px;border-top:1px solid rgba(15,23,42,0.065);
- display:flex;flex-direction:column;gap:8px
+ margin-top:auto;padding-top:8px;border-top:1px solid rgba(15,23,42,0.065);
+ display:flex;flex-direction:column;gap:6px
 }
-.sidebar .sb-util-btn{
- border:1px solid transparent;background:transparent;box-shadow:none;justify-content:flex-start;
- min-height:36px;padding:7px 11px;color:#475569;border-radius:10px;
- font-size:12.8px;font-weight:500;gap:10px;width:100%;white-space:nowrap
-}
-.sidebar .sb-util-btn i{width:16px;height:16px;opacity:.76;flex:none}
-.sidebar .sb-util-btn:hover{background:rgba(255,255,255,0.72);color:var(--ink);border-color:rgba(220,230,242,0.7)}
 .sb-profile{
- display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:12px;
- background:rgba(255,255,255,0.74);border:1px solid rgba(220,230,242,0.85);
+ display:flex;align-items:center;gap:8px;padding:7px 7px 7px 8px;border-radius:11px;
+ background:rgba(255,255,255,0.76);border:1px solid rgba(220,230,242,0.85);
  box-shadow:0 1px 4px rgba(15,23,42,0.04),inset 0 1px 0 rgba(255,255,255,0.92);min-width:0
 }
 .sb-avatar{
- width:30px;height:30px;border-radius:99px;flex:none;
+ width:28px;height:28px;border-radius:99px;flex:none;
  background:linear-gradient(135deg,#0054A2 0%,#0095D4 100%);
- color:#FFFFFF;font:700 10.8px/1 var(--mono);
+ color:#FFFFFF;font:700 10.5px/1 var(--mono);
  display:inline-flex;align-items:center;justify-content:center;
  box-shadow:0 2px 6px rgba(0,84,162,0.25)
 }
-.sb-prof-txt{min-width:0;display:flex;flex-direction:column;gap:2px;align-items:flex-start}
-.sb-prof-txt b{font-size:12.2px;font-weight:650;color:var(--ink);line-height:1.25}
-.sb-prof-txt small{font-size:10.8px;color:var(--ink-3);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-prof-txt{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px;align-items:flex-start}
+.sb-prof-txt small{font-size:10.5px;color:var(--ink-3);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 
 /* Collapsed Desktop Sidebar (56px) */
-.mini .sidebar .sb-ws-head{justify-content:center;padding:5px 0;background:transparent;border-color:transparent;box-shadow:none}
-.mini .sidebar .sb-ws-info,.mini .sidebar .sb-sec-lbl,
-.mini .sidebar .sb-item span,.mini .sidebar .sb-badge,
-.mini .sidebar .sb-util-btn span,.mini .sidebar .sb-prof-txt{display:none}
-.mini .sidebar .sb-item,.mini .sidebar .sb-util-btn{justify-content:center;padding-inline:0}
+.mini .sidebar .sb-sec-lbl,
+.mini .sidebar .sb-item span,
+.mini .sidebar .sb-prof-txt{display:none}
+.mini .sidebar .sb-item{justify-content:center;padding-inline:0}
+.mini .sidebar .sb-foot{align-items:center}
+.mini .sidebar .sb-toggle{position:static;margin:0}
 .mini .sidebar .sb-profile{justify-content:center;padding:5px 0;background:transparent;border-color:transparent;box-shadow:none}
 .mini .sidebar .sb-avatar{display:inline-flex!important}
 
@@ -1803,13 +1775,12 @@ dialog::backdrop{background:rgba(23,43,66,0.32);backdrop-filter:blur(6px);-webki
  .sidebar{display:none}.show .sidebar{display:flex;width:min(196px,82vw);z-index:45;overflow-y:auto;box-shadow:var(--shadow-float)}
  .vih-divider,.vih-lockup{display:none}
  .show #shade{display:block;position:fixed;inset:var(--top) 0 0;width:100%;height:calc(100% - var(--top));border:0;border-radius:0;transform:none;z-index:35;background:rgba(14,23,38,0.32);backdrop-filter:blur(4px)}
- .mini.show .sidebar .sb-ws-head{justify-content:space-between;padding:7px 7px 7px 9px;background:#F8FAFC;border-color:#E6EEF6}
- .mini.show .sidebar .sb-ws-info{display:flex}
  .mini.show .sidebar .sb-sec-lbl{display:block}
- .mini.show .sidebar .sb-item,.mini.show .sidebar .sb-util-btn{justify-content:flex-start;padding-inline:10px}
- .mini.show .sidebar .sb-item span,.mini.show .sidebar .sb-util-btn span{display:inline}
- .mini.show .sidebar .sb-badge{display:inline-flex}
- .mini.show .sidebar .sb-profile{justify-content:flex-start;padding:7px 8px;background:#F8FAFC;border-color:#E6EEF6}
+ .mini.show .sidebar .sb-item{justify-content:flex-start;padding-inline:10px}
+ .mini.show .sidebar .sb-item span{display:inline}
+ .mini.show .sidebar .sb-foot{align-items:stretch}
+ .mini.show .sidebar .sb-toggle{position:absolute;top:51px;right:10px}
+ .mini.show .sidebar .sb-profile{justify-content:flex-start;padding:7px 8px;background:rgba(255,255,255,0.76);border-color:rgba(220,230,242,0.85)}
  .mini.show .sidebar .sb-prof-txt{display:flex}
  .ov-hero-grid{grid-template-columns:1fr}
  .kpi-strip,.kpi-strip.three-cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -4683,22 +4654,16 @@ function shell(){
  const navVisible=MAIN_NAV.filter(visible)
  const ovItem=navVisible.includes('dashboard')?navBtn('dashboard'):''
  const bizItems=navVisible.filter(k=>k!=='dashboard').map(navBtn).join('')
- const utilBtn=role==='admin'&&!leader
-   ?btn('nav',icon('settings')+'<span>Cấu hình quy trình</span>','settings','sb-util-btn','title="Cấu hình 8 quy trình & Chỉ tiêu"')
-   :writable()&&!leader
-   ?btn('nav',icon('up')+'<span>Nhập từ Excel</span>','bulk','sb-util-btn','title="Nhập lô hồ sơ từ Excel / CSV"')
-   :''
- $('#nav').innerHTML=`<div class="sb-ws-head">
-   <div class="sb-ws-info"><b>SHTT Hub · VIH</b><small>Chốt ${fmt(TODAY)}</small></div>
-   ${btn('menu',icon('pipeline'),'','sb-toggle','title="Thu gọn hoặc mở rộng thanh điều hướng" aria-label="Thu gọn hoặc mở rộng thanh điều hướng"')}
- </div>`+(activePlatformMod==='ai'
-   ?btn('switchMod',icon('grid')+'<span>Tổng quan AI-IP</span>','ai','sb-item active')+
+ const sbToggleBtn=btn('menu',icon('pipeline'),'','sb-toggle','title="Thu gọn hoặc mở rộng thanh điều hướng" aria-label="Thu gọn hoặc mở rộng thanh điều hướng"')
+ $('#nav').innerHTML=(activePlatformMod==='ai'
+   ?`<div class="sb-sec-lbl">Phân hệ AI-IP</div>`+
+    btn('switchMod',icon('grid')+'<span>Tổng quan AI-IP</span>','ai','sb-item active')+
     btn('switchMod',icon('layers')+'<span>← Về Quản lý SHTT</span>','shtt','sb-item')
    :`${ovItem}<div class="sb-sec-lbl">Nghiệp vụ SHTT</div>${bizItems}`)+`<div class="sb-mod-switch">
    ${btn('switchMod','Quản lý SHTT','shtt','sb-ms-btn '+(activePlatformMod==='shtt'?'on':''))}
    ${btn('switchMod','AI-IP','ai','sb-ms-btn '+(activePlatformMod==='ai'?'on':''))}
  </div><div class="sb-foot">
-   ${utilBtn}
+   ${sbToggleBtn}
    <div class="sb-profile" title="${e(profileInfo.name+' · '+profileInfo.sub)}">
      <span class="sb-avatar" aria-hidden="true">${e(profileInfo.init)}</span>
      <span class="sb-prof-txt"><b>${e(profileInfo.name)}</b><small>${e(profileInfo.sub)}</small></span>
