@@ -2,7 +2,7 @@
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'; connect-src 'none'">
-<title>VIH IP Platform · Quản lý SHTT &amp; AI IP Generator (V7.2)</title>
+<title>VIH IP Platform · Quản lý SHTT &amp; AI IP Generator (V7.2.1)</title>
 <link rel="icon" href="data:,">
 <style>/* VIH · desktop, compact and presentation layouts */
 :root{font:14px/1.48 "Segoe UI",Arial,sans-serif;color:#162a44;background:#f3f6fa;--blue:#0054a2;--dim:#566b84;--line:#dce5ef;--side:234px;--top:66px;--p:clamp(16px,1.8vw,32px)}
@@ -1349,6 +1349,19 @@ small,.hint{font-size:12px;line-height:18px;color:var(--ink-3)}
 .compact-strip .chip:hover{color:var(--ink);background:rgba(255,255,255,0.6)}
 .compact-strip .chip.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(14,23,38,0.08)}
 
+/* Reserve space by scope, not by active tab. Only the task rows scroll. */
+#priorityCard .compact-strip .chip{font-weight:600;font-variant-numeric:tabular-nums}
+#priorityCard .hd-count{display:inline-block;min-width:4ch;font-variant-numeric:tabular-nums}
+.priority-results{
+ display:grid;grid-template-rows:minmax(0,1fr) auto;
+ height:clamp(96px,calc(var(--priority-rows) * 86px + 30px),max(240px,52vh))
+}
+.priority-results .prio-list{overflow-y:auto;scrollbar-gutter:stable}
+.priority-results .prio-row{flex:none}
+.priority-more:not(:empty){padding-top:6px}
+@media(max-width:680px){
+ .priority-results{height:clamp(120px,calc(var(--priority-rows) * 165px + 30px),max(240px,50vh))}
+}
 .prio-list{display:flex;flex-direction:column;gap:4px}
 .prio-row{display:grid;grid-template-columns:104px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 9px 7px 11px;border:1px solid transparent;border-bottom:1px solid var(--line);border-left:3px solid transparent;border-radius:8px;transition:background var(--dur-fast) var(--ease-out),border-color var(--dur-fast)}
 .prio-row.p-over{border-left-color:var(--st-err-dot)}
@@ -5856,6 +5869,77 @@ function guestHome(){
  </section>`
 }
 
+// The initial overview and in-place filters share the same task selection.
+function priorityView(sc,bf){
+ const scope=sc.tasks.filter(t=>priorityMatches(t,'all'))
+ const allUrgent=overview.taskMine?scope.filter(assignedToMe):scope
+ const filteredTasks=allUrgent.filter(t=>priorityMatches(t,overview.taskTab))
+ const taskTabs=[
+   ['all','Tất cả',allUrgent.length],
+   ['overdue','Quá hạn',allUrgent.filter(t=>t.due<TODAY).length],
+   ['today','Hôm nay',allUrgent.filter(t=>t.due===TODAY).length],
+   ['next30','+1..+30 ngày',allUrgent.filter(t=>inNext30Only(t.due)).length],
+   ['maint','Duy trì / gia hạn',allUrgent.filter(t=>t.taskKind==='grant').length]
+ ]
+ const rows=(overview.taskExpand?filteredTasks:filteredTasks.slice(0,5)).map(t=>{
+       const uCls=t.due<TODAY?'p-over':t.due===TODAY?'p-today':'p-soon'
+       return `<div class="prio-row ${uCls}">
+       <div class="prio-date"><b class="${dueClass(t.due)}">${fmt(t.due)}</b><span class="prio-due-pill ${uCls}">${e(dueText(t.due))}</span></div>
+       <div class="prio-main"><b>${e(t.action)}</b>${small(`${t.code} · ${t.responsible||t.owner||'—'} · ${t.why}`)}</div>
+       <div class="row prio-acts">${btn('open','Xem nhanh',t.id,'btn-sm plain qv-hover-btn')}${btn('openFull','Mở →',t.id,'btn-sm ghost-link')}</div>
+     </div>`}).join('')||empty('Không có công việc đến hạn trong nhóm này.')
+ const count=filteredTasks.length
+ const expand=count>5?(overview.taskExpand?'Thu gọn danh sách ↑':`Xem đủ ${count} việc ↓`):''
+ const jump=JSON.stringify(['tasks',{...bf,priority:overview.taskTab,mine:overview.taskMine?'1':''}])
+ return {count,taskTabs,rows,expand,jump,capacity:Math.min(5,scope.length)}
+}
+
+function renderPriorityCard(sc,bf){
+ const {count,taskTabs,rows,expand,jump,capacity}=priorityView(sc,bf)
+ return `<section class="card-box" id="priorityCard">
+   <div class="between wrap-gap">
+     <h2>Việc cần ưu tiên <span class="hd-count" aria-live="polite">(${count})</span></h2>
+     <div class="row">
+       <button type="button" data-a="ovTaskMine" aria-pressed="${overview.taskMine}" class="chip ${overview.taskMine?'on':''}">Tôi phụ trách</button>
+       ${btn('ovJump','Mở bảng việc →',jump,'link')}
+     </div>
+   </div>
+   <div class="pill-strip compact-strip" role="group" aria-label="Lọc việc cần ưu tiên">
+     ${taskTabs.map(([k,lbl,cnt])=>btn('ovTaskTab',`${lbl} (${cnt})`,k,'chip '+(overview.taskTab===k?'on':''),`aria-pressed="${overview.taskTab===k}"`)).join('')}
+   </div>
+   <div class="priority-results" style="--priority-rows:${capacity}">
+     <div class="prio-list" tabindex="0" role="region" aria-label="Danh sách việc cần ưu tiên">${rows}</div>
+     <div class="priority-more">${expand?btn('ovTaskExpand',expand,'','link'):''}</div>
+   </div>
+ </section>`
+}
+
+function refreshPriorityCard(){
+ const card=$('#priorityCard')
+ if(!card||role==='guest')return
+ const {count,taskTabs,rows,expand,jump}=priorityView(ovScope(),ovBaseFilter())
+ const pressed=(el,on)=>{
+   el.classList.toggle('on',on)
+   el.setAttribute('aria-pressed',String(on))
+ }
+ // Keep focus and the horizontal scroll position on the actual filter buttons.
+ pressed(card.querySelector('[data-a=ovTaskMine]'),overview.taskMine)
+ for(const [key,label,n] of taskTabs){
+   const tab=card.querySelector(`[data-a=ovTaskTab][data-v="${key}"]`)
+   const text=`${label} (${n})`
+   if(tab.textContent!==text)tab.textContent=text
+   pressed(tab,key===overview.taskTab)
+ }
+ card.querySelector('.hd-count').textContent=`(${count})`
+ card.querySelector('[data-a=ovJump]').dataset.v=jump
+ const list=card.querySelector('.prio-list')
+ list.innerHTML=rows
+ list.scrollTop=0
+ const more=card.querySelector('.priority-more')
+ if(expand&&more.firstElementChild)more.firstElementChild.textContent=expand
+ else more.innerHTML=expand?btn('ovTaskExpand',expand,'','link'):''
+}
+
 function dashboard(){
  if(role==='guest')return guestHome()
  const sc=ovScope()
@@ -6012,38 +6096,7 @@ function dashboard(){
    </div>
  </section>`
 
- // 5. Below-the-Fold Left: Priority Deadlines (Compact Top 5 + Color Urgency Strip)
- const allUrgent=sc.tasks.filter(t=>priorityMatches(t,'all')&&(!overview.taskMine||assignedToMe(t)))
- const filteredTasks=allUrgent.filter(t=>priorityMatches(t,overview.taskTab))
- const taskTabs=[
-   ['all','Tất cả',allUrgent.length],
-   ['overdue','Quá hạn',allUrgent.filter(t=>t.due<TODAY).length],
-   ['today','Hôm nay',allUrgent.filter(t=>t.due===TODAY).length],
-   ['next30','+1..+30 ngày',allUrgent.filter(t=>inNext30Only(t.due)).length],
-   ['maint','Duy trì / gia hạn',allUrgent.filter(t=>t.taskKind==='grant').length]
- ]
- const priorityBlock=`<section class="card-box">
-   <div class="between wrap-gap">
-     <h2>Việc cần ưu tiên <span class="hd-count">(${filteredTasks.length})</span></h2>
-     <div class="row">
-       <button type="button" data-a="ovTaskMine" class="chip ${overview.taskMine?'on':''}">Tôi phụ trách</button>
-       ${btn('ovJump','Mở bảng việc →',JSON.stringify(['tasks',{...bf,priority:overview.taskTab,mine:overview.taskMine?'1':''}]),'link')}
-     </div>
-   </div>
-   <div class="pill-strip compact-strip">
-     ${taskTabs.map(([k,lbl,cnt])=>btn('ovTaskTab',`${lbl} (${cnt})`,k,'chip '+(overview.taskTab===k?'on':''))).join('')}
-   </div>
-   <div class="prio-list">
-     ${(overview.taskExpand?filteredTasks:filteredTasks.slice(0,5)).map(t=>{
-       const uCls=t.due<TODAY?'p-over':t.due===TODAY?'p-today':'p-soon'
-       return `<div class="prio-row ${uCls}">
-       <div class="prio-date"><b class="${dueClass(t.due)}">${fmt(t.due)}</b><span class="prio-due-pill ${uCls}">${e(dueText(t.due))}</span></div>
-       <div class="prio-main"><b>${e(t.action)}</b>${small(`${t.code} · ${t.responsible||t.owner||'—'} · ${t.why}`)}</div>
-       <div class="row prio-acts">${btn('open','Xem nhanh',t.id,'btn-sm plain qv-hover-btn')}${btn('openFull','Mở →',t.id,'btn-sm ghost-link')}</div>
-     </div>`}).join('')||empty('Không có công việc đến hạn trong nhóm này.')}
-   </div>
-   ${filteredTasks.length>5?`<div class="mt-8">${btn('ovTaskExpand',overview.taskExpand?'Thu gọn danh sách ↑':`Xem đủ ${filteredTasks.length} việc ↓`,'','link')}</div>`:''}
- </section>`
+ const priorityBlock=renderPriorityCard(sc,bf)
 
  // 6. Below-the-Fold Right: Backlog & Annual Target (with Progress Bar) + Period Comparison
  const yr=TODAY.slice(0,4)
@@ -7892,9 +7945,9 @@ function dispatch(key,v,b){
  case 'toggleMobileFilters':
    filters.mobileOpen=!filters.mobileOpen;return draw()
  case 'ovClear':overview.unitId='';overview.typeCode='';overview.flow='';return draw()
- case 'ovTaskTab':overview.taskTab=v;return draw()
- case 'ovTaskMine':overview.taskMine=!overview.taskMine;return draw()
- case 'ovTaskExpand':overview.taskExpand=!overview.taskExpand;return draw()
+ case 'ovTaskTab':if(overview.taskTab===v)return; overview.taskTab=v;return refreshPriorityCard()
+ case 'ovTaskMine':overview.taskMine=!overview.taskMine;return refreshPriorityCard()
+ case 'ovTaskExpand':overview.taskExpand=!overview.taskExpand;return refreshPriorityCard()
  case 'ovVisualTab':overview.visualTab=v;return draw()
  case 'scrollReport':{
    const el=$('#overviewReportSection')
