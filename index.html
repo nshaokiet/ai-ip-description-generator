@@ -1667,6 +1667,24 @@ dialog::backdrop{background:rgba(23,43,66,0.32);backdrop-filter:blur(6px);-webki
 .ai-check-grid>div{padding:9px 11px;border-radius:10px;background:#fff;border:1px solid rgba(14,23,38,0.06)}
 .ai-check-grid b{display:block;font-size:13.2px;color:var(--ink);margin-top:2px}
 
+/* IP Type Badges — 1-to-1 Color Match with Overview "Cơ cấu loại tài sản" Donut Chart (AA+ Contrast) */
+.tag.tp-tag{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;font-weight:600}
+.tag.tp-tag::before{content:"";width:7px;height:7px;border-radius:99px;flex:none;background:currentColor}
+.tag.tp-SC{background:#EBF3FD;color:#004B91;border-color:rgba(0,84,162,0.18)}
+.tag.tp-SC::before{background:#0054A2}
+.tag.tp-GPHI{background:#E6F6FD;color:#006594;border-color:rgba(0,149,212,0.22)}
+.tag.tp-GPHI::before{background:#0095D4}
+.tag.tp-KDCN{background:#FFF1E8;color:#9A3B08;border-color:rgba(239,101,36,0.22)}
+.tag.tp-KDCN::before{background:#EF6524}
+.tag.tp-NH{background:#EAEFF5;color:#1E293B;border-color:rgba(51,65,85,0.22)}
+.tag.tp-NH::before{background:#334155}
+.tag.tp-QTG{background:#F1F5F9;color:#475569;border-color:rgba(100,116,139,0.24)}
+.tag.tp-QTG::before{background:#64748B}
+.tag.tp-GCT{background:#E7F7F0;color:#0F5C38;border-color:rgba(21,115,71,0.22)}
+.tag.tp-GCT::before{background:#157347}
+.tag.tp-BMKD{background:#F4F6F8;color:#475569;border-color:rgba(148,163,184,0.28)}
+.tag.tp-BMKD::before{background:#94A3B8}
+
 /* ==================== RESPONSIVE BREAKPOINTS (1920 -> 1280 -> 768 -> 390 -> 260) ==================== */
 @media(max-width:1420px){
  #top .search-box{width:170px}
@@ -4493,6 +4511,7 @@ const wbtn=(...args)=>writable()?btn(...args):''
 const opt=(map,value)=>entries(map).map(([k,v])=>`<option value="${e(k)}" ${String(value??'')===String(k)?'selected':''}>${e(v)}</option>`).join('')
 const choices=arr=>Object.fromEntries([...new Set(arr.filter(Boolean))].map(x=>[x,x]))
 const tag=(label,cls='')=>`<span class="tag ${cls}">${e(label)}</span>`
+const typeTag=code=>tag(typeNames[code]||code,'tp-tag tp-'+(code||'SC'))
 const small=t=>`<small>${e(t||'')}</small>`
 const empty=(s='Chưa có dữ liệu phù hợp với điều kiện lọc hiện tại')=>`<div class="empty">${e(s)}</div>`
 const link=x=>x?btn('open',e(x.code),x.id,'link code'):'—'
@@ -4947,7 +4966,7 @@ function toolbar(k,rows){
  if(filters.reconcileOnly==='1')activeTags.push(tag('Văn bằng cần đối chiếu','amber-tag'))
  if(filters.openOnly==='open')activeTags.push(tag('Đơn đang mở'))
  if(filters.unitId)activeTags.push(tag(by(db.units,filters.unitId)?.name||filters.unitId))
- if(filters.typeCode)activeTags.push(tag(typeNames[filters.typeCode]||filters.typeCode))
+ if(filters.typeCode)activeTags.push(typeTag(filters.typeCode))
  if(filters.stageId)activeTags.push(tag('Giai đoạn: '+(SEMANTIC_STAGES.find(s=>s.id===filters.stageId)?.name||filters.stageId)))
  for(const key of keys(fNames))if(filters[key])activeTags.push(tag(fNames[key]+': '+filters[key]))
  const activeSecondaryCount=[filters.mine==='1',filters.from,filters.to,filters.sort,...keys(fNames).map(fk=>filters[fk])].filter(Boolean).length
@@ -5058,7 +5077,7 @@ const cells={
  assets:a=>[
    `<span class="nw">${fullLink(a)}</span>${a.alias?small('Mã cũ: '+a.alias):''}`,
    `<div class="title">${e(a.title)}</div>`,
-   tag(typeNames[a.type]||a.type),
+   typeTag(a.type),
    e(unit(a)),
    e(a.authors||'—'),
    e(a.owners||unit(a)),
@@ -5157,7 +5176,7 @@ function listPage(){
  const mainTbl=role==='guest'&&k==='apps'
    ?table(['Số đơn','Tài sản','Tên tài sản','Nơi nộp','Ngày công bố','Tình trạng'],rows,x=>[link(x),assLink(x),e(asset(x).title),e(x.jurisdiction),fmt(x.pubDate),appStatusBadge(x)])
    :role==='guest'&&k==='assets'
-   ?table(['Chi tiết','Tên tài sản','Loại','Đơn vị','Tác giả','Chủ sở hữu','Số đơn','Số văn bằng'],rows,a=>[link(a),`<div class="title">${e(a.title)}</div>`,e(typeNames[a.type]),e(unit(a)),e(a.authors),e(a.owners),related(a).length,certs(a).length])
+   ?table(['Chi tiết','Tên tài sản','Loại','Đơn vị','Tác giả','Chủ sở hữu','Số đơn','Số văn bằng'],rows,a=>[link(a),`<div class="title">${e(a.title)}</div>`,typeTag(a.type),e(unit(a)),e(a.authors),e(a.owners),related(a).length,certs(a).length])
    :role==='guest'&&k==='grants'
    ?table(guestGrantsCols,rows,g=>[`<b class="mono">${e(g.certNo)}</b>`,e(asset(g).title),e(g.jurisdiction),fmt(g.grantDate),fmt(g.pubDate),fmt(g.expiryDate),grantStatus(g)])
    :page==='jam'?buildJamTable(rows)
@@ -5298,7 +5317,7 @@ function fullAssetDossier(a,backBtn){
  const allLogs=db.logs.filter(l=>[a,...ps,...gs].some(o=>o.id===l.target)).slice().reverse()
 
  return `<div class="dossier-bar between">
-   <div class="row">${backBtn}<span class="crumb-sep">/</span><span class="mono">${btn('copyCode',e(a.code),a.code,'link code')}</span>${a.alias?tag('Mã cũ: '+a.alias,'grey'):''}${tag(typeNames[a.type]||a.type)}${tag(unit(a),'grey')}</div>
+   <div class="row">${backBtn}<span class="crumb-sep">/</span><span class="mono">${btn('copyCode',e(a.code),a.code,'link code')}</span>${a.alias?tag('Mã cũ: '+a.alias,'grey'):''}${typeTag(a.type)}${tag(unit(a),'grey')}</div>
    <div class="row">
      ${role!=='guest'&&['SC','GPHI'].includes(a.type)?btn('aiOpenAsset','✦ Dự thảo AI-IP',a.id,'btn-sm tint-blue'):''}
      ${wbtn('asset','Sửa tài sản',a.id,'btn-sm')}
