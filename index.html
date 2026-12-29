@@ -1309,44 +1309,49 @@ small,.hint{font-size:12px;line-height:18px;color:var(--ink-3)}
 
 .pill-strip{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:10px 16px 0}
 .compact-strip{
- padding:3px;margin:10px 0 6px;background:#F1F4F8;border-radius:10px;
+ padding:2px;margin:7px 0 6px;background:#F1F4F8;border-radius:9px;
  display:inline-flex;flex-wrap:wrap;gap:2px;width:fit-content;max-width:100%
 }
 .chip{
  border:1px solid rgba(14,23,38,0.09);background:#fff;color:var(--ink-2);
- border-radius:99px;padding:4px 11px;font-size:11.8px;font-weight:550;box-shadow:none;white-space:nowrap;flex:none
+ border-radius:99px;padding:4px 10px;font-size:11.6px;font-weight:550;box-shadow:none;white-space:nowrap;flex:none
 }
 .chip.on,.chip:hover{background:var(--vih-blue-tint);color:var(--vih-blue);border-color:rgba(0,84,162,0.22)}
-.compact-strip .chip{border:0;background:transparent;border-radius:8px;padding:4.5px 10px;color:var(--ink-3)}
+.compact-strip .chip{border:0;background:transparent;border-radius:7px;padding:3.5px 8.5px;font-size:11.4px;color:var(--ink-3)}
 .compact-strip .chip:hover{color:var(--ink);background:rgba(255,255,255,0.6)}
 .compact-strip .chip.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(14,23,38,0.08)}
 
-/* Reserve space by scope, not by active tab. Only the task rows scroll. */
+/* Reserve space by scope, not by active tab. Compact 2-line rows fit all 5 cleanly without clipping. */
 #priorityCard .compact-strip .chip{font-weight:600;font-variant-numeric:tabular-nums}
 #priorityCard .hd-count{display:inline-block;min-width:4ch;font-variant-numeric:tabular-nums}
 .priority-results{
  display:grid;grid-template-rows:minmax(0,1fr) auto;
- height:clamp(96px,calc(var(--priority-rows) * 86px + 30px),max(240px,52vh))
+ height:clamp(84px,calc(var(--priority-rows) * 50px + 30px),max(260px,44vh))
 }
-.priority-results .prio-list{overflow-y:auto;scrollbar-gutter:stable}
+.priority-results .prio-list{overflow-y:auto;scrollbar-width:thin;scrollbar-gutter:stable}
 .priority-results .prio-row{flex:none}
-.priority-more:not(:empty){padding-top:6px}
+.priority-more:not(:empty){padding-top:5px}
 @media(max-width:680px){
- .priority-results{height:clamp(120px,calc(var(--priority-rows) * 165px + 30px),max(240px,50vh))}
+ .priority-results{height:clamp(110px,calc(var(--priority-rows) * 108px + 28px),max(220px,44vh))}
 }
-.prio-list{display:flex;flex-direction:column;gap:4px}
-.prio-row{display:grid;grid-template-columns:104px minmax(0,1fr) auto;align-items:center;gap:10px;padding:7px 9px 7px 11px;border:1px solid transparent;border-bottom:1px solid var(--line);border-left:3px solid transparent;border-radius:8px;transition:background var(--dur-fast) var(--ease-out),border-color var(--dur-fast)}
+.prio-list{display:flex;flex-direction:column;gap:2px}
+.prio-row{display:grid;grid-template-columns:86px minmax(0,1fr) auto;align-items:center;gap:8px;padding:5px 6px 5px 9px;border:1px solid transparent;border-bottom:1px solid var(--line);border-left:3px solid transparent;border-radius:7px;transition:background var(--dur-fast) var(--ease-out),border-color var(--dur-fast)}
 .prio-row.p-over{border-left-color:var(--st-err-dot)}
 .prio-row.p-today{border-left-color:var(--vih-orange)}
 .prio-row.p-soon{border-left-color:var(--vih-sky)}
 .prio-row:hover{background:#F4F8FE;border-color:#DCE8F5}
 .prio-row:last-child{border-bottom:1px solid transparent}
-.prio-date{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
-.prio-due-pill{display:inline-block;padding:1.5px 7px;border-radius:99px;font-size:11px;font-weight:650;line-height:15px;white-space:nowrap}
+.prio-date{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.prio-date b{font-size:11.8px;line-height:14px}
+.prio-due-pill{display:inline-block;padding:1px 6px;border-radius:99px;font-size:10.2px;font-weight:650;line-height:14px;white-space:nowrap}
 .prio-due-pill.p-over{background:var(--st-err-bg);color:var(--st-err-fg)}
 .prio-due-pill.p-today{background:var(--st-act-bg);color:var(--st-act-fg)}
 .prio-due-pill.p-soon{background:var(--st-wait-bg);color:var(--st-wait-fg)}
-.prio-main b{display:block;font-size:13.2px;font-weight:600;color:var(--ink);line-height:1.35}
+.prio-main{min-width:0;display:flex;flex-direction:column;gap:1px}
+.prio-main b{display:block;font-size:12.4px;line-height:17px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prio-main small{display:block;font-size:11.2px;line-height:15px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prio-acts{gap:2px;flex:none}
+.prio-acts .btn-sm{padding:3px 7px;min-height:26px;font-size:11.4px;border-radius:7px}
 .prio-acts .qv-hover-btn{opacity:0.68;transition:opacity var(--dur-fast) var(--ease-out)}
 .prio-row:hover .prio-acts .qv-hover-btn,.prio-acts .qv-hover-btn:focus-visible{opacity:1}
 
@@ -5848,9 +5853,10 @@ function priorityView(sc,bf){
  ]
  const rows=(overview.taskExpand?filteredTasks:filteredTasks.slice(0,5)).map(t=>{
        const uCls=t.due<TODAY?'p-over':t.due===TODAY?'p-today':'p-soon'
+       const metaTxt=`${t.code} · ${t.responsible||t.owner||'—'} · ${t.why}`
        return `<div class="prio-row ${uCls}">
        <div class="prio-date"><b class="${dueClass(t.due)}">${fmt(t.due)}</b><span class="prio-due-pill ${uCls}">${e(dueText(t.due))}</span></div>
-       <div class="prio-main"><b>${e(t.action)}</b>${small(`${t.code} · ${t.responsible||t.owner||'—'} · ${t.why}`)}</div>
+       <div class="prio-main" title="${e(t.action+' — '+metaTxt)}"><b>${e(t.action)}</b>${small(metaTxt)}</div>
        <div class="row prio-acts">${btn('open','Xem nhanh',t.id,'btn-sm plain qv-hover-btn')}${btn('openFull','Mở →',t.id,'btn-sm ghost-link')}</div>
      </div>`}).join('')||empty('Không có công việc đến hạn trong nhóm này.')
  const count=filteredTasks.length
