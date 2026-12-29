@@ -960,6 +960,8 @@ body.mini .sb-mod-switch{display:none!important}
  background:#F1F5F9;color:#475569;border:1px solid #E2E8F0
 }
 .np-ico.urg{background:#FFF3EB;color:#C2410C;border-color:#FED7AA}
+.np-ico.warn{background:#FEF9E7;color:#9A4E00;border-color:#FDE68A}
+.np-ico.act{background:#EAF3FF;color:#0054A2;border-color:#CBE0FA;border-radius:99px;font:700 10.5px/1 var(--mono)}
 .np-ico.soon{background:#EFF6FF;color:#0054A2;border-color:#DBEAFE}
 .np-ico i{width:15px;height:15px}
 .np-body{min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -4551,7 +4553,8 @@ function shell(){
  document.body.className=[collapsed||leader?'mini':'',leader?'leader':'',reduced?'reduced':''].filter(Boolean).join(' ')
  $('#menu').innerHTML=icon('menu')
  $('#menu').setAttribute('aria-expanded',String(!matchMedia('(max-width:960px)').matches&&!collapsed))
- const unread=role==='guest'?0:tasks().filter(t=>t.due&&t.due<=addDaysIso(TODAY,30)&&!seenNotices.has(noticeKey(t))).length
+ const feed=role==='guest'?[]:notifFeed()
+ const unread=feed.filter(n=>!seenNotices.has(n.key)).length
  const quickMenu=writable()?`<details class="dd-menu" id="quickAddMenu"><summary class="primary dd-sum">${icon('plus')}<span>Tạo mới</span></summary><div class="dd-panel">
    ${btn('asset','Tài sản trí tuệ mới','','dd-item')}
    ${btn('app','Đơn đăng ký mới','','dd-item')}
@@ -4582,8 +4585,8 @@ function shell(){
  const acctMenu=acctItems.length?`<details class="dd-menu" id="acctMenu"><summary class="acct-sum" aria-label="Menu tài khoản và quản trị">${icon('settings')}<span>${role==='admin'?'Quản trị':'Tiện ích'} ▾</span></summary><div class="dd-panel right">${acctItems.join('')}</div></details>`:''
 
  const bellBlock=role==='guest'?'':`<div class="notif-wrap">
-   ${btn('alerts',icon('bell')+(unread?`<sup>${unread}</sup>`:''),'','icon'+(notifOpen?' notif-open':''),`id="bellBtn" aria-label="Nhắc việc đến hạn" aria-expanded="${notifOpen}" aria-haspopup="dialog"`)}
-   ${notifOpen?`<div id="notifPop" class="notif-pop" role="dialog" aria-label="Thông báo nhắc việc đến hạn">${renderNotifPopover()}</div>`:''}
+   ${btn('alerts',icon('bell')+(unread?`<sup>${unread}</sup>`:''),'','icon'+(notifOpen?' notif-open':''),`id="bellBtn" aria-label="Thông báo và hoạt động gần đây" aria-expanded="${notifOpen}" aria-haspopup="dialog"`)}
+   ${notifOpen?`<div id="notifPop" class="notif-pop" role="dialog" aria-label="Thông báo và hoạt động gần đây">${renderNotifPopover(feed)}</div>`:''}
  </div>`
  $('#top').innerHTML=
    btn('find',icon('find')+'<span class="search-inp">Tìm kiếm hồ sơ…</span><kbd>⌘K</kbd>','','search-box','aria-label="Tìm kiếm toàn hệ thống"')+
@@ -4638,68 +4641,143 @@ function shell(){
  document.querySelectorAll('#modNav .mod-btn').forEach(b=>b.classList.toggle('active',b.dataset.v===activePlatformMod))
 }
 
-function renderNotifPopover(){
- const items=notices()
- const overItems=items.filter(t=>t.due<TODAY)
- const todayItems=items.filter(t=>t.due===TODAY)
- const soonItems=items.filter(t=>t.due>TODAY)
- const unreadItems=items.filter(t=>!seenNotices.has(noticeKey(t)))
+function notifFeed(){
+ const out=[]
+ // 1. Hôm nay: chỉ các mốc đến hạn trong đúng ngày hôm nay (không lặp 13 dòng quá hạn của Việc cần ưu tiên)
+ for(const t of tasks().filter(x=>x.due===TODAY)){
+   out.push({
+     key:'today:'+noticeKey(t),
+     kind:'today',
+     ico:'alert',
+     title:t.action,
+     meta:`${t.code} · ${t.responsible||t.owner||'—'} · Hôm nay`,
+     act:'record',
+     target:t.id
+   })
+ }
+ // 2. Cảnh báo hệ thống & đối chiếu dữ liệu (không trùng danh sách hạn xử lý)
+ for(const g of db.grants){
+   const issue=grantReconciliationIssue(db,g)||grantProblem(db,g,g.id)
+   if(issue)out.push({
+     key:'reconcile:'+g.id,
+     kind:'alert',
+     ico:'award',
+     title:`Cần đối chiếu hồ sơ gốc ${g.code}`,
+     meta:`${issue}`,
+     act:'record',
+     target:g.id
+   })
+ }
+ const unclassBl=db.apps.filter(p=>p.backlog==='Chưa lọc')
+ if(unclassBl.length){
+   out.push({
+     key:'bl_unclass:'+unclassBl.length,
+     kind:'alert',
+     ico:'archive',
+     title:`${unclassBl.length} đơn tồn đọng chưa lọc`,
+     meta:`Đơn tồn đọng · Cần xác định hướng xử lý tiếp hoặc dừng`,
+     act:'nav',
+     target:JSON.stringify(['backlog',{backlog:'Chưa lọc'}])
+   })
+ }
+ const unregAssets=db.assets.filter(a=>!related(a).length&&!certs(a).length)
+ if(unregAssets.length){
+   out.push({
+     key:'unreg_assets:'+unregAssets.length,
+     kind:'alert',
+     ico:'layers',
+     title:`${unregAssets.length} tài sản SHTT chưa lập đơn đăng ký`,
+     meta:`Tài sản trí tuệ · Có thể mở đơn trực tiếp từ danh mục`,
+     act:'nav',
+     target:JSON.stringify(['assets',{regState:'Chưa đăng ký'}])
+   })
+ }
+ // 3. Hoạt động & Nhật ký thay đổi gần đây (từ db.logs, mới nhất lên đầu)
+ for(const l of db.logs.slice(-8).reverse()){
+   const actorName=l.actor||l.role||'Hệ thống'
+   const init=actorName.split(/\s+/).slice(-2).map(w=>w[0]).join('').toUpperCase().slice(0,2)||'HT'
+   const atTxt=(l.at||'').replace('T',' ').slice(0,16)
+   const recObj=l.target&&entity(l.target)?entity(l.target):[...db.assets,...db.apps,...db.grants].find(r=>r.code===l.entity||r.legacyCode===l.entity)
+   out.push({
+     key:'log:'+l.id,
+     kind:'activity',
+     ico:'avatar',
+     init,
+     title:`${l.action}${l.entity?' · '+l.entity:''}`,
+     meta:`${actorName}${atTxt?' · '+atTxt:''}${l.detail?' · '+l.detail:''}`,
+     act:recObj?'record':(role==='admin'?'nav':'none'),
+     target:recObj?recObj.id:(role==='admin'?JSON.stringify(['logs',{}]):'')
+   })
+ }
+ return out
+}
+
+function renderNotifPopover(feed=notifFeed()){
+ const todayItems=feed.filter(n=>n.kind==='today')
+ const alertItems=feed.filter(n=>n.kind==='alert')
+ const actItems=feed.filter(n=>n.kind==='activity')
+ const unreadItems=feed.filter(n=>!seenNotices.has(n.key))
  const tabs=[
-   ['all','Tất cả',items.length],
-   ['overdue','Quá hạn',overItems.length],
+   ['all','Tất cả',feed.length],
    ['today','Hôm nay',todayItems.length],
-   ['soon','Sắp hạn',soonItems.length]
+   ['alert','Cảnh báo',alertItems.length],
+   ['activity','Hoạt động',actItems.length]
  ]
- const shown=notifTab==='overdue'?overItems:notifTab==='today'?todayItems:notifTab==='soon'?soonItems:items
- const urgentCount=overItems.length+todayItems.length
+ if(!['all','today','alert','activity'].includes(notifTab))notifTab='all'
+ const shown=notifTab==='today'?todayItems:notifTab==='alert'?alertItems:notifTab==='activity'?actItems:feed
+ const urgentCount=todayItems.length+alertItems.length
  const totalSegs=8
- const urgentSegs=items.length?Math.min(totalSegs,Math.max(urgentCount?1:0,Math.round(totalSegs*urgentCount/items.length))):0
- const soonSegs=items.length?Math.max(0,totalSegs-urgentSegs):0
- const segHtml=`${'<i class="np-seg-u"></i>'.repeat(urgentSegs)}${'<i class="np-seg-s"></i>'.repeat(soonSegs)}`
- const renderRow=t=>{
-   const key=noticeKey(t), isUnread=!seenNotices.has(key), isUrgent=t.due<=TODAY
-   return `<button type="button" class="np-row${isUnread?' unread':''}" data-a="notifOpen" data-v="${e(t.id+'|'+key)}">
-     <span class="np-ico ${isUrgent?'urg':'soon'}" aria-hidden="true">${icon(isUrgent?'alert':'clock')}</span>
+ const urgentSegs=feed.length?Math.min(totalSegs,Math.max(urgentCount?1:0,Math.round(totalSegs*urgentCount/feed.length))):0
+ const actSegs=feed.length?Math.max(0,totalSegs-urgentSegs):0
+ const segHtml=`${'<i class="np-seg-u"></i>'.repeat(urgentSegs)}${'<i class="np-seg-s"></i>'.repeat(actSegs)}`
+ const renderRow=n=>{
+   const isUnread=!seenNotices.has(n.key)
+   const icoHtml=n.ico==='avatar'
+     ?`<span class="np-ico act" aria-hidden="true">${e(n.init)}</span>`
+     :`<span class="np-ico ${n.kind==='today'?'urg':'warn'}" aria-hidden="true">${icon(n.ico)}</span>`
+   const payload=JSON.stringify({key:n.key,act:n.act,target:n.target})
+   return `<button type="button" class="np-row${isUnread?' unread':''}" data-a="notifOpen" data-v="${e(payload)}">
+     ${icoHtml}
      <span class="np-body">
-       <b>${e(t.action)}</b>
-       <small>${e(t.code)} · ${e(t.responsible||t.owner||'—')} · ${e(dueText(t.due))}</small>
+       <b>${e(n.title)}</b>
+       <small>${e(n.meta)}</small>
      </span>
      ${isUnread?'<span class="np-dot" aria-label="Chưa đọc"></span>':''}
    </button>`
  }
- const groupUrg=shown.filter(t=>t.due<=TODAY)
- const groupSoon=shown.filter(t=>t.due>TODAY)
+ const groupAlert=shown.filter(n=>n.kind!=='activity')
+ const groupAct=shown.filter(n=>n.kind==='activity')
  return `<div class="np-head">
    <div class="np-title-wrap">
-     <h3>Nhắc việc</h3>
+     <h3>Thông báo</h3>
      <span class="np-badge${unreadItems.length?'':' zero'}">${unreadItems.length}</span>
    </div>
    ${unreadItems.length?btn('seenAll','Đánh dấu đã đọc','','np-mark-all'):'<span class="np-all-read">Đã đọc hết</span>'}
  </div>
- <div class="np-tabs" role="tablist" aria-label="Lọc nhắc việc">
+ <div class="np-tabs" role="tablist" aria-label="Lọc thông báo">
    ${tabs.map(([k,lbl,cnt])=>`<button type="button" role="tab" aria-selected="${notifTab===k}" data-a="notifTab" data-v="${k}" class="np-tab${notifTab===k?' active':''}">${lbl}<span>${cnt}</span></button>`).join('')}
  </div>
  ${urgentCount?`<div class="np-hero">
    <div class="np-hero-top">
      <div>
-       <b>${urgentCount} việc cần xử lý ngay</b>
-       <small>${overItems.length} quá hạn · ${todayItems.length} đến hạn hôm nay</small>
+       <b>${todayItems.length?`${todayItems.length} việc đến hạn hôm nay`:`${alertItems.length} cảnh báo cần lưu ý`}</b>
+       <small>${todayItems.length} đến hạn hôm nay · ${alertItems.length} cảnh báo dữ liệu</small>
      </div>
      ${btn('notifReview','Xem ngay','','np-review-btn')}
    </div>
    <div class="np-segs" aria-hidden="true">${segHtml}</div>
    <div class="np-hero-leg">
-     <span><b class="u">${urgentCount} quá hạn / hôm nay</b></span>
-     <span>${soonItems.length} việc trong 30 ngày tới</span>
+     <span><b class="u">${urgentCount} cảnh báo &amp; hôm nay</b></span>
+     <span>${actItems.length} hoạt động gần đây</span>
    </div>
  </div>`:''}
  <div class="np-list">
-   ${groupUrg.length?`<div class="np-grp-lbl">QUÁ HẠN &amp; HÔM NAY</div>${groupUrg.map(renderRow).join('')}`:''}
-   ${groupSoon.length?`<div class="np-grp-lbl">TRONG 30 NGÀY TỚI</div>${groupSoon.map(renderRow).join('')}`:''}
-   ${!shown.length?`<div class="np-empty">Không có nhắc việc nào trong mục này.</div>`:''}
+   ${groupAlert.length?`<div class="np-grp-lbl">CẦN CHÚ Ý HÔM NAY &amp; CẢNH BÁO</div>${groupAlert.map(renderRow).join('')}`:''}
+   ${groupAct.length?`<div class="np-grp-lbl">HOẠT ĐỘNG GẦN ĐÂY</div>${groupAct.map(renderRow).join('')}`:''}
+   ${!shown.length?`<div class="np-empty">Không có thông báo nào trong mục này.</div>`:''}
  </div>
  <div class="np-foot">
-   ${btn('notifReview','Mở toàn bộ danh sách nhắc việc →','','np-foot-btn')}
+   ${btn('notifReview','Mở toàn bộ bảng việc theo hạn →','all','np-foot-btn')}
  </div>`
 }
 
@@ -7828,17 +7906,17 @@ function dispatch(key,v,b){
  }
  case 'alerts':return showAlerts()
  case 'notifTab':notifTab=v;shell();return
- case 'notifReview':notifOpen=false;return go('tasks')
+ case 'notifReview':notifOpen=false;return go('tasks',v==='all'?{}:{priority:'today'})
  case 'notifOpen':{
-   const [id,...rest]=v.split('|')
-   const nk=rest.join('|')
-   if(nk)seenNotices.add(nk)
+   const item=JSON.parse(v)
+   if(item.key)seenNotices.add(item.key)
    notifOpen=false
-   return openFullRecord(id)
+   if(item.act==='record'&&item.target&&entity(item.target))return openFullRecord(item.target)
+   if(item.act==='nav'&&item.target){const [k,f]=JSON.parse(item.target);return go(k,f||{})}
+   shell();return
  }
  case 'seen':case 'seenAll':{
-   const items=notices()
-   for(const t of items)if(key==='seenAll'||noticeKey(t)===v)seenNotices.add(noticeKey(t))
+   for(const n of notifFeed())if(key==='seenAll'||n.key===v)seenNotices.add(n.key)
    shell();return
  }
  case 'pdf':case 'viewPDF':{
