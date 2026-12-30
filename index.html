@@ -5924,7 +5924,6 @@ function priorityView(sc,bf){
    ['all','Tất cả',allUrgent.length],
    ['overdue','Quá hạn',allUrgent.filter(t=>t.due<TODAY).length],
    ['today','Hôm nay',allUrgent.filter(t=>t.due===TODAY).length],
-   ['next30','+1..+30 ngày',allUrgent.filter(t=>inNext30Only(t.due)).length],
    ['maint','Duy trì / gia hạn',allUrgent.filter(t=>t.taskKind==='grant').length]
  ]
  const rows=(overview.taskExpand?filteredTasks:filteredTasks.slice(0,5)).map(t=>{
