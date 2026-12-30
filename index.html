@@ -5935,23 +5935,23 @@ function fullGrantDossier(g,backBtn){
 
  <div class="g2-dossier">
    <section class="card-box">
-     <h2>Thông tin văn bằng (Chuẩn mã INID · Tách Công bố đơn &amp; Công bố bằng)</h2>
+     <div class="between"><h2>Thông tin chi tiết văn bằng</h2>${wbtn('grantEdit','Sửa thông tin',g.id,'btn-sm')}</div>
      ${kv({
        'Mã văn bằng nội bộ':g.code,
-       'Số văn bằng chính thức (11)':g.certNo||'Chưa cập nhật',
-       'Nơi cấp & Ngày cấp':`${g.jurisdiction} · ${fmt(g.grantDate)}`,
-       'Công bố VĂN BẰNG (45)':(g.pubDate?fmt(g.pubDate):'Chưa cập nhật')+(g.pubNo?' · Công báo bằng số '+g.pubNo:''),
        'Mã tài sản liên kết':rawHtml(fullLink(a,a.code+' · '+a.title)),
        'Mã đơn đăng ký gốc':p?rawHtml(fullLink(p,p.code)):'Văn bằng lịch sử (nhập trực tiếp từ bằng cũ)',
+       'Số văn bằng chính thức (11)':g.certNo||'Chưa cập nhật',
+       'Nơi cấp & Ngày cấp':`${g.jurisdiction} · ${fmt(g.grantDate)}`,
+       'Công bố văn bằng (45)':(g.pubDate?fmt(g.pubDate):'Chưa cập nhật')+(g.pubNo?' · Công báo bằng số '+g.pubNo:''),
        'Số đơn (21) & Ngày nộp (22)':p?`${p.appNo||'Chưa có số'} · ${fmt(p.fileDate)}`:(g.legacyFileDate?`Lịch sử · Ngày nộp ${fmt(g.legacyFileDate)}`:'Không có hồ sơ đơn'),
-       'Công bố ĐƠN (43)':p?((p.pubDate?fmt(p.pubDate):'—')+(p.pubNo?' · Công báo đơn số '+p.pubNo:'')):'—',
+       'Công bố đơn (43)':p?((p.pubDate?fmt(p.pubDate):'—')+(p.pubNo?' · Công báo đơn số '+p.pubNo:'')):'—',
        'Phân loại (51 / 511)':p?.classification||'—',
        'Chủ văn bằng (73)':a.owners||unit(a),
        'Tác giả (72)':a.authors||'—',
        'Đại diện SHCN (74)':p?.agent?p.agent:'Tự nộp / Nội bộ',
        'Số năm đã đóng / Lần gia hạn':`${g.paidYears} năm · ${g.renewalsUsed} lần gia hạn`,
        'Ghi chú văn bằng':g.notes||'—'
-     })}
+     },'facts-right')}
    </section>
    <section class="card-box">
      <div class="between"><h2>Kỳ duy trì & Lịch sử sau cấp</h2>${wbtn('post','+ Ghi diễn biến',g.id,'btn-sm')}</div>
