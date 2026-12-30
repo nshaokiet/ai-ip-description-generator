@@ -1420,6 +1420,11 @@ small,.hint{font-size:12px;line-height:18px;color:var(--ink-3)}
 .mini-tbl{width:100%;border-collapse:collapse;font-size:12.2px;overflow-wrap:normal}
 .mini-tbl th,.mini-tbl td{padding:7px 8px;border-bottom:1px solid rgba(14,23,38,0.06);vertical-align:top}
 .mini-tbl th{background:#FAFBFD;font-size:10.5px;text-transform:uppercase;color:var(--ink-3);white-space:normal}
+.fee-tbl-wrap{margin-top:8px;overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.fee-tbl th{font-size:11px;font-weight:650;letter-spacing:.03em;padding:8px 10px;background:#F8FAFC;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.fee-tbl td{padding:8px 10px;font-size:12.6px;vertical-align:middle}
+.fee-tbl tbody tr:last-child td{border-bottom:0}
+.fee-tbl th.num,.fee-tbl td.num{text-align:right;white-space:nowrap}
 
 /* ==================== 4 BUSINESS MODULES & AIRY SAAS TABLES ==================== */
 .subpage-tabs{
@@ -5446,7 +5451,7 @@ function fullAssetDossier(a,backBtn){
 
  <details class="card-box"><summary><b>Chi phí (${money(allFees.reduce((n,f)=>n+f.amount,0))}) & Nhật ký thay đổi (${allLogs.length})</b></summary>
    <div class="mt-12 between"><h3>Khoản phí đã ghi nhận</h3>${wbtn('fee','+ Ghi khoản phí',a.id,'btn-sm')}</div>
-   ${allFees.length?allFees.map(f=>`<p>${fmt(f.date)} · <b>${e(f.origin)}</b> · ${e(f.title)} · Chứng từ ${e(f.receipt)} · <b>${money(f.amount)}</b></p>`).join(''):small('Chưa có khoản phí nào.')}
+   ${feeTable(allFees,true)}
    <h3>Nhật ký thay đổi</h3>
    ${allLogs.map(l=>`<p class="log-line"><span class="mono">${e(l.at.replace('T',' ').slice(0,19))}</span> · <b>${e(l.actor||l.role)}</b> · ${e(l.entity)} · ${e(l.action)} ${small(l.detail)}</p>`).join('')||small('Chưa có lịch sử.')}
  </details>`
@@ -5707,6 +5712,10 @@ function fullGrantDossier(g,backBtn){
  </div>`
 }
 
+function feeTable(fees,showOrigin=false){
+ if(!fees.length)return small('Chưa có khoản phí nào.')
+ return `<div class="fee-tbl-wrap"><table class="mini-tbl fee-tbl"><thead><tr><th>Ngày</th><th>Nội dung</th><th>Chứng từ</th><th class="num">Số tiền</th></tr></thead><tbody>${fees.map(f=>`<tr><td class="nw">${fmt(f.date)}</td><td>${e(f.title||'—')}${showOrigin&&f.origin?small(f.origin):''}</td><td><span class="mono nw">${e(f.receipt||'—')}</span></td><td class="num"><b>${money(f.amount)}</b></td></tr>`).join('')}</tbody></table></div>`
+}
 function dossier(x){
  const all=x.title?[x,...related(x),...certs(x)]:[x],fees=all.flatMap(a=>a.fees),docs=all.flatMap(a=>a.docs)
  const logs=db.logs.filter(l=>all.some(a=>a.id===l.target)).slice().reverse()
@@ -5715,7 +5724,7 @@ function dossier(x){
  <div class="between mt-12"><h3>Tài liệu PDF (${docs.length})</h3>${wbtn('file','+ Thêm PDF',x.id,'btn-sm')}</div>
  ${docs.length?`<ul class="doc-list compact">${docs.map(r=>`<li><span class="pdf-badge">PDF</span><div class="doc-main"><b>${e(r.slot||r.name)}</b>${small(r.name+(r.step?' · Bước '+r.step:'')+(r.docDate?' · '+fmt(r.docDate):''))}</div><div class="row">${btn('viewPDF','Xem',r.id,'btn-sm outline')}${btn('pdf','Tải ↓',r.id,'btn-sm')}</div></li>`).join('')}</ul>`:small('Chưa có tài liệu.')}
  <div class="between mt-12"><h3>Chi phí · Tổng ${money(fees.reduce((n,f)=>n+f.amount,0))}</h3>${wbtn('fee','+ Ghi khoản phí',x.id,'btn-sm')}</div>
- ${fees.length?fees.map(f=>`<p>${fmt(f.date)} · ${e(f.title)} · Chứng từ <span class="mono">${e(f.receipt)}</span> · <b>${money(f.amount)}</b></p>`).join(''):small('Chưa có khoản phí.')}
+ ${feeTable(fees,false)}
  <details class="mt-12"><summary><b>Nhật ký thay đổi (${logs.length})</b></summary>${logs.map(l=>`<div class="log-item"><b>${e(l.action)}</b> · ${e(l.actor||l.role)} ${small(l.at.replace('T',' ').slice(0,19)+' · '+l.detail)}</div>`).join('')||small('Chưa có thay đổi.')}</details>`
 }
 
