@@ -1426,6 +1426,23 @@ small,.hint{font-size:12px;line-height:18px;color:var(--ink-3)}
 .fee-tbl tbody tr:last-child td{border-bottom:0}
 .fee-tbl th.num,.fee-tbl td.num{text-align:right;white-space:nowrap}
 
+/* Clean Change Log Timeline Feed */
+.log-fold>summary{cursor:pointer;padding:6px 0;color:var(--ink)}
+.log-tl{list-style:none;margin:10px 0 2px;padding:0 0 0 18px;position:relative;display:flex;flex-direction:column;gap:8px}
+.log-tl::before{content:"";position:absolute;left:5px;top:12px;bottom:12px;width:1.5px;background:#E2E8F0}
+.log-entry{position:relative}
+.log-dot{position:absolute;left:-17px;top:12px;width:9px;height:9px;border-radius:99px;background:#CBD5E1;border:2px solid #FFFFFF;box-shadow:0 0 0 1px #CBD5E1}
+.log-entry.is-latest .log-dot{background:var(--vih-blue);box-shadow:0 0 0 3px rgba(0,84,162,0.16)}
+.log-card{background:#F8FAFC;border:1px solid #E6EEF6;border-radius:10px;padding:8px 11px;display:flex;flex-direction:column;gap:4px}
+.log-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.log-title{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.log-title b{font-size:12.6px;font-weight:650;color:var(--ink);line-height:1.35}
+.log-entity{font-size:10.8px;color:var(--vih-blue);background:#EBF3FD;padding:1.5px 6px;border-radius:6px;white-space:nowrap}
+.log-time{font:500 11.2px/1.2 var(--mono);color:var(--ink-3);white-space:nowrap;flex:none}
+.log-meta{display:flex;flex-direction:column;gap:2px}
+.log-actor{font-size:11.8px;font-weight:550;color:var(--ink-2)}
+.log-detail{font-size:11.8px;color:var(--ink-3);line-height:1.45;overflow-wrap:break-word}
+
 /* ==================== 4 BUSINESS MODULES & AIRY SAAS TABLES ==================== */
 .subpage-tabs{
  display:flex;align-items:center;gap:6px;padding:6px 16px 0;
@@ -5453,7 +5470,7 @@ function fullAssetDossier(a,backBtn){
    <div class="mt-12 between"><h3>Khoản phí đã ghi nhận</h3>${wbtn('fee','+ Ghi khoản phí',a.id,'btn-sm')}</div>
    ${feeTable(allFees,true)}
    <h3>Nhật ký thay đổi</h3>
-   ${allLogs.map(l=>`<p class="log-line"><span class="mono">${e(l.at.replace('T',' ').slice(0,19))}</span> · <b>${e(l.actor||l.role)}</b> · ${e(l.entity)} · ${e(l.action)} ${small(l.detail)}</p>`).join('')||small('Chưa có lịch sử.')}
+   ${logTimeline(allLogs,true)}
  </details>`
 }
 
@@ -5716,6 +5733,28 @@ function feeTable(fees,showOrigin=false){
  if(!fees.length)return small('Chưa có khoản phí nào.')
  return `<div class="fee-tbl-wrap"><table class="mini-tbl fee-tbl"><thead><tr><th>Ngày</th><th>Nội dung</th><th>Chứng từ</th><th class="num">Số tiền</th></tr></thead><tbody>${fees.map(f=>`<tr><td class="nw">${fmt(f.date)}</td><td>${e(f.title||'—')}${showOrigin&&f.origin?small(f.origin):''}</td><td><span class="mono nw">${e(f.receipt||'—')}</span></td><td class="num"><b>${money(f.amount)}</b></td></tr>`).join('')}</tbody></table></div>`
 }
+function logTimeFmt(at){
+ if(!at)return ''
+ const s=String(at).replace('T',' ')
+ const m=s.match(/^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}:\d{2})/)
+ return m?`${m[3]}/${m[2]}/${m[1]} · ${m[4]}`:s.slice(0,16)
+}
+function logTimeline(logs,showEntity=false){
+ if(!logs.length)return small('Chưa có thay đổi.')
+ return `<ul class="log-tl">${logs.map((l,i)=>`<li class="log-entry${i===0?' is-latest':''}">
+   <span class="log-dot" aria-hidden="true"></span>
+   <div class="log-card">
+     <div class="log-head">
+       <div class="log-title"><b>${e(l.action)}</b>${showEntity&&l.entity?`<span class="log-entity mono">${e(l.entity)}</span>`:''}</div>
+       <span class="log-time">${e(logTimeFmt(l.at))}</span>
+     </div>
+     <div class="log-meta">
+       <span class="log-actor">${e(l.actor||l.role)}</span>
+       ${l.detail?`<span class="log-detail">${e(l.detail)}</span>`:''}
+     </div>
+   </div>
+ </li>`).join('')}</ul>`
+}
 function dossier(x){
  const all=x.title?[x,...related(x),...certs(x)]:[x],fees=all.flatMap(a=>a.fees),docs=all.flatMap(a=>a.docs)
  const logs=db.logs.filter(l=>all.some(a=>a.id===l.target)).slice().reverse()
@@ -5725,7 +5764,7 @@ function dossier(x){
  ${docs.length?`<ul class="doc-list compact">${docs.map(r=>`<li><span class="pdf-badge">PDF</span><div class="doc-main"><b>${e(r.slot||r.name)}</b>${small(r.name+(r.step?' · Bước '+r.step:'')+(r.docDate?' · '+fmt(r.docDate):''))}</div><div class="row">${btn('viewPDF','Xem',r.id,'btn-sm outline')}${btn('pdf','Tải ↓',r.id,'btn-sm')}</div></li>`).join('')}</ul>`:small('Chưa có tài liệu.')}
  <div class="between mt-12"><h3>Chi phí · Tổng ${money(fees.reduce((n,f)=>n+f.amount,0))}</h3>${wbtn('fee','+ Ghi khoản phí',x.id,'btn-sm')}</div>
  ${feeTable(fees,false)}
- <details class="mt-12"><summary><b>Nhật ký thay đổi (${logs.length})</b></summary>${logs.map(l=>`<div class="log-item"><b>${e(l.action)}</b> · ${e(l.actor||l.role)} ${small(l.at.replace('T',' ').slice(0,19)+' · '+l.detail)}</div>`).join('')||small('Chưa có thay đổi.')}</details>`
+ <details class="mt-12 log-fold"><summary><b>Nhật ký thay đổi (${logs.length})</b></summary>${logTimeline(logs,false)}</details>`
 }
 
 function auditValues(l){
