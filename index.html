@@ -1476,12 +1476,16 @@ small,.hint{font-size:12px;line-height:18px;color:var(--ink-3)}
 /* Integrated Report Section */
 .report-preview-box{margin-top:12px;border-top:1px solid rgba(14,23,38,0.06);padding-top:12px}
 .rp-meta h3{margin:0;font-size:14px;font-weight:600}
-.rp-tables-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:10px}
+.rp-tables-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:10px}
 .rp-tables-grid>div{min-width:0;overflow-x:auto}
-.rp-tables-grid h4{margin:0 0 6px;font-size:11px;font-weight:600;color:var(--vih-blue);text-transform:uppercase;letter-spacing:.04em}
+.rp-tables-grid h4{margin:0 0 7px;font-size:11px;line-height:16px;font-weight:600;color:var(--vih-blue);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
 .mini-tbl{width:100%;border-collapse:collapse;font-size:12px;overflow-wrap:normal}
-.mini-tbl th,.mini-tbl td{padding:7px 8px;border-bottom:1px solid rgba(14,23,38,0.06);vertical-align:top}
-.mini-tbl th{background:#FAFBFD;font-size:11px;text-transform:uppercase;color:var(--ink-3);white-space:normal}
+.mini-tbl th,.mini-tbl td{padding:7px 8px;border-bottom:1px solid rgba(14,23,38,0.06);vertical-align:middle}
+.mini-tbl th{background:#FAFBFD;font-size:11px;text-transform:uppercase;color:var(--ink-3);white-space:nowrap;height:34px}
+.rp-sum-tbl th,.rp-sum-tbl td{white-space:nowrap;line-height:18px}
+.rp-sum-tbl .col-c{text-align:center;font-variant-numeric:tabular-nums;padding-inline:12px}
+.rp-sum-tbl td:first-child,.rp-sum-tbl th:first-child{text-align:left}
+.rp-sum-tbl td:last-child,.rp-sum-tbl th:last-child{text-align:left}
 /* Chi phí */
 .fee-tbl-wrap{margin-top:10px;overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
 .fee-tbl{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -6649,25 +6653,25 @@ function renderOverviewReport(sc,pr,m){
        <div class="rp-tables-grid">
        <div>
          <h4>1. Số hiện có tại ngày chốt (${fmt(TODAY)})</h4>
-         <table class="mini-tbl">
-           <thead><tr><th>Chỉ tiêu hiện có</th><th class="num">Số lượng</th><th>Đơn vị đếm / Ghi chú</th></tr></thead>
+         <table class="mini-tbl rp-sum-tbl">
+           <thead><tr><th>Chỉ tiêu hiện có</th><th class="col-c">Số lượng</th><th>Đơn vị đếm / Ghi chú</th></tr></thead>
            <tbody>
-             <tr><td>Tổng tài sản SHTT</td><td class="num"><b>${sc.assets.length}</b></td><td>tài sản</td></tr>
-             <tr><td>Đơn đang mở</td><td class="num"><b>${m.openApps.length}</b></td><td>đơn (${m.actOpen.length} cần xử lý · ${m.waitOpen.length} đang chờ)</td></tr>
-             <tr><td>Hồ sơ đơn đang nghẽn</td><td class="num"><b>${m.jamApps.length}</b></td><td>đơn (${m.jamAct.length} phía mình · ${m.jamWait.length} chờ cơ quan)</td></tr>
-             <tr><td>Văn bằng còn hiệu lực</td><td class="num"><b>${m.effGrants.length}</b></td><td>văn bằng (trên tổng ${sc.grants.length} bằng${m.reconcileGrants.length?` · ${m.reconcileGrants.length} cần đối chiếu: ${m.reconcileGrants.map(g=>g.code).join(', ')}`:''})</td></tr>
-             <tr><td>Đơn thuộc danh sách tồn đọng</td><td class="num"><b>${m.blApps.length}</b></td><td>đơn (${m.blClassified.length} đã phân loại${m.blJamOverlap?` · ${m.blJamOverlap} đơn tồn cũng đang nghẽn`:''})</td></tr>
+             <tr><td>Tổng tài sản SHTT</td><td class="col-c"><b>${sc.assets.length}</b></td><td>tài sản</td></tr>
+             <tr><td>Đơn đang mở</td><td class="col-c"><b>${m.openApps.length}</b></td><td>đơn (${m.actOpen.length} cần xử lý · ${m.waitOpen.length} đang chờ)</td></tr>
+             <tr><td>Hồ sơ đơn đang nghẽn</td><td class="col-c"><b>${m.jamApps.length}</b></td><td>đơn (${m.jamAct.length} phía mình · ${m.jamWait.length} chờ cơ quan)</td></tr>
+             <tr><td>Văn bằng còn hiệu lực</td><td class="col-c"><b>${m.effGrants.length}</b></td><td>văn bằng (tổng ${sc.grants.length}${m.reconcileGrants.length?` · ${m.reconcileGrants.length} cần đối chiếu: ${m.reconcileGrants.map(g=>`<span class="mono nw">${e(g.code)}</span>`).join(', ')}`:''})</td></tr>
+             <tr><td>Đơn tồn đọng</td><td class="col-c"><b>${m.blApps.length}</b></td><td>đơn (${m.blClassified.length} đã phân loại${m.blJamOverlap?` · ${m.blJamOverlap} cũng đang nghẽn`:''})</td></tr>
            </tbody>
          </table>
        </div>
        <div>
          <h4>2. Phát sinh trong kỳ (${fmt(pr.cur[0])} – ${fmt(pr.cur[1])})</h4>
-         <table class="mini-tbl">
-           <thead><tr><th>Chỉ tiêu phát sinh</th><th class="num">Kỳ này</th><th>So với ${e(pr.prevLabel)} (${fmt(pr.prev[0])} – ${fmt(pr.prev[1])})</th></tr></thead>
+         <table class="mini-tbl rp-sum-tbl">
+           <thead><tr><th>Chỉ tiêu phát sinh</th><th class="col-c">Kỳ này</th><th title="Kỳ trước: ${fmt(pr.prev[0])} – ${fmt(pr.prev[1])}">So với ${e(pr.prevLabel)}</th></tr></thead>
            <tbody>
-             <tr><td>Đơn nộp mới (theo ngày nộp)</td><td class="num"><b>${m.filedCur}</b> đơn</td><td>${e(formatDelta(m.filedCur,m.filedPrev,'đơn'))}</td></tr>
-             <tr><td>Văn bằng cấp mới (theo ngày cấp)</td><td class="num"><b>${m.grantedCur}</b> văn bằng</td><td>${e(formatDelta(m.grantedCur,m.grantedPrev,'văn bằng'))}</td></tr>
-             <tr><td>Tồn đọng xử lý xong năm ${yr}</td><td class="num"><b>${m.settledYr.length}</b> đơn</td><td>${m.approvedTarget?`Chỉ tiêu năm ${yr}: ${m.approvedTarget} đơn (${pct(m.settledYr.length,m.approvedTarget)}%)`:`Chưa có chỉ tiêu năm ${yr} được duyệt`}</td></tr>
+             <tr><td>Đơn nộp mới (theo ngày nộp)</td><td class="col-c"><b>${m.filedCur}</b> đơn</td><td>${e(formatDelta(m.filedCur,m.filedPrev,'đơn'))}</td></tr>
+             <tr><td>Văn bằng cấp mới (theo ngày cấp)</td><td class="col-c"><b>${m.grantedCur}</b> bằng</td><td>${e(formatDelta(m.grantedCur,m.grantedPrev,'văn bằng'))}</td></tr>
+             <tr><td>Tồn đọng xử lý xong ${yr}</td><td class="col-c"><b>${m.settledYr.length}</b> đơn</td><td>${m.approvedTarget?`Chỉ tiêu ${yr}: ${m.approvedTarget} đơn (${pct(m.settledYr.length,m.approvedTarget)}%)`:`Chưa có chỉ tiêu ${yr} được duyệt`}</td></tr>
            </tbody>
          </table>
          ${m.missingFileDate?`<p class="muted mt-4">Ghi chú dữ liệu: ${m.missingFileDate} đơn chưa có ngày nộp không tính vào phát sinh nộp mới theo kỳ.</p>`:''}
