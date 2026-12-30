@@ -1482,9 +1482,9 @@ small,.hint{font-size:12px;line-height:18px;color:var(--ink-3)}
 .row-acts{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-wrap:nowrap;width:100%}
 
 /* Balanced Proportional Column Distribution per Table (§5.2: 4-word Vietnamese names 1 line at 13px!) */
-.tbl-backlog th:nth-child(1){width:7.5%}.tbl-backlog th:nth-child(2){width:7.5%}.tbl-backlog th:nth-child(3){width:19%}
-.tbl-backlog th:nth-child(4){width:9%}.tbl-backlog th:nth-child(5){width:12%}.tbl-backlog th:nth-child(6){width:8%}
-.tbl-backlog th:nth-child(7){width:9%}.tbl-backlog th:nth-child(8){width:14%}.tbl-backlog th:nth-child(9){width:14%;min-width:166px}
+.tbl-backlog th:nth-child(1){width:7%}.tbl-backlog th:nth-child(2){width:7%}.tbl-backlog th:nth-child(3){width:16%}
+.tbl-backlog th:nth-child(4){width:8%}.tbl-backlog th:nth-child(5){width:11%}.tbl-backlog th:nth-child(6){width:7.5%}
+.tbl-backlog th:nth-child(7){width:8.5%}.tbl-backlog th:nth-child(8){width:10.5%}.tbl-backlog th:nth-child(9){width:11.5%}.tbl-backlog th:nth-child(10){width:13%;min-width:162px}
 .tbl-grants th:nth-child(1){width:10.5%}.tbl-grants th:nth-child(2){width:19%}.tbl-grants th:nth-child(3){width:12.5%}
 .tbl-grants th:nth-child(4){width:9%}.tbl-grants th:nth-child(5){width:8.5%}.tbl-grants th:nth-child(6){width:10.5%}
 .tbl-grants th:nth-child(7){width:8%}.tbl-grants th:nth-child(8){width:8%}.tbl-grants th:nth-child(9){width:14%;min-width:166px}
@@ -1735,7 +1735,7 @@ dialog::backdrop{background:rgba(23,43,66,0.32);backdrop-filter:blur(6px);-webki
  .data-tbl th:last-child,.data-tbl td:last-child{padding-right:12px!important}
  .data-tbl td .title{min-width:96px}
  .data-tbl td:is([data-label="Chuyên viên"],[data-label="Người phụ trách"]){min-width:162px!important;max-width:178px}
- .tbl-backlog th:nth-child(9),.tbl-grants th:nth-child(9){min-width:162px}
+ .tbl-backlog th:nth-child(10),.tbl-grants th:nth-child(9){min-width:162px}
  .tbl-backlog .tag,.tbl-grants .tag{padding:2px 6px;font-size:11.5px}
 }
 @media(max-width:1280px){
@@ -5077,7 +5077,7 @@ function buildJamTable(rows){
 }
 
 function buildBacklogTable(rows){
- const cols=['Mã TS','Mã đơn','Tên tài sản','Số đơn','Bước hiện tại','Tình trạng','Kết quả lọc','Số QĐ / Biên bản & Lý do','Chuyên viên']
+ const cols=['Mã TS','Mã đơn','Tên tài sản','Số đơn','Bước hiện tại','Tình trạng','Kết quả lọc','Số QĐ / Biên bản','Lý do','Chuyên viên']
  return table(cols,rows,p=>[
    `<span class="nw">${assLink(p)}</span>`,
    `<span class="nw">${fullLink(p)}</span>`,
@@ -5086,7 +5086,8 @@ function buildBacklogTable(rows){
    isUnknownStep(p)?tag('Chưa rõ bước','amber-tag'):`<b>${p.step}. ${e(cur(p).name)}</b>${jam(p)?`<div>${tag('Nghẽn '+jamDays(p),'red')}</div>`:''}`,
    appStatusBadge(p),
    tag(p.backlog||'Chưa lọc',p.backlog==='Dừng có quyết định'?'grey':p.backlog==='Chưa lọc'?'amber-tag':'')+(writable()&&active(p)?`<div class="mt-4">${btn('decision','Sửa',p.id,'btn-sm','title="Chỉnh kết quả lọc & bổ sung lý do"')}</div>`:''),
-   p.decision?`<b>${e(p.decision.no||'Biên bản lọc')}</b> · ${fmt(p.decision.date)}${small(p.decision.by+' — '+p.decision.reason)}`:p.stopDecisionNo?`<b>${e(p.stopDecisionNo)}</b> · ${fmt(p.stopDate)}${small(p.stopReason)}`:'<span class="muted">Chưa ghi quyết định</span>',
+   p.decision?`<b>${e(p.decision.no||'Biên bản lọc')}</b>${small(fmt(p.decision.date))}`:p.stopDecisionNo?`<b>${e(p.stopDecisionNo)}</b>${small(fmt(p.stopDate))}`:'<span class="muted">Chưa ghi</span>',
+   p.decision?`${e(p.decision.reason||'—')}${p.decision.by?small(p.decision.by):''}`:p.stopDecisionNo?`${e(p.stopReason||'—')}`:'<span class="muted">—</span>',
    e(p.officer||'—')
  ],'tbl-backlog')
 }
