@@ -5537,7 +5537,7 @@ function fullAppDossier(p,backBtn){
      <div class="row"><h2>Kết quả lọc đơn tồn đọng</h2>${tag(p.backlog,p.backlog==='Dừng có quyết định'?'grey':p.backlog==='Chưa lọc'?'amber-tag':'')}</div>
      <div class="row">${writable()?btn('file','+ Tải PDF quyết định',p.id,'btn-sm'):''}${writable()&&active(p)?btn('decision',dec?'Sửa kết quả lọc':'Ghi kết quả lọc',p.id,'btn-sm primary'):''}</div>
    </div>
-   ${dec?kv({'Kết quả phân loại':dec.result,'Số quyết định / biên bản':dec.no||'Chưa có số','Ngày quyết định':fmt(dec.date),'Người quyết định':dec.by||'—','Lý do / hướng xử lý':dec.reason}):`<p class="muted mt-6">Đơn tồn đọng này chưa có biên bản phân loại. Chọn <b>Ghi kết quả lọc</b> để phân loại Xử lý tiếp, Sửa đổi hoặc Dừng có quyết định.</p>`}
+   ${dec?kv({'Kết quả phân loại':dec.result,'Số quyết định / biên bản':dec.no||'Chưa có số','Ngày quyết định':fmt(dec.date),'Người quyết định':dec.by||'—','Lý do / hướng xử lý':dec.reason},'facts-right'):`<p class="muted mt-6">Đơn tồn đọng này chưa có biên bản phân loại. Chọn <b>Ghi kết quả lọc</b> để phân loại Xử lý tiếp, Sửa đổi hoặc Dừng có quyết định.</p>`}
    ${blDocs.length?`<div class="mt-10"><small class="muted"><b>Tài liệu quyết định / biên bản lọc (${blDocs.length} PDF):</b></small><ul class="doc-list compact">${blDocs.map(doc=>`<li><span class="pdf-badge">PDF</span><div class="doc-main"><b>${e(doc.slot||doc.name)}</b>${small(doc.name+(doc.docDate?' · '+fmt(doc.docDate):''))}</div><div class="row">${btn('viewPDF','Xem',doc.id,'btn-sm outline')}${btn('pdf','↓',doc.id,'btn-sm')}</div></li>`).join('')}</ul></div>`:''}
  </section>`})():''}
 
