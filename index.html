@@ -6075,7 +6075,7 @@ function dashboard(){
  const approvedTarget=db.targets?.[yr]
  const blPct=pct(blClassified.length,blApps.length)
  const backlogCard=`<section class="card-box">
-   <div class="between"><h2>Tồn đọng & Chỉ tiêu ${yr}</h2>${btn('ovJump','Mở Đơn tồn đọng →',JSON.stringify(['backlog',{...bf}]),'link')}</div>
+   <div class="between"><h2>Tồn đọng & Chỉ tiêu ${yr}</h2></div>
    ${blApps.length?`<div class="bl-prog-wrap"><div class="between"><small class="muted">Tiến độ phân loại tồn đọng</small><b>${blClassified.length}/${blApps.length} đơn (${blPct}%)</b></div><div class="bl-prog-track"><i style="width:${blPct}%"></i></div></div>`:''}
    <div class="bl-metrics">
      <div><small>Đã xử lý xong ${yr}</small><b>${settledYr.length} đơn</b>${small('Cấp bằng / dừng có QĐ')}</div>
