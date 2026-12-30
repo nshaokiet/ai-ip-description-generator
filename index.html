@@ -1322,9 +1322,21 @@ small,.hint{font-size:12px;line-height:18px;color:var(--ink-3)}
 .sw-ok{background:var(--vih-blue)}.sw-jam{background:var(--vih-orange)}
 
 /* Tier 3: Action & Context Grid (Compact 2-Column Executive Layout) */
-.ov-below-grid{display:grid;grid-template-columns:minmax(0,1.26fr) minmax(0,1fr);gap:10px;align-items:start;margin-bottom:10px}
+.ov-below-grid{display:grid;grid-template-columns:minmax(0,1.26fr) minmax(0,1fr);gap:10px;align-items:stretch;margin-bottom:10px}
 .ov-left-stack,.ov-right-stack{display:flex;flex-direction:column;gap:10px}
 .ov-left-stack .card-box,.ov-right-stack .card-box,.ov-below-grid>.card-box{margin-bottom:0}
+@media(min-width:1201px){
+ .ov-below-grid>#priorityCard{display:flex;flex-direction:column;height:100%;min-height:0}
+ .ov-below-grid>#priorityCard .priority-results{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;height:auto}
+ .ov-below-grid>#priorityCard .priority-results .prio-list{flex:1 1 auto;min-height:0}
+ .ov-below-grid>.ov-right-stack{height:100%}
+ .ov-below-grid>.ov-right-stack>section:last-child{flex:1 1 auto;display:flex;flex-direction:column}
+ .ov-below-grid>.ov-right-stack>section:last-child .donut-row-v7{margin-top:auto;margin-bottom:auto}
+}
+.reports-page>.card-box{margin-bottom:10px}
+.reports-page .rp-meta{align-items:flex-start;margin-bottom:10px}
+.reports-page .rp-meta .tag{flex:none;white-space:nowrap}
+.reports-page .ext-grid h3.mt-16{margin-top:16px}
 
 .pill-strip{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:10px 16px 0}
 .compact-strip{
@@ -2179,7 +2191,7 @@ main h3{font-family:var(--font);font-size:14px;line-height:20px;font-weight:600}
   </nav>
   <div class="top-right" id="top"></div>
 </header>
-<aside id="nav" class="sidebar" aria-label="Thanh điều hướng chính 5 phân hệ"></aside>
+<aside id="nav" class="sidebar" aria-label="Thanh điều hướng chính"></aside>
 <button type="button" id="shade" data-a="hide" aria-label="Đóng menu"></button>
 <main id="main"></main>
 <dialog id="drawer" aria-label="Bảng xem nhanh hồ sơ"></dialog>
@@ -4790,14 +4802,15 @@ const fullLink=(x,label)=>x?btn('openFull',label||e(x.code),x.id,'link code'):'�
 const assLink=x=>link(asset(x))
 const money=x=>x===null||x===undefined||x===''?'Chưa cập nhật':Number(x).toLocaleString('vi-VN')+' ₫'
 
-// Strictly 5 primary modules in main navigation (1A & 5A). Admin & utilities live in Account menu.
-const MAIN_NAV=['dashboard','assets','apps','backlog','grants']
+// Primary modules in main navigation. Admin & utilities live in Account menu.
+const MAIN_NAV=['dashboard','assets','apps','backlog','grants','reports']
 const labels={
  dashboard:['Tổng quan','grid'],
  assets:['Tài sản trí tuệ','layers'],
  apps:['Đơn đăng ký','file'],
  backlog:['Đơn tồn đọng','archive'],
  grants:['Văn bằng','award'],
+ reports:['Báo cáo & Xuất','chart'],
  jam:['Hồ sơ nghẽn','alert'],
  tasks:['Việc cần ưu tiên','cal'],
  maint:['Duy trì và gia hạn','hist'],
@@ -4893,7 +4906,8 @@ function shell(){
  const curNav=activeMainNav()
  const navBtn=k=>{
    const [label,ic]=labels[k]
-   return btn('nav',icon(ic)+`<span>${label}</span>`,k,k===curNav?'sb-item active':'sb-item',`title="${label}" aria-label="${label}" ${k===curNav?'aria-current="page"':''}`)
+   const ariaTitle=k==='reports'?'Báo cáo & Xuất dữ liệu':label
+   return btn('nav',icon(ic)+`<span>${label}</span>`,k,k===curNav?'sb-item active':'sb-item',`title="${ariaTitle}" aria-label="${ariaTitle}" ${k===curNav?'aria-current="page"':''}`)
  }
  const profileInfo=role==='admin'
    ?{init:'QT',name:'Quản trị viên',sub:'Quản trị hệ thống'}
@@ -6032,7 +6046,7 @@ function ovBaseFilter(){
 }
 
 function head(){
- if(page==='record'||page==='dashboard')return ''
+ if(page==='record'||page==='dashboard'||page==='reports')return ''
  const title=labels[page]?.[0]||'Quản lý SHTT'
  const addition={assets:['asset','+ Thêm tài sản'],apps:['app','+ Thêm đơn'],jam:['app','+ Thêm đơn'],backlog:['app','+ Thêm đơn tồn'],grants:['legacy','+ Văn bằng lịch sử']}[page]
  const extraActions=writable()&&['assets','apps','backlog'].includes(page)?btn('nav','Nhập từ Excel','bulk','outline'):''
@@ -6135,7 +6149,7 @@ function priorityView(sc,bf){
    ['today','Hôm nay',allUrgent.filter(t=>t.due===TODAY).length],
    ['maint','Duy trì / gia hạn',allUrgent.filter(t=>t.taskKind==='grant').length]
  ]
- const rows=(overview.taskExpand?filteredTasks:filteredTasks.slice(0,5)).map(t=>{
+ const rows=(overview.taskExpand?filteredTasks:filteredTasks.slice(0,8)).map(t=>{
        const uCls=t.due<TODAY?'p-over':t.due===TODAY?'p-today':'p-soon'
        const metaTxt=`${t.code} · ${t.responsible||t.owner||'—'} · ${t.why}`
        return `<div class="prio-row ${uCls}">
@@ -6144,9 +6158,9 @@ function priorityView(sc,bf){
        <div class="row prio-acts">${btn('open','Xem nhanh',t.id,'btn-sm plain qv-hover-btn')}${btn('openFull','Mở →',t.id,'btn-sm ghost-link')}</div>
      </div>`}).join('')||empty('Không có công việc đến hạn trong nhóm này.')
  const count=filteredTasks.length
- const expand=count>5?(overview.taskExpand?'Thu gọn danh sách ↑':`Xem đủ ${count} việc ↓`):''
+ const expand=count>8?(overview.taskExpand?'Thu gọn danh sách ↑':`Xem đủ ${count} việc ↓`):''
  const jump=JSON.stringify(['tasks',{...bf,priority:overview.taskTab,mine:overview.taskMine?'1':''}])
- return {count,taskTabs,rows,expand,jump,capacity:Math.min(5,scope.length)}
+ return {count,taskTabs,rows,expand,jump,capacity:Math.min(8,scope.length)}
 }
 
 function renderPriorityCard(sc,bf){
@@ -6223,7 +6237,7 @@ function dashboard(){
      <select id="ovType" aria-label="Lọc Tổng quan theo loại SHTT">${opt({'':'Tất cả loại',...typeNames},overview.typeCode)}</select>
      ${overview.unitId||overview.typeCode?btn('ovClear','Bỏ lọc ×','','btn-sm plain'):''}
      ${prev&&writable(prev.admin)?btn('undo','↶ Hoàn tác','','btn-sm plain'):''}
-     ${btn('scrollReport','Xuất báo cáo ↓','','btn-sm outline')}
+     ${btn('nav','Xuất báo cáo →','reports','btn-sm outline')}
      ${writable()?btn('app','+ Đơn','','btn-sm plain','title="Tạo đơn đăng ký mới"'):''}
    </div>
  </div>`
@@ -6373,80 +6387,8 @@ function dashboard(){
    </div>
  </section>`
 
- const pr=periodRanges(overview.periodKind,overview.periodVal)
- const inRange=(dt,[s,en])=>validDay(dt)&&dt>=s&&dt<=en
- const filedCur=sc.apps.filter(p=>inRange(p.fileDate,pr.cur)).length
- const filedPrev=sc.apps.filter(p=>inRange(p.fileDate,pr.prev)).length
- const missingFileDate=sc.apps.filter(p=>!validDay(p.fileDate)).length
- const grantedCur=sc.grants.filter(g=>inRange(g.grantDate,pr.cur)).length
- const grantedPrev=sc.grants.filter(g=>inRange(g.grantDate,pr.prev)).length
- const periodCard=`<section class="card-box">
-   <div class="between wrap-gap">
-     <h2>Kết quả phát sinh theo kỳ</h2>
-     <div class="row">
-       <select id="ovPeriodKind" aria-label="Loại kỳ so sánh">${opt({month:'Theo tháng',quarter:'Theo quý',year:'Theo năm'},overview.periodKind)}</select>
-       <select id="ovPeriodVal" aria-label="Chọn kỳ">${opt(periodOptions(overview.periodKind),overview.periodVal)}</select>
-     </div>
-   </div>
-   <p class="muted period-dates">Kỳ chọn (<b>${e(pr.label)}</b>): <b>${fmt(pr.cur[0])} – ${fmt(pr.cur[1])}</b> · Kỳ trước (<b>${e(pr.prevLabel)}</b>): <b>${fmt(pr.prev[0])} – ${fmt(pr.prev[1])}</b></p>
-   <div class="period-grid">
-     <div class="pbox">
-       <small>Số đơn nộp mới (theo ngày nộp)</small>
-       <div class="pval"><strong>${filedCur}</strong> <span>đơn</span></div>
-       <p class="pdelta">${e(formatDelta(filedCur,filedPrev,'đơn'))}</p>
-     </div>
-     <div class="pbox">
-       <small>Số văn bằng được cấp (theo ngày cấp)</small>
-       <div class="pval"><strong>${grantedCur}</strong> <span>văn bằng</span></div>
-       <p class="pdelta">${e(formatDelta(grantedCur,grantedPrev,'văn bằng'))}</p>
-     </div>
-   </div>
-   ${missingFileDate?`<p class="muted mt-6">Phạm vi thiếu mốc ngày: Có <b>${missingFileDate} đơn</b> chưa có ngày nộp (đang chuẩn bị hồ sơ hoặc thiếu mốc cũ), không tính vào phát sinh theo kỳ.</p>`:''}
- </section>`
-
- // 7. Collapsible Extended Analytics (Asset by Type, Asset by Unit, Domestic vs International per App, Officer workload, Jam causes)
- const domApps=sc.apps.filter(p=>p.jurisdiction==='Việt Nam'&&p.flow!=='PCT'&&p.flow!=='NN')
- const intlApps=sc.apps.filter(p=>!(p.jurisdiction==='Việt Nam'&&p.flow!=='PCT'&&p.flow!=='NN'))
- const officerStats=[...new Set(openApps.map(p=>p.officer||'Chưa phân công'))].map(nm=>[nm,openApps.filter(p=> (p.officer||'Chưa phân công')===nm).length,jamApps.filter(p=>(p.officer||'Chưa phân công')===nm).length]).sort((a,b)=>b[1]-a[1])
- const causeStats=[...new Set(jamApps.map(p=>p.jamCause||jam(p)))].map(c=>[c,jamApps.filter(p=>(p.jamCause||jam(p))===c).length]).sort((a,b)=>b[1]-a[1])
-
- const miniBarList=(items,maxV,jumpPage,fieldKey)=>items.length?items.map(([label,n,extraTag,valKey])=>btn('ovJump',
-   `<span class="mbar-l">${e(label)}</span><span class="mbar-t"><i style="width:${Math.round(100*n/Math.max(1,maxV))}%"></i></span><span class="mbar-r"><b>${n}</b>${extraTag?` <small>${e(extraTag)}</small>`:''}</span>`,
-   JSON.stringify([jumpPage,{...bf,...(fieldKey==='officer'?{openOnly:'open',officer:label}:{[fieldKey]:valKey??label})}]),'mbar-row')).join(''):small('Chưa có dữ liệu.')
-
+ // 6.5 Unified 2-Tab Visual Insight Card (Donut + Portfolio Health Strip inside Tier 3)
  const typeItems=keys(TYPES).map(k=>[typeNames[k],sc.assets.filter(a=>a.type===k).length,'tài sản',k]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1])
- const unitItems=db.units.map(u=>[u.name,sc.assets.filter(a=>a.unitId===u.id).length,'tài sản',u.id]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1])
-
- const allCausesEqual=causeStats.length>1&&causeStats.every(([,n])=>n===causeStats[0][1])
- const causeHtml=causeStats.length
-   ?(allCausesEqual
-     ?`<div class="cause-list">${causeStats.map(([c,n])=>btn('ovJump',
-         `<span class="cause-lbl">${e(c)}</span><span class="cause-cnt">${n} đơn</span>`,
-         JSON.stringify(['jam',{...bf,cause:c}]),'cause-row')).join('')}</div>`
-     :causeStats.map(([c,n])=>btn('ovJump',
-         `<span class="mbar-l wrap-lbl">${e(c)}</span><span class="mbar-t"><i style="width:${Math.round(100*n/Math.max(1,...causeStats.map(x=>x[1])))}%"></i></span><span class="mbar-r"><b>${n}</b> <small>đơn</small></span>`,
-         JSON.stringify(['jam',{...bf,cause:c}]),'mbar-row wrap-row')).join(''))
-   :small('Chưa có dữ liệu.')
-
- const extendedAnalytics=`<details class="card-box ext-analytics">
-   <summary>
-     <strong>Phân tích mở rộng</strong>
-     <span>Loại SHTT · Đơn vị · Trong nước / Quốc tế · Khối lượng chuyên viên · Nguyên nhân nghẽn</span>
-   </summary>
-   <div class="ext-grid mt-12">
-     <div><h3>Tài sản theo loại (${sc.assets.length} tài sản)</h3>${miniBarList(typeItems,Math.max(1,...typeItems.map(x=>x[1])),'assets','typeCode')}</div>
-     <div><h3>Tài sản theo đơn vị (${sc.assets.length} tài sản)</h3>${miniBarList(unitItems,Math.max(1,...unitItems.map(x=>x[1])),'assets','unitId')}</div>
-     <div>
-       <h3>Đơn theo nơi nộp (${sc.apps.length} đơn, tính riêng từng đơn)</h3>
-       ${miniBarList([['Đơn nộp trong nước (Việt Nam)',domApps.length,'đơn','Trong nước'],['Đơn quốc tế (PCT & Nước ngoài)',intlApps.length,'đơn','Quốc tế']],Math.max(1,domApps.length,intlApps.length),'apps','scopeNat')}
-       <h3 class="mt-12">Khối lượng đơn mở theo chuyên viên</h3>
-       ${miniBarList(officerStats.map(([nm,n,j])=>[nm,n,j?`(${j} nghẽn)`:'đơn',nm]),Math.max(1,...officerStats.map(x=>x[1])),'apps','officer')}
-     </div>
-     <div><h3>Nguyên nhân hồ sơ nghẽn (${jamApps.length} đơn)${allCausesEqual?` <small class="muted">(đồng hạng ${causeStats[0][1]} đơn/nhóm)</small>`:''}</h3>${causeHtml}</div>
-   </div>
- </details>`
-
- // 7.5 Unified 2-Tab Visual Insight Card (Donut + Portfolio Health Strip inside Tier 3 — eliminates Tier 4!)
  const stableCount=sc.apps.filter(p=>p.state==='granted'||(active(p)&&!jam(p))).length
  const healthPct=sc.apps.length?Math.round(100*stableCount/sc.apps.length):100
  const tileTone=p=>p.state==='granted'?'granted':p.state==='stopped'?'stopped':jam(p)?'jam':p.side==='Đang chờ'?'wait':'ok'
@@ -6488,12 +6430,118 @@ function dashboard(){
      </div>`}
  </section>`
 
- // 8. Integrated Compact Export Bar + Expandable Report Preview right inside Overview (Decision 5A & 4C)
+ return `${headerHtml}${kpiHtml}<div class="ov-hero-grid">${jamHero}${stageHero}</div>
+   <div class="ov-below-grid">${priorityBlock}<div class="ov-right-stack">${backlogCard}${visualCard}</div></div>`
+}
+
+function reportsPage(){
+ if(role==='guest')return guestHome()
+ const sc=ovScope()
+ const bf=ovBaseFilter()
+ const openApps=sc.apps.filter(active)
+ const actOpen=openApps.filter(p=>p.side!=='Đang chờ')
+ const waitOpen=openApps.filter(p=>p.side==='Đang chờ')
+ const effGrants=sc.grants.filter(effective)
+ const reconcileGrants=effGrants.filter(g=>!!grantReconciliationIssue(db,g))
+ const blApps=sc.apps.filter(p=>p.backlog)
+ const blClassified=blApps.filter(p=>p.backlog&&p.backlog!=='Chưa lọc')
+ const jamApps=openApps.filter(jam)
+ const blJamOverlap=blApps.filter(jam).length
+ const jamWait=jamApps.filter(p=>p.side==='Đang chờ')
+ const jamAct=jamApps.filter(p=>p.side!=='Đang chờ')
+ const yr=TODAY.slice(0,4)
+ const settledYr=blApps.filter(p=>isSettledInYear(p,yr))
+ const approvedTarget=db.targets?.[yr]
+
+ const headerHtml=`<div class="ov-header between wrap-gap">
+   <div>
+     <h1>Báo cáo & Xuất dữ liệu</h1>
+     <p class="page-sub"><span class="live-dot" aria-hidden="true"></span>Chốt dữ liệu <b>${fmt(TODAY)}</b> · ${e(roles[role])}${overview.unitId||overview.typeCode?` · Đang áp dụng bộ lọc`:''}</p>
+   </div>
+   <div class="ov-filters">
+     <select id="ovUnit" aria-label="Lọc báo cáo theo đơn vị">${opt({'':'Tất cả đơn vị',...units()},overview.unitId)}</select>
+     <select id="ovType" aria-label="Lọc báo cáo theo loại SHTT">${opt({'':'Tất cả loại',...typeNames},overview.typeCode)}</select>
+     ${overview.unitId||overview.typeCode?btn('ovClear','Bỏ lọc ×','','btn-sm plain'):''}
+     ${prev&&writable(prev.admin)?btn('undo','↶ Hoàn tác','','btn-sm plain'):''}
+   </div>
+ </div>`
+
+ const pr=periodRanges(overview.periodKind,overview.periodVal)
+ const inRange=(dt,[s,en])=>validDay(dt)&&dt>=s&&dt<=en
+ const filedCur=sc.apps.filter(p=>inRange(p.fileDate,pr.cur)).length
+ const filedPrev=sc.apps.filter(p=>inRange(p.fileDate,pr.prev)).length
+ const missingFileDate=sc.apps.filter(p=>!validDay(p.fileDate)).length
+ const grantedCur=sc.grants.filter(g=>inRange(g.grantDate,pr.cur)).length
+ const grantedPrev=sc.grants.filter(g=>inRange(g.grantDate,pr.prev)).length
+
+ const periodCard=`<section class="card-box">
+   <div class="between wrap-gap">
+     <h2>Kết quả phát sinh theo kỳ</h2>
+     <div class="row">
+       <select id="ovPeriodKind" aria-label="Loại kỳ so sánh">${opt({month:'Theo tháng',quarter:'Theo quý',year:'Theo năm'},overview.periodKind)}</select>
+       <select id="ovPeriodVal" aria-label="Chọn kỳ">${opt(periodOptions(overview.periodKind),overview.periodVal)}</select>
+     </div>
+   </div>
+   <p class="muted period-dates">Kỳ chọn (<b>${e(pr.label)}</b>): <b>${fmt(pr.cur[0])} – ${fmt(pr.cur[1])}</b> · Kỳ trước (<b>${e(pr.prevLabel)}</b>): <b>${fmt(pr.prev[0])} – ${fmt(pr.prev[1])}</b></p>
+   <div class="period-grid">
+     <div class="pbox">
+       <small>Số đơn nộp mới (theo ngày nộp)</small>
+       <div class="pval"><strong>${filedCur}</strong> <span>đơn</span></div>
+       <p class="pdelta">${e(formatDelta(filedCur,filedPrev,'đơn'))}</p>
+     </div>
+     <div class="pbox">
+       <small>Số văn bằng được cấp (theo ngày cấp)</small>
+       <div class="pval"><strong>${grantedCur}</strong> <span>văn bằng</span></div>
+       <p class="pdelta">${e(formatDelta(grantedCur,grantedPrev,'văn bằng'))}</p>
+     </div>
+   </div>
+   ${missingFileDate?`<p class="muted mt-6">Phạm vi thiếu mốc ngày: Có <b>${missingFileDate} đơn</b> chưa có ngày nộp (đang chuẩn bị hồ sơ hoặc thiếu mốc cũ), không tính vào phát sinh theo kỳ.</p>`:''}
+ </section>`
+
+ const domApps=sc.apps.filter(p=>p.jurisdiction==='Việt Nam'&&p.flow!=='PCT'&&p.flow!=='NN')
+ const intlApps=sc.apps.filter(p=>!(p.jurisdiction==='Việt Nam'&&p.flow!=='PCT'&&p.flow!=='NN'))
+ const officerStats=[...new Set(openApps.map(p=>p.officer||'Chưa phân công'))].map(nm=>[nm,openApps.filter(p=>(p.officer||'Chưa phân công')===nm).length,jamApps.filter(p=>(p.officer||'Chưa phân công')===nm).length]).sort((a,b)=>b[1]-a[1])
+ const causeStats=[...new Set(jamApps.map(p=>p.jamCause||jam(p)))].map(c=>[c,jamApps.filter(p=>(p.jamCause||jam(p))===c).length]).sort((a,b)=>b[1]-a[1])
+
+ const miniBarList=(items,maxV,jumpPage,fieldKey)=>items.length?items.map(([label,n,extraTag,valKey])=>btn('ovJump',
+   `<span class="mbar-l">${e(label)}</span><span class="mbar-t"><i style="width:${Math.round(100*n/Math.max(1,maxV))}%"></i></span><span class="mbar-r"><b>${n}</b>${extraTag?` <small>${e(extraTag)}</small>`:''}</span>`,
+   JSON.stringify([jumpPage,{...bf,...(fieldKey==='officer'?{openOnly:'open',officer:label}:{[fieldKey]:valKey??label})}]),'mbar-row')).join(''):small('Chưa có dữ liệu.')
+
+ const typeItems=keys(TYPES).map(k=>[typeNames[k],sc.assets.filter(a=>a.type===k).length,'tài sản',k]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1])
+ const unitItems=db.units.map(u=>[u.name,sc.assets.filter(a=>a.unitId===u.id).length,'tài sản',u.id]).filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1])
+
+ const allCausesEqual=causeStats.length>1&&causeStats.every(([,n])=>n===causeStats[0][1])
+ const causeHtml=causeStats.length
+   ?(allCausesEqual
+     ?`<div class="cause-list">${causeStats.map(([c,n])=>btn('ovJump',
+         `<span class="cause-lbl">${e(c)}</span><span class="cause-cnt">${n} đơn</span>`,
+         JSON.stringify(['jam',{...bf,cause:c}]),'cause-row')).join('')}</div>`
+     :causeStats.map(([c,n])=>btn('ovJump',
+         `<span class="mbar-l wrap-lbl">${e(c)}</span><span class="mbar-t"><i style="width:${Math.round(100*n/Math.max(1,...causeStats.map(x=>x[1])))}%"></i></span><span class="mbar-r"><b>${n}</b> <small>đơn</small></span>`,
+         JSON.stringify(['jam',{...bf,cause:c}]),'mbar-row wrap-row')).join(''))
+   :small('Chưa có dữ liệu.')
+
+ const extendedAnalytics=`<details class="card-box ext-analytics" open>
+   <summary>
+     <strong>Phân tích mở rộng</strong>
+     <span>Loại SHTT · Đơn vị · Trong nước / Quốc tế · Khối lượng chuyên viên · Nguyên nhân nghẽn</span>
+   </summary>
+   <div class="ext-grid mt-12">
+     <div><h3>Tài sản theo loại (${sc.assets.length} tài sản)</h3>${miniBarList(typeItems,Math.max(1,...typeItems.map(x=>x[1])),'assets','typeCode')}</div>
+     <div><h3>Tài sản theo đơn vị (${sc.assets.length} tài sản)</h3>${miniBarList(unitItems,Math.max(1,...unitItems.map(x=>x[1])),'assets','unitId')}</div>
+     <div>
+       <h3>Đơn theo nơi nộp (${sc.apps.length} đơn, tính riêng từng đơn)</h3>
+       ${miniBarList([['Đơn nộp trong nước (Việt Nam)',domApps.length,'đơn','Trong nước'],['Đơn quốc tế (PCT & Nước ngoài)',intlApps.length,'đơn','Quốc tế']],Math.max(1,domApps.length,intlApps.length),'apps','scopeNat')}
+       <h3 class="mt-16">Khối lượng đơn mở theo chuyên viên</h3>
+       ${miniBarList(officerStats.map(([nm,n,j])=>[nm,n,j?`(${j} nghẽn)`:'đơn',nm]),Math.max(1,...officerStats.map(x=>x[1])),'apps','officer')}
+     </div>
+     <div><h3>Nguyên nhân hồ sơ nghẽn (${jamApps.length} đơn)${allCausesEqual?` <small class="muted">(đồng hạng ${causeStats[0][1]} đơn/nhóm)</small>`:''}</h3>${causeHtml}</div>
+   </div>
+ </details>`
+
  const reportSection=renderOverviewReport(sc,pr,{openApps,actOpen,waitOpen,effGrants,reconcileGrants,blApps,blClassified,blJamOverlap,jamApps,jamAct,jamWait,settledYr,approvedTarget,filedCur,filedPrev,grantedCur,grantedPrev,missingFileDate})
 
- return `${headerHtml}${kpiHtml}<div class="ov-hero-grid">${jamHero}${stageHero}</div>
-   <div class="ov-below-grid"><div class="ov-left-stack">${priorityBlock}${periodCard}</div><div class="ov-right-stack">${backlogCard}${visualCard}</div></div>
-   ${extendedAnalytics}${reportSection}`
+ return `<div class="reports-page">${headerHtml}${reportSection}${periodCard}${extendedAnalytics}</div>`
 }
 
 function getReportDataset(sc){
@@ -6527,7 +6575,7 @@ function renderOverviewReport(sc,pr,m){
  return `<section class="card-box report-section" id="overviewReportSection" aria-label="Báo cáo tích hợp trong Tổng quan">
    <div class="between wrap-gap no-print">
      <div>
-       <h2>Báo cáo & Xuất dữ liệu</h2>
+       <h2>Tổng hợp & Xuất tệp</h2>
        <p class="muted">Chốt ${fmt(TODAY)} · Kỳ ${e(pr.label)} · <b>${rd.rows.length} ${e(rd.unit)}</b>${m.reconcileGrants.length?` · <span class="amber"><b>${m.reconcileGrants.length} cần đối chiếu (${e(m.reconcileGrants.map(g=>g.code).join(', '))})</b></span>`:''}</p>
      </div>
      <div class="row">
@@ -6538,7 +6586,7 @@ function renderOverviewReport(sc,pr,m){
      </div>
    </div>
 
-   <details class="rp-preview-details mt-10">
+   <details class="rp-preview-details mt-10" open>
      <summary>Xem trước bản tổng hợp báo cáo (${rd.rows.length} ${e(rd.unit)} · ${e(ovFilterDescription())})</summary>
      <div class="report-preview-box">
        <div class="rp-meta between wrap-gap">
@@ -6691,7 +6739,7 @@ window.addEventListener('afterprint',clearPrint)
 window.addEventListener('beforeprint',()=>{
  clearPrint()
  const header=$('#overviewReportSection .rp-meta')
- if(role==='guest'||page!=='dashboard'||!header)return
+ if(role==='guest'||page!=='reports'||!header)return
  const rd=getReportDataset(ovScope())
  const [names,values]=exportSpec(rd.key,rd.rows)
  const groups=rd.key==='apps'?[[1,0,3],[2,4,5],[6,7,8],[9,12],[10,11],[13,14]]:
@@ -7816,7 +7864,7 @@ function draw(){
  shell()
  const bodyHtml=activePlatformMod==='ai'
    ?renderAiModulePage()
-   :page==='record'?fullRecordPage():page==='dashboard'?dashboard():[...appPages,'assets','grants','maint','tasks','logs'].includes(page)?listPage():extraPage()
+   :page==='record'?fullRecordPage():page==='dashboard'?dashboard():page==='reports'?reportsPage():[...appPages,'assets','grants','maint','tasks','logs'].includes(page)?listPage():extraPage()
  $('#main').innerHTML=
    (warning?`<div role="alert" class="warning">${e(warning)} ${role==='guest'?'':btn('backup','Tải bản sao JSON')}</div>`:'')+
    '<div id="mirrorStatus" aria-live="polite">'+mirrorBanner()+'</div>'+
@@ -8209,9 +8257,7 @@ function dispatch(key,v,b){
  case 'ovTaskExpand':overview.taskExpand=!overview.taskExpand;return refreshPriorityCard()
  case 'ovVisualTab':overview.visualTab=v;return draw()
  case 'scrollReport':{
-   const el=$('#overviewReportSection')
-   if(el)el.scrollIntoView({behavior:reduced?'auto':'smooth'})
-   return
+   return go('reports')
  }
  case 'reportXlsx':{
    must(role!=='guest','Khách không xuất báo cáo')
