@@ -1506,6 +1506,13 @@ small,.hint{font-size:12px;line-height:18px;color:var(--ink-3)}
 .seg-mini button+button{border-left:0}
 .seg-mini button.selected{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(14,23,38,0.08)}
 
+.data-tbl .asset-authors{white-space:nowrap;line-height:1.65}
+@media(max-width:700px){
+ .data-tbl .asset-authors{overflow-x:auto}
+}
+@media(max-width:420px){
+ .data-tbl td>.asset-authors{grid-column:1/-1}
+}
 .data-tbl{overflow-wrap:normal;width:100%;border-collapse:collapse}
 .data-tbl th{position:sticky;top:0;z-index:2;height:40px;padding:10px 9px;font-size:11px;line-height:16px;font-weight:600;letter-spacing:.035em;text-transform:uppercase;background:#F8FAFC;color:var(--ink-3);white-space:nowrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line-strong);text-align:center;vertical-align:middle}
 .data-tbl tbody tr{min-height:48px}
@@ -5294,13 +5301,17 @@ const columns={
  logs:['Thời điểm','Người thực hiện','Đối tượng','Thao tác','Chi tiết thay đổi']
 }
 const grantAction=g=>dueGrant(g)?wbtn('renew',rule(g)==='annual'?'Duy trì':'Gia hạn',g.id,'btn-sm'):''
+function assetAuthorsCell(authors){
+ const names=String(authors||'').split(/[,;\n](?!\d+\s*%)/).map(s=>s.trim()).filter(Boolean)
+ return names.length?'<div class="asset-authors">'+names.map(e).join('<br>')+'</div>':'—'
+}
 const cells={
  assets:a=>[
    `<span class="nw">${fullLink(a)}</span>${a.alias?small('Mã cũ: '+a.alias):''}`,
    `<div class="title">${e(a.title)}</div>`,
    typeTag(a.type),
    `<span class="asset-unit-txt">${e(unit(a))}</span>`,
-   e(a.authors||'—'),
+   assetAuthorsCell(a.authors),
    `<span class="asset-owner-txt">${e(a.owners||unit(a))}</span>`,
    `<div class="asset-cnt-stack">${btn('peekLinks',`<span>Đơn</span><b>${related(a).length}</b>`,a.id+'|apps','cnt-pill cnt-pair '+(related(a).length?'has':'zero'),`title="Xem số chính thức các đơn của ${e(a.code)}"`)}${btn('peekLinks',`<span>Bằng</span><b>${certs(a).length}</b>`,a.id+'|grants','cnt-pill cnt-pair '+(certs(a).length?'has':'zero'),`title="Xem số chính thức các văn bằng của ${e(a.code)}"`)}</div>`
  ],
@@ -5396,7 +5407,7 @@ function listPage(){
  const mainTbl=role==='guest'&&k==='apps'
    ?table(['Số đơn','Tài sản','Tên tài sản','Nơi nộp','Ngày công bố','Tình trạng'],rows,x=>[link(x),assLink(x),e(asset(x).title),e(x.jurisdiction),fmt(x.pubDate),appStatusBadge(x)])
    :role==='guest'&&k==='assets'
-   ?table(['Chi tiết','Tên tài sản','Loại','Đơn vị','Tác giả','Chủ sở hữu','Đơn / Văn bằng'],rows,a=>[link(a),`<div class="title">${e(a.title)}</div>`,typeTag(a.type),`<span class="asset-unit-txt">${e(unit(a))}</span>`,e(a.authors),`<span class="asset-owner-txt">${e(a.owners)}</span>`,`<div class="asset-cnt-stack"><span class="cnt-pill cnt-pair ${related(a).length?'has':'zero'}"><span>Đơn</span><b>${related(a).length}</b></span><span class="cnt-pill cnt-pair ${certs(a).length?'has':'zero'}"><span>Bằng</span><b>${certs(a).length}</b></span></div>`],'tbl-assets')
+   ?table(['Chi tiết','Tên tài sản','Loại','Đơn vị','Tác giả','Chủ sở hữu','Đơn / Văn bằng'],rows,a=>[link(a),`<div class="title">${e(a.title)}</div>`,typeTag(a.type),`<span class="asset-unit-txt">${e(unit(a))}</span>`,assetAuthorsCell(a.authors),`<span class="asset-owner-txt">${e(a.owners)}</span>`,`<div class="asset-cnt-stack"><span class="cnt-pill cnt-pair ${related(a).length?'has':'zero'}"><span>Đơn</span><b>${related(a).length}</b></span><span class="cnt-pill cnt-pair ${certs(a).length?'has':'zero'}"><span>Bằng</span><b>${certs(a).length}</b></span></div>`],'tbl-assets')
    :role==='guest'&&k==='grants'
    ?table(guestGrantsCols,rows,g=>[`<b class="mono">${e(g.certNo)}</b>`,e(asset(g).title),e(g.jurisdiction),fmt(g.grantDate),fmt(g.pubDate),fmt(g.expiryDate),grantStatus(g)])
    :page==='jam'?buildJamTable(rows)
