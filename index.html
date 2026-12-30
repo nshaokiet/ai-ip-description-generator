@@ -1420,11 +1420,30 @@ small,.hint{font-size:12px;line-height:18px;color:var(--ink-3)}
 .mini-tbl{width:100%;border-collapse:collapse;font-size:12.2px;overflow-wrap:normal}
 .mini-tbl th,.mini-tbl td{padding:7px 8px;border-bottom:1px solid rgba(14,23,38,0.06);vertical-align:top}
 .mini-tbl th{background:#FAFBFD;font-size:10.5px;text-transform:uppercase;color:var(--ink-3);white-space:normal}
-.fee-tbl-wrap{margin-top:8px;overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
-.fee-tbl th{font-size:11px;font-weight:650;letter-spacing:.03em;padding:8px 10px;background:#F8FAFC;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-.fee-tbl td{padding:8px 10px;font-size:12.6px;vertical-align:middle}
+/* Chi phí */
+.fee-tbl-wrap{margin-top:10px;overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.fee-tbl{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.fee-tbl th,.fee-tbl td{min-width:0;padding:10px 12px;vertical-align:middle}
+.fee-tbl th{
+ padding-block:8px;background:#F4F7FA;color:var(--ink-2);border-bottom:1px solid var(--line);
+ font-size:11px;font-weight:650;letter-spacing:.03em;white-space:nowrap
+}
+.fee-tbl td{font-size:13px;line-height:1.45}
+.fee-tbl th:first-child{width:21%}
+.fee-tbl th:nth-child(3){width:22%}
+.fee-tbl th.num{width:26%}
+.fee-tbl :is(th,td):nth-child(3){text-align:center}
+.fee-tbl .mono{color:var(--ink-2);white-space:normal}
+.fee-tbl .num{text-align:right;white-space:nowrap}
 .fee-tbl tbody tr:last-child td{border-bottom:0}
-.fee-tbl th.num,.fee-tbl td.num{text-align:right;white-space:nowrap}
+@media screen and (max-width:700px){
+ .fee-tbl tbody tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:11px 12px}
+ .fee-tbl tbody tr:last-child{border-bottom:0}
+ .fee-tbl td{padding:0;border:0}
+ .fee-tbl td.num{margin-left:auto;white-space:normal}
+ .fee-tbl td:nth-child(2),.fee-tbl td:nth-child(3){order:1;flex-basis:100%;text-align:left}
+ .fee-tbl td:nth-child(3)::before{content:"Chứng từ ";font-size:12px;color:var(--ink-3)}
+}
 
 /* Clean Change Log Timeline Feed */
 .log-fold>summary{cursor:pointer;padding:6px 0;color:var(--ink)}
@@ -1504,9 +1523,20 @@ small,.hint{font-size:12px;line-height:18px;color:var(--ink-3)}
 .row-acts{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex-wrap:nowrap;width:100%}
 
 /* Balanced Proportional Column Distribution per Table (§5.2: 4-word Vietnamese names 1 line at 13px!) */
-.tbl-backlog th:nth-child(1){width:7%}.tbl-backlog th:nth-child(2){width:7%}.tbl-backlog th:nth-child(3){width:16%}
-.tbl-backlog th:nth-child(4){width:8%}.tbl-backlog th:nth-child(5){width:11%}.tbl-backlog th:nth-child(6){width:7.5%}
-.tbl-backlog th:nth-child(7){width:8.5%}.tbl-backlog th:nth-child(8){width:10.5%}.tbl-backlog th:nth-child(9){width:11.5%}.tbl-backlog th:nth-child(10){width:13%;min-width:162px}
+.tbl-backlog th:nth-child(1){width:7.5%}.tbl-backlog th:nth-child(2){width:7.5%}.tbl-backlog th:nth-child(3){width:16.5%}
+.tbl-backlog th:nth-child(4){width:8.5%}.tbl-backlog th:nth-child(5){width:11.5%}.tbl-backlog th:nth-child(6){width:11.5%}
+.tbl-backlog th:nth-child(7){width:12.5%}.tbl-backlog th:nth-child(8){width:11.5%}.tbl-backlog th:nth-child(9){width:13%;min-width:162px}
+.bl-stat-stack{display:flex;flex-direction:column;align-items:center;gap:5px}
+.bl-res-row{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.bl-edit-ico{
+ width:22px;height:22px;min-height:22px;padding:0;border-radius:6px;
+ border:1px solid var(--line-strong);background:#FFFFFF;color:#475569;
+ display:inline-flex;align-items:center;justify-content:center;box-shadow:none;flex:none
+}
+.bl-edit-ico:hover{background:#EFF6FF;border-color:rgba(0,84,162,0.35);color:var(--vih-blue)}
+.tbl-backlog td[data-label="Số QĐ / Biên bản"]{text-align:center;white-space:nowrap}
+.tbl-backlog td[data-label="Số QĐ / Biên bản"] small{display:block;margin-top:2px}
+.tbl-backlog td[data-label="Tình trạng / Kết quả"]{text-align:center}
 .tbl-grants th:nth-child(1){width:10.5%}.tbl-grants th:nth-child(2){width:19%}.tbl-grants th:nth-child(3){width:12.5%}
 .tbl-grants th:nth-child(4){width:9%}.tbl-grants th:nth-child(5){width:8.5%}.tbl-grants th:nth-child(6){width:10.5%}
 .tbl-grants th:nth-child(7){width:8%}.tbl-grants th:nth-child(8){width:8%}.tbl-grants th:nth-child(9){width:14%;min-width:166px}
@@ -1541,7 +1571,7 @@ dialog::backdrop{background:rgba(23,43,66,0.32);backdrop-filter:blur(6px);-webki
 .qv-cta{margin-top:16px;padding-top:12px;border-top:1px solid rgba(14,23,38,0.06)}
 
 /* Full Dossier Page */
-/* Application detail key-value card: label left, value right (except Mã tài sản gốc left-aligned full text) */
+/* Shared single-column fact lists */
 .facts.facts-right{grid-template-columns:1fr;gap:0;margin:10px 0 0}
 .facts.facts-right>div{
  display:flex;align-items:baseline;justify-content:space-between;gap:14px;
@@ -1550,12 +1580,18 @@ dialog::backdrop{background:rgba(23,43,66,0.32);backdrop-filter:blur(6px);-webki
 .facts.facts-right>div:last-child{border-bottom:0;padding-bottom:2px}
 .facts.facts-right>div>small{flex:0 0 auto;font-size:12.4px;color:var(--ink-3);white-space:nowrap}
 .facts.facts-right>div>div{flex:1 1 auto;min-width:0;text-align:right;font-size:13px;font-weight:500;color:var(--ink);overflow-wrap:break-word}
-.facts.facts-right>div[data-key="Mã tài sản gốc"]{
- flex-direction:column;align-items:stretch;gap:3px
+/* Thông tin chi tiết đơn */
+.g2-dossier .facts-right{container-type:inline-size}
+.g2-dossier .facts-right>div{
+ display:grid;grid-template-columns:min(42%,200px) minmax(0,1fr);gap:2px 18px
 }
-.facts.facts-right>div[data-key="Mã tài sản gốc"]>div{text-align:left}
-.facts.facts-right>div[data-key="Mã tài sản gốc"] .link{
- display:inline;text-align:left;white-space:normal;word-break:normal;overflow-wrap:break-word;padding:0;line-height:1.45
+.g2-dossier .facts-right>div>small{
+ margin:0;font-size:13px;font-weight:600;color:var(--ink-2);white-space:normal
+}
+.g2-dossier .facts-right>div>div{text-align:left;overflow-wrap:anywhere}
+.g2-dossier .facts-right .link{white-space:normal;overflow-wrap:anywhere;padding:0;line-height:1.45}
+@container (max-width:380px){
+ .g2-dossier .facts-right>div{grid-template-columns:1fr}
 }
 
 .dossier-bar{
@@ -1784,7 +1820,7 @@ dialog::backdrop{background:rgba(23,43,66,0.32);backdrop-filter:blur(6px);-webki
  .data-tbl th:last-child,.data-tbl td:last-child{padding-right:12px!important}
  .data-tbl td .title{min-width:96px}
  .data-tbl td:is([data-label="Chuyên viên"],[data-label="Người phụ trách"]){min-width:162px!important;max-width:178px}
- .tbl-backlog th:nth-child(10),.tbl-grants th:nth-child(9){min-width:162px}
+ .tbl-backlog th:nth-child(9),.tbl-grants th:nth-child(9){min-width:162px}
  .tbl-backlog .tag,.tbl-grants .tag{padding:2px 6px;font-size:11.5px}
 }
 @media(max-width:1280px){
@@ -5125,17 +5161,17 @@ function buildJamTable(rows){
  ],'tbl-jam')
 }
 
+const editPencilSvg=`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>`
 function buildBacklogTable(rows){
- const cols=['Mã TS','Mã đơn','Tên tài sản','Số đơn','Bước hiện tại','Tình trạng','Kết quả lọc','Số QĐ / Biên bản','Lý do','Chuyên viên']
+ const cols=['Mã TS','Mã đơn','Tên tài sản','Số đơn','Bước hiện tại','Tình trạng / Kết quả','Số QĐ / Biên bản','Lý do','Chuyên viên']
  return table(cols,rows,p=>[
    `<span class="nw">${assLink(p)}</span>`,
    `<span class="nw">${fullLink(p)}</span>`,
    `<div class="title">${e(asset(p).title)}</div>${small(unit(asset(p))+' · '+typeNames[asset(p).type])}`,
    p.appNo?`<span class="mono nw">${e(p.appNo)}</span>`:'<span class="muted">Chưa có</span>',
    isUnknownStep(p)?tag('Chưa rõ bước','amber-tag'):`<b>${p.step}. ${e(cur(p).name)}</b>${jam(p)?`<div>${tag('Nghẽn '+jamDays(p),'red')}</div>`:''}`,
-   appStatusBadge(p),
-   tag(p.backlog||'Chưa lọc',p.backlog==='Dừng có quyết định'?'grey':p.backlog==='Chưa lọc'?'amber-tag':'')+(writable()&&active(p)?`<div class="mt-4">${btn('decision','Sửa',p.id,'btn-sm','title="Chỉnh kết quả lọc & bổ sung lý do"')}</div>`:''),
-   p.decision?`<b>${e(p.decision.no||'Biên bản lọc')}</b>${small(fmt(p.decision.date))}`:p.stopDecisionNo?`<b>${e(p.stopDecisionNo)}</b>${small(fmt(p.stopDate))}`:'<span class="muted">Chưa ghi</span>',
+   `<div class="bl-stat-stack">${appStatusBadge(p)}<div class="bl-res-row">${tag(p.backlog||'Chưa lọc',p.backlog==='Dừng có quyết định'?'grey':p.backlog==='Chưa lọc'?'amber-tag':'')}${writable()&&active(p)?btn('decision',editPencilSvg,p.id,'bl-edit-ico','title="Chỉnh kết quả lọc & bổ sung lý do" aria-label="Chỉnh kết quả lọc & bổ sung lý do"'):''}</div></div>`,
+   p.decision?`<b class="nw">${e(p.decision.no||'Biên bản lọc')}</b>${small(fmt(p.decision.date))}`:p.stopDecisionNo?`<b class="nw">${e(p.stopDecisionNo)}</b>${small(fmt(p.stopDate))}`:'<span class="muted">Chưa ghi</span>',
    p.decision?`${e(p.decision.reason||'—')}${p.decision.by?small(p.decision.by):''}`:p.stopDecisionNo?`${e(p.stopReason||'—')}`:'<span class="muted">—</span>',
    e(p.officer||'—')
  ],'tbl-backlog')
