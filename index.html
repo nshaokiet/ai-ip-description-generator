@@ -1540,11 +1540,19 @@ small,.hint{font-size:12px;line-height:18px;color:var(--ink-3)}
 .tbl-grants th:nth-child(1){width:10.5%}.tbl-grants th:nth-child(2){width:19%}.tbl-grants th:nth-child(3){width:12.5%}
 .tbl-grants th:nth-child(4){width:9%}.tbl-grants th:nth-child(5){width:8.5%}.tbl-grants th:nth-child(6){width:10.5%}
 .tbl-grants th:nth-child(7){width:8%}.tbl-grants th:nth-child(8){width:8%}.tbl-grants th:nth-child(9){width:14%;min-width:166px}
-.tbl-assets th:nth-child(1){width:10%}.tbl-assets th:nth-child(2){width:24%}.tbl-assets th:nth-child(3){width:10%}
-.tbl-assets th:nth-child(4){width:13%}.tbl-assets th:nth-child(5){width:18%}.tbl-assets th:nth-child(6){width:13%}
-.tbl-assets th:nth-child(7){width:6%}.tbl-assets th:nth-child(8){width:6%}
+.tbl-assets th:nth-child(1){width:9.5%}.tbl-assets th:nth-child(2){width:19%}.tbl-assets th:nth-child(3){width:11%}
+.tbl-assets th:nth-child(4){width:15.5%}.tbl-assets th:nth-child(5){width:17.5%}.tbl-assets th:nth-child(6){width:17%}
+.tbl-assets th:nth-child(7){width:10.5%}
+.tbl-assets td[data-label="Đơn / Văn bằng"]{text-align:center}
+.tbl-assets td[data-label="Đơn vị chủ quản"] .asset-unit-txt{white-space:nowrap}
+.tbl-assets td[data-label="Chủ sở hữu"] .asset-owner-txt{overflow-wrap:break-word}
+.asset-cnt-stack{display:inline-flex;flex-direction:column;align-items:stretch;gap:4px;min-width:68px}
 .cnt-pill{min-width:32px;height:25px;padding:0 8px;border-radius:99px;font-size:11.8px;border:1px solid rgba(14,23,38,0.09);background:#FAFBFD}
+.cnt-pill.cnt-pair{display:inline-flex;align-items:center;justify-content:space-between;gap:6px;height:23px;padding:0 8px;font-size:11.4px;white-space:nowrap}
+.cnt-pill.cnt-pair span{color:var(--ink-3);font-weight:500}
+.cnt-pill.cnt-pair b{font-family:var(--mono);font-size:11.5px;color:var(--ink)}
 .cnt-pill.has{color:var(--vih-blue);border-color:rgba(0,84,162,0.2);background:var(--vih-blue-tint)}
+.cnt-pill.cnt-pair.has span,.cnt-pill.cnt-pair.has b{color:var(--vih-blue)}
 
 .moved-notice{
  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
@@ -1571,27 +1579,18 @@ dialog::backdrop{background:rgba(23,43,66,0.32);backdrop-filter:blur(6px);-webki
 .qv-cta{margin-top:16px;padding-top:12px;border-top:1px solid rgba(14,23,38,0.06)}
 
 /* Full Dossier Page */
-/* Shared single-column fact lists */
-.facts.facts-right{grid-template-columns:1fr;gap:0;margin:10px 0 0}
+/* Thông tin chi tiết đơn và kết quả lọc đơn tồn đọng */
+.facts.facts-right{container-type:inline-size;grid-template-columns:1fr;gap:0;margin:10px 0 0}
 .facts.facts-right>div{
- display:flex;align-items:baseline;justify-content:space-between;gap:14px;
- padding:8px 0;border-bottom:1px solid #EDF2F7;min-width:0
+ display:grid;grid-template-columns:min(42%,200px) minmax(0,1fr);gap:2px 18px;align-items:baseline;
+ padding:8px 0;border-bottom:1px solid #EDF2F7
 }
 .facts.facts-right>div:last-child{border-bottom:0;padding-bottom:2px}
-.facts.facts-right>div>small{flex:0 0 auto;font-size:12.4px;color:var(--ink-3);white-space:nowrap}
-.facts.facts-right>div>div{flex:1 1 auto;min-width:0;text-align:right;font-size:13px;font-weight:500;color:var(--ink);overflow-wrap:break-word}
-/* Thông tin chi tiết đơn */
-.g2-dossier .facts-right{container-type:inline-size}
-.g2-dossier .facts-right>div{
- display:grid;grid-template-columns:min(42%,200px) minmax(0,1fr);gap:2px 18px
-}
-.g2-dossier .facts-right>div>small{
- margin:0;font-size:13px;font-weight:600;color:var(--ink-2);white-space:normal
-}
-.g2-dossier .facts-right>div>div{text-align:left;overflow-wrap:anywhere}
-.g2-dossier .facts-right .link{white-space:normal;overflow-wrap:anywhere;padding:0;line-height:1.45}
+.facts.facts-right>div>small{margin:0;font-size:13px;font-weight:600;color:var(--ink-2)}
+.facts.facts-right>div>div{text-align:left;font-size:13px;font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+.facts.facts-right .link{white-space:normal;overflow-wrap:anywhere;padding:0;line-height:1.45}
 @container (max-width:380px){
- .g2-dossier .facts-right>div{grid-template-columns:1fr}
+ .facts.facts-right>div{grid-template-columns:1fr}
 }
 
 .dossier-bar{
@@ -1656,10 +1655,28 @@ dialog::backdrop{background:rgba(23,43,66,0.32);backdrop-filter:blur(6px);-webki
 .step-ws-hd h3{margin:0;font-size:14px;font-weight:650}
 .amber-note,.amber-box{padding:9px 12px;border-radius:10px;background:#FFFBF0;border:1px solid #FDE68A;color:#92400E;font-size:12.2px}
 .three-zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
-.zone-col{border:1px solid rgba(14,23,38,0.065);border-radius:12px;padding:13px;background:#FAFBFD}
-.zone-col h4{margin:0;font-size:12.2px;font-weight:650;color:var(--vih-blue);text-transform:none;letter-spacing:0}
-.slot-checks{margin:8px 0;display:flex;flex-direction:column;gap:4px}
-.slot-row{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;padding:4px 0;border-bottom:1px solid rgba(14,23,38,0.05)}
+.zone-col{
+ display:flex;flex-direction:column;overflow-wrap:anywhere;
+ border:1px solid rgba(14,23,38,0.065);border-radius:12px;padding:13px;background:#FAFBFD
+}
+.zone-col>.between{align-items:flex-start;gap:4px 8px}
+.zone-col h4{margin:0;padding:6px 0;font-size:12.2px;line-height:18px;font-weight:650;color:var(--vih-blue);text-transform:none;letter-spacing:0;text-wrap:balance}
+.zone-col>small{margin-top:8px}
+.zone-col>.between .btn-sm,.slot-row .tag{flex:none}
+/* Dùng chung hàng tiêu đề và điểm bắt đầu nội dung khi ba thẻ nằm cạnh nhau. */
+@media (width > 1200px){
+ .zone-col>.between{flex-wrap:nowrap}
+ @supports (grid-template-rows:subgrid){
+  .zone-col{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0;align-items:start}
+  .zone-col:not(:first-child)>:last-child{grid-row:2 / -1}
+ }
+}
+@media (1200px < width <= 1350px){
+ .zone-col>.between .btn-sm{padding-inline:7px}
+}
+.slot-checks{order:1;display:flex;flex-direction:column;gap:4px}
+.slot-row{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;padding-top:8px;border-top:1px solid var(--line)}
+.slot-row:first-child{margin-top:8px}
 .doc-list{list-style:none;margin:8px 0 0;padding:0}
 .doc-list li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(14,23,38,0.05)}
 .doc-list li:last-child{border-bottom:0}
@@ -5178,7 +5195,7 @@ function buildBacklogTable(rows){
 }
 
 const columns={
- assets:['Mã tài sản','Tên tài sản','Loại','Đơn vị chủ quản','Tác giả','Chủ sở hữu','Số đơn','Số văn bằng'],
+ assets:['Mã tài sản','Tên tài sản','Loại','Đơn vị chủ quản','Tác giả','Chủ sở hữu','Đơn / Văn bằng'],
  grants:['Số văn bằng','Tên tài sản','Nơi & Ngày cấp','Hiệu lực','Hết bảo hộ','Hạn duy trì / gia hạn','Số ngày','Phí dự kiến','Người phụ trách'],
  tasks:['Hồ sơ','Công việc & căn cứ','Người phụ trách','Thời hạn','Số ngày'],
  logs:['Thời điểm','Người thực hiện','Đối tượng','Thao tác','Chi tiết thay đổi']
@@ -5189,11 +5206,10 @@ const cells={
    `<span class="nw">${fullLink(a)}</span>${a.alias?small('Mã cũ: '+a.alias):''}`,
    `<div class="title">${e(a.title)}</div>`,
    typeTag(a.type),
-   e(unit(a)),
+   `<span class="asset-unit-txt">${e(unit(a))}</span>`,
    e(a.authors||'—'),
-   e(a.owners||unit(a)),
-   assetCountBtn(a,'apps'),
-   assetCountBtn(a,'grants')
+   `<span class="asset-owner-txt">${e(a.owners||unit(a))}</span>`,
+   `<div class="asset-cnt-stack">${btn('peekLinks',`<span>Đơn</span><b>${related(a).length}</b>`,a.id+'|apps','cnt-pill cnt-pair '+(related(a).length?'has':'zero'),`title="Xem số chính thức các đơn của ${e(a.code)}"`)}${btn('peekLinks',`<span>Bằng</span><b>${certs(a).length}</b>`,a.id+'|grants','cnt-pill cnt-pair '+(certs(a).length?'has':'zero'),`title="Xem số chính thức các văn bằng của ${e(a.code)}"`)}</div>`
  ],
  grants:g=>{
    const d=dueGrant(g)
@@ -5287,7 +5303,7 @@ function listPage(){
  const mainTbl=role==='guest'&&k==='apps'
    ?table(['Số đơn','Tài sản','Tên tài sản','Nơi nộp','Ngày công bố','Tình trạng'],rows,x=>[link(x),assLink(x),e(asset(x).title),e(x.jurisdiction),fmt(x.pubDate),appStatusBadge(x)])
    :role==='guest'&&k==='assets'
-   ?table(['Chi tiết','Tên tài sản','Loại','Đơn vị','Tác giả','Chủ sở hữu','Số đơn','Số văn bằng'],rows,a=>[link(a),`<div class="title">${e(a.title)}</div>`,typeTag(a.type),e(unit(a)),e(a.authors),e(a.owners),related(a).length,certs(a).length])
+   ?table(['Chi tiết','Tên tài sản','Loại','Đơn vị','Tác giả','Chủ sở hữu','Đơn / Văn bằng'],rows,a=>[link(a),`<div class="title">${e(a.title)}</div>`,typeTag(a.type),`<span class="asset-unit-txt">${e(unit(a))}</span>`,e(a.authors),`<span class="asset-owner-txt">${e(a.owners)}</span>`,`<div class="asset-cnt-stack"><span class="cnt-pill cnt-pair ${related(a).length?'has':'zero'}"><span>Đơn</span><b>${related(a).length}</b></span><span class="cnt-pill cnt-pair ${certs(a).length?'has':'zero'}"><span>Bằng</span><b>${certs(a).length}</b></span></div>`],'tbl-assets')
    :role==='guest'&&k==='grants'
    ?table(guestGrantsCols,rows,g=>[`<b class="mono">${e(g.certNo)}</b>`,e(asset(g).title),e(g.jurisdiction),fmt(g.grantDate),fmt(g.pubDate),fmt(g.expiryDate),grantStatus(g)])
    :page==='jam'?buildJamTable(rows)
